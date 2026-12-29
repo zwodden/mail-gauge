@@ -1,0 +1,18 @@
+# Architecture
+
+Mail Gauge is a TypeScript library with a CLI.
+
+1. Input may be HTML, a directory, a glob, stdin, or an `.eml` file. EML parsing extracts the HTML part, text part, subject, and headers.
+2. The source HTML is scanned for ESP templating and MSO conditionals, including nested Outlook conditionals.
+3. Template tokens are masked so the HTML parser can read the document without treating merge tags as markup.
+4. Outlook-only conditional blocks are masked for the general DOM pass and inspected separately.
+5. CSS is applied with a cascade that understands the selectors emails commonly use: elements, classes, ids, compounds, attributes, and descendant, child, and sibling combinators.
+6. Each enabled rule receives the parsed document, CSS, template scan, optional subject, preheader, plain text, and `.eml` headers.
+7. Inline `mail-gauge-disable` comments can suppress a rule for a file, the next line, or a range.
+8. When personalisation is present, scenario rules substitute empty, long, and special-character values.
+9. Findings are sorted and rendered as terminal, JSON, HTML, SARIF, or GitHub annotations.
+10. The coverage manifest records which rules ran, which inputs were present, and what the tool does not cover.
+
+Live link checks are a separate Node-only module. They are off unless `--live` is set. Each request resolves DNS, refuses private addresses, and connects to the checked address so a later lookup cannot rebind to a private host.
+
+Compatibility checks use a reduced Can I email snapshot in `src/data/caniemail.json`.

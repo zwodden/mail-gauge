@@ -1,0 +1,72 @@
+{
+  "name": "mail-gauge",
+  "version": "0.1.0",
+  "description": "Deep pre-send checker for HTML email templates: clients, accessibility, templating, compliance, and more.",
+  "keywords": [
+    "email",
+    "html-email",
+    "linter",
+    "preflight",
+    "mail-gauge",
+    "marketo",
+    "accessibility",
+    "outlook",
+    "gmail"
+  ],
+  "homepage": "https://github.com/zwodden/mail-gauge#readme",
+  "bugs": {
+    "url": "https://github.com/zwodden/mail-gauge/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zwodden/mail-gauge.git"
+  },
+  "license": "MIT",
+  "author": "Dineshkumar Manoharan",
+  "type": "module",
+  "bin": {
+    "mail-gauge": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "examples",
+    "action.yml",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "dev": "tsx src/cli.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "docs:rules": "node scripts/generate-rule-docs.mjs",
+    "check": "npm run lint && npm run build && npm test",
+    "prepare": "npm run build",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "parse5": "^7.2.1",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.1",
+    "vitest": "^3.2.4"
+  }
+}

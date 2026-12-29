@@ -1,0 +1,39 @@
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const cli = resolve("dist/cli.js");
+
+function run(args: string[]) {
+  return spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+}
+
+describe("cli", () => {
+  it("exits 0 for the clean sample", () => {
+    const result = run([
+      "examples/clean/welcome.html",
+      "--text",
+      "examples/clean/welcome.txt",
+      "--subject",
+      "Your October tasting box is reserved",
+      "--preheader",
+      "Your October tasting box ships Friday. See the roast notes and delivery window.",
+      "--preset",
+      "marketing",
+    ]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("PASS");
+  });
+
+  it("exits 1 for the broken sample", () => {
+    const result = run(["examples/broken/campaign.html", "--preset", "marketing", "--quiet"]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("FAIL");
+  });
+
+  it("lists rules", () => {
+    const result = run(["rules"]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("html-lang");
+  });
+});

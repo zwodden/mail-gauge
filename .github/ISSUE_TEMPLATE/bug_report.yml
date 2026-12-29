@@ -1,0 +1,25 @@
+name: Bug report
+description: A rule fired incorrectly, missed a real problem, or the CLI failed
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Include the command, the expected result, and the actual result.
+    validations:
+      required: true
+  - type: textarea
+    id: html
+    attributes:
+      label: Minimal HTML
+      description: Use fictional data. Do not paste credentials or customer content.
+      render: html
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mail Gauge version or commit
+    validations:
+      required: true

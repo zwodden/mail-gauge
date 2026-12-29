@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { findConfigFile, loadConfigFile } from "./config.js";
+import { checkHtml } from "./engine.js";
+import { expandInputs, loadInput } from "./input/collect.js";
+import { builtinRules, ruleCountsByCategory } from "./rules/registry.js";
+import { formatGithub } from "./report/github.js";
+import { formatHtml } from "./report/html.js";
+import { formatJson } from "./report/json.js";
+import { formatSarif } from "./report/sarif.js";
+import { formatTerminal } from "./report/terminal.js";
+import type { CheckResult, CompatMode, EspName, FailOn, PresetName, ReportFormat } from "./types.js";
+
+const HELP = `Mail Gauge — deep pre-send checker for HTML email
+
+Usage:
+  mail-gauge [check] <file|dir|glob...> [options]
+  mail-gauge rules
+  mail-gauge explain <rule-id>
+  mail-gauge init
+
+Options:
+  --text <file>           Plain-text part for cross-checks
+  --subject <text>        Subject line
+  --preheader <text>      Preheader text
+  --preset <name>         standard | marketing | transactional | strict
+  --esp <name>            auto | marketo | liquid | handlebars | ampscript | eloqua | mailchimp | hubspot | velocity
+  --format <name>         terminal | json | html | sarif | github
+  --output <file>         Write the report to a file
+  --config <file>         Config file path
+  --fail-on <level>       error | warning | info | none
+  --max-warnings <n>      Fail if warnings exceed n
+  --live                  Enable SSRF-safe live link checks
+  --no-scenarios          Disable personalisation scenarios
+  --compat <mode>         critical | full | off
+  --coverage              Print the coverage manifest
+  --quiet                 Hide suggested fixes in terminal output
+  --ignore <rule>         Disable a rule (repeatable)
+  -h, --help              Show help
+  -v, --version           Show version
+`;
+
+function readStdin(): string {
+  return readFileSync(0, "utf8");
+}
+
+function formatReport(format: ReportFormat, results: CheckResult[], coverage: boolean, quiet: boolean): string {
+  if (format === "json") return formatJson(results);
+  if (format === "html") return formatHtml(results);
+  if (format === "sarif") return formatSarif(results);
+  if (format === "github") return formatGithub(results);
+  return formatTerminal(results, { coverage, quiet });
+}
+
+async function main(): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: process.argv.slice(2),
+    allowPositionals: true,
+    options: {
+      text: { type: "string" },
+      subject: { type: "string" },
+      preheader: { type: "string" },
+      preset: { type: "string" },
+      esp: { type: "string" },
+      format: { type: "string", default: "terminal" },
+      output: { type: "string" },
+      config: { type: "string" },
+      "fail-on": { type: "string" },
+      "max-warnings": { type: "string" },
+      live: { type: "boolean", default: false },
+      "no-scenarios": { type: "boolean", default: false },
+      compat: { type: "string" },
+      coverage: { type: "boolean", default: false },
+      quiet: { type: "boolean", default: false },
+      ignore: { type: "string", multiple: true },
+      help: { type: "boolean", short: "h", default: false },
+      version: { type: "boolean", short: "v", default: false },
+    },
+  });
+
+  if (values.help) {
+    process.stdout.write(HELP);
+    return 0;
+  }
+  if (values.version) {
+    process.stdout.write("mail-gauge 0.1.0\n");
+    return 0;
+  }
+
+  const command = positionals[0] === "check" || positionals[0] === "rules" || positionals[0] === "explain" || positionals[0] === "init"
+    ? positionals[0]
+    : "check";
+  const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
+
+  if (command === "rules") {
+    const counts = ruleCountsByCategory();
+    process.stdout.write(`Mail Gauge rules (${builtinRules.length})\n`);
+    for (const [category, count] of Object.entries(counts)) {
+      process.stdout.write(`  ${category}: ${count}\n`);
+    }
+    process.stdout.write("\n");
+    for (const rule of builtinRules) {
+      process.stdout.write(`${rule.meta.id.padEnd(32)} ${rule.meta.severity.padEnd(8)} ${rule.meta.title}\n`);
+    }
+    return 0;
+  }
+
+  if (command === "explain") {
+    const id = rest[0];
+    const rule = builtinRules.find((item) => item.meta.id === id);
+    if (!rule) {
+      process.stderr.write(`Unknown rule: ${id ?? ""}\n`);
+      return 2;
+    }
+    process.stdout.write(`${rule.meta.id}\n${rule.meta.title}\n\n${rule.meta.summary}\n\nWhy: ${rule.meta.rationale}\nFix: ${rule.meta.fix}\n`);
+    if (rule.meta.limitations) {
+      process.stdout.write(`Limitations: ${rule.meta.limitations}\n`);
+    }
+    return 0;
+  }
+
+  if (command === "init") {
+    const path = resolve("mail-gauge.config.json");
+    if (existsSync(path)) {
+      process.stderr.write("mail-gauge.config.json already exists.\n");
+      return 2;
+    }
+    writeFileSync(
+      path,
+      `${JSON.stringify(
+        {
+          preset: "marketing",
+          esp: "auto",
+          failOn: "error",
+          scenarios: true,
+          liveLinks: false,
+          compat: "critical",
+          rules: {},
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    process.stdout.write("Wrote mail-gauge.config.json\n");
+    return 0;
+  }
+
+  const files = expandInputs(rest);
+  if (files.length === 0) {
+    process.stderr.write(HELP);
+    return 2;
+  }
+
+  const firstFile = files.find((file) => file !== "-");
+  const configStart = firstFile ? dirname(firstFile) : process.cwd();
+  const configPath = values.config ?? findConfigFile(configStart) ?? findConfigFile();
+  const fileConfig = configPath ? await loadConfigFile(configPath) : {};
+  const textOverride = values.text ? readFileSync(values.text, "utf8") : undefined;
+  const results: CheckResult[] = [];
+  const stdinHtml = files.includes("-") ? readStdin() : undefined;
+
+  for (const file of files) {
+    const loaded = loadInput(file, stdinHtml);
+    const result = await checkHtml(loaded.html, {
+      file: loaded.file,
+      text: textOverride ?? loaded.text,
+      subject: values.subject ?? loaded.subject,
+      preheader: values.preheader,
+      preset: values.preset as PresetName | undefined,
+      esp: values.esp as EspName | "auto" | undefined,
+      failOn: values["fail-on"] as FailOn | undefined,
+      maxWarnings: values["max-warnings"] ? Number(values["max-warnings"]) : undefined,
+      liveLinks: values.live,
+      scenarios: values["no-scenarios"] ? false : undefined,
+      compat: values.compat as CompatMode | undefined,
+      ignore: values.ignore,
+      headers: loaded.headers,
+      kind: loaded.kind,
+    }, fileConfig);
+    results.push(result);
+  }
+
+  const format = (values.format ?? "terminal") as ReportFormat;
+  const report = formatReport(format, results, Boolean(values.coverage), Boolean(values.quiet));
+  if (values.output) {
+    writeFileSync(values.output, report);
+  } else {
+    process.stdout.write(report);
+  }
+
+  return results.every((result) => result.summary.passed) ? 0 : 1;
+}
+
+main()
+  .then((code) => {
+    process.exitCode = code;
+  })
+  .catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`${message}\n`);
+    process.exitCode = 2;
+  });

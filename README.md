@@ -1,1 +1,282 @@
-# mail-gauge
+# Mail Gauge
+
+[![CI](https://github.com/zwodden/mail-gauge/actions/workflows/ci.yml/badge.svg)](https://github.com/zwodden/mail-gauge/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Mail Gauge is a deep pre-send checker for HTML email templates. It reads the HTML you are about to send and reports client, accessibility, link, image, templating, compliance, and security problems with a rule id, location, explanation, and suggested fix.
+
+It is built for email developers and marketing-operations teams who need more than a CSS support table. Mail Gauge understands several ESP templating languages, re-checks the email under empty, long, and special-character personalisation, compares the HTML with the plain-text part, and prints a coverage manifest of what it did and did not inspect.
+
+No checker catches everything. A pass means the enabled rules found no blocking issues. It does not mean the email will render perfectly, land in the inbox, or satisfy every legal requirement. See [What Mail Gauge does not cover](#what-mail-gauge-does-not-cover).
+
+Maintainer: Dineshkumar Manoharan ([zwodden](https://github.com/zwodden)), Adobe Certified Master Marketo Engage Architect.
+
+Repository: [https://github.com/zwodden/mail-gauge](https://github.com/zwodden/mail-gauge)
+
+## Why this exists
+
+Most open-source email linters focus on Can I email CSS support, a short list of HTML hygiene checks, or Gmail clipping. Those checks matter, and Mail Gauge includes them. The failures that still ship are often elsewhere:
+
+- A Marketo token with no fallback becomes `Hello ,` for some recipients.
+- Mailchimp `*|FNAME|*` is left in a HubSpot or Liquid template and prints as literal text.
+- The HTML has an unsubscribe link, but the plain-text part does not.
+- A visible URL and the `href` point at different hosts.
+- Outlook desktop ignores `max-width` because the ghost table is missing.
+- A staging host or a private IP is still in a button.
+
+Mail Gauge is aimed at those send-time failures.
+
+## Install
+
+Mail Gauge is not published to npm. Install it from GitHub:
+
+```bash
+npm install github:zwodden/mail-gauge
+npx mail-gauge welcome.html --preset marketing
+```
+
+From a clone of this repository:
+
+```bash
+git clone https://github.com/zwodden/mail-gauge.git
+cd mail-gauge
+npm install
+npm run build
+node dist/cli.js examples/clean/welcome.html \
+  --text examples/clean/welcome.txt \
+  --subject "Your October tasting box is reserved" \
+  --preheader "Your October tasting box ships Friday. See the roast notes and delivery window." \
+  --preset marketing
+```
+
+`npm install` from GitHub runs the `prepare` script, which builds `dist/`. After a future npm release, the same commands will be `npx mail-gauge ...` or `mail-gauge ...`. That release does not exist yet.
+
+The clean sample exits `0`. The broken sample exits `1`:
+
+```bash
+node dist/cli.js examples/broken/campaign.html --preset marketing
+```
+
+Directories, globs, and `.eml` files are accepted:
+
+```bash
+node dist/cli.js examples/clean
+node dist/cli.js "examples/**/*.html"
+node dist/cli.js examples/eml/welcome.eml --preset marketing
+```
+
+### Example output
+
+Clean sample:
+
+```text
+examples/clean/welcome.html
+  No findings.
+  PASS  0 error(s), 0 warning(s), 0 info
+```
+
+Broken sample, shortened:
+
+```text
+examples/broken/campaign.html
+  1:1      warning The <html> element is missing a lang attribute. [html-lang]
+  11:3     error   <script> is not allowed in email. [security-script]
+  13:5     error   Image is missing an alt attribute. [img-alt]
+  1:1      error   Mixed templating syntax detected: marketo, liquid, mailchimp. [template-mixed]
+  FAIL  22 error(s), 31 warning(s), 2 info
+```
+
+## What it checks
+
+| Category | What Mail Gauge looks for |
+| --- | --- |
+| HTML | Doctype, `lang`, charset, title, viewport, duplicate ids, unbalanced tags, `dir`, forms, iframes, video, `<base>`, meta refresh, nested links |
+| CSS | External stylesheets, `@import`, unbalanced braces, positioning, flex/grid, background images |
+| Compatibility | Can I email support for critical features in Outlook desktop, Outlook.com, Gmail, Apple Mail, and Yahoo |
+| Outlook | MSO conditionals, VML placement and namespace, div layout, padded buttons, container `max-width` ghost tables, 96 DPI settings |
+| Gmail | ~102 KB clipping, near-clip warning, selectors Gmail drops, JSON-LD markup, 16,384-character style limit |
+| Dark mode | `color-scheme`, `prefers-color-scheme`, and Outlook.com `[data-ogsc]` / `[data-ogsb]` |
+| Responsive | Fixed layouts without a fluid or media-query fallback, `min-width`, fluid images |
+| Links | Empty, `javascript:`, http, relative, protocol-relative, private, staging, placeholders, host mismatch, PII in query strings |
+| Images | Alt text, absolute https sources, width attributes, risky formats, `display:block` |
+| Accessibility | Contrast, presentation tables, generic link text, small type, image-only messages, reading order |
+| Templating | Marketo, Velocity, Liquid, Handlebars, AMPscript, Eloqua, Mailchimp, HubSpot; mixed syntax; unbalanced blocks; missing fallbacks; leftover placeholders |
+| Marketo | Email 2.0 `mktoText`, `mktoImg`, `mktoSnippet`, `mktoModule`, `mktoContainer`, template variables, and lead-token defaults |
+| Scenarios | Empty, long, and special-character personalisation |
+| Plain text | Missing or empty text part, leftover HTML, missing URLs, missing unsubscribe |
+| Headers | `.eml` `From`, `Reply-To`, `List-Unsubscribe`, and RFC 8058 one-click |
+| Tracking | Missing or inconsistent UTMs, tagged unsubscribe links, `utm_medium` |
+| Content and spam | Preheader, subject, lorem ipsum, TODO notes, a short spam-phrase list, shorteners, hidden text |
+| Security | Scripts, event handlers, leaked-secret patterns, form actions |
+| Compliance | Unsubscribe path and a postal-address heuristic |
+
+Mail Gauge ships 117 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md).
+
+## Personalisation and scenarios
+
+Pass `--esp marketo` or leave the default `auto` detection. Mail Gauge recognises:
+
+- Marketo tokens such as `{{lead.First Name:default=there}}`, `{{my.token}}`, `{{system.unsubscribeLink}}`, and Email 2.0 template markup
+- Velocity such as `#if($lead.FirstName)` and `$lead.FirstName`, which belongs in a Marketo email script token
+- Liquid `{% if %}` and `{{ name | default: "there" }}`
+- Handlebars `{{#if}}` / `{{/if}}`
+- AMPscript `%%[ ]%%`, `%%= =%%`, `%%FirstName%%`, and `<script runat="server" language="ampscript">`
+- Mailchimp `*|FNAME|*` and `*|IF:FNAME|*` conditionals
+- HubSpot HubL such as `{{ contact.firstname }}`, `{% if %}`, and `{{ unsubscribe_link }}`
+- Eloqua field-merge spans and `~~eloqua...~~` URL tokens
+
+HubSpot HubL uses Liquid-like tags. Mail Gauge treats that combination as HubSpot, not as mixed syntax.
+
+When personalisation is present, Mail Gauge renders three scenarios unless you pass `--no-scenarios`:
+
+- **empty**: profile fields are blank, and declared fallbacks are applied
+- **long**: a long display name is substituted
+- **special**: quotes and ampersands are substituted
+
+These scenarios catch problems a single preview with a tidy sample record will miss.
+
+## Plain text and `.eml`
+
+Pass `--text message.txt` to cross-check the multipart alternative. Mail Gauge looks for leftover HTML, missing destinations, and a missing unsubscribe path. Without `--text`, it warns that the text part was not supplied.
+
+An `.eml` file supplies the HTML part, the text part, the subject, and headers. Header checks cover `From`, `Reply-To`, `List-Unsubscribe`, and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+
+## Live link checks
+
+Offline checks are the default. `--live` requests public `http` and `https` URLs with:
+
+- DNS resolution that refuses private, local, link-local, unique-local, and metadata addresses, including IPv6
+- connections pinned to the addresses that passed that check
+- timeouts
+- redirect limits, with the same checks on every hop
+- no requests to unsubscribe or one-click links
+
+Live checks can still be blocked by the destination server. A skipped unsubscribe URL is not treated as a failure.
+
+## Reports and CI
+
+```bash
+node dist/cli.js email.html --format json
+node dist/cli.js email.html --format html --output mail-gauge-report.html
+node dist/cli.js email.html --format sarif --output mail-gauge.sarif
+node dist/cli.js email.html --format github
+node dist/cli.js email.html --coverage
+```
+
+Exit codes:
+
+- `0` — passed the configured `failOn` threshold
+- `1` — findings at or above the threshold
+- `2` — usage, config, or I/O error
+
+Default `failOn` is `error`. The `strict` preset fails on warnings.
+
+### GitHub Action
+
+Until a tagged release exists, use the action from a checkout of this repository:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: ./
+  with:
+    files: examples/clean/welcome.html
+    preset: marketing
+```
+
+The action builds Mail Gauge from the action path, then checks the files in the caller workspace. After a tagged release, consumers will be able to pin `zwodden/mail-gauge@v0.1.0`. That tag does not exist yet.
+
+## Configuration
+
+`mail-gauge init` writes `mail-gauge.config.json`. Mail Gauge walks parent directories for `mail-gauge.config.json`, `mail-gauge.config.js`, `mail-gauge.config.mjs`, `.mail-gaugerc.json`, and `.mail-gaugerc`, and also reads `MAIL_GAUGE_CONFIG`, `MAIL_GAUGE_PRESET`, and `MAIL_GAUGE_FAIL_ON`.
+
+```json
+{
+  "preset": "marketing",
+  "esp": "marketo",
+  "failOn": "error",
+  "scenarios": true,
+  "liveLinks": false,
+  "compat": "critical",
+  "rules": {
+    "img-display-block": "off"
+  }
+}
+```
+
+Inline comments can disable a rule for a file, a line, or a range:
+
+```html
+<!-- mail-gauge-disable-file tracking-utm-missing -->
+<!-- mail-gauge-disable-next-line img-alt -->
+<!-- mail-gauge-disable link-empty -->
+<a href="#">Placeholder during authoring</a>
+<!-- mail-gauge-enable link-empty -->
+```
+
+Presets:
+
+- `standard` — default severities
+- `marketing` — unsubscribe, postal-address, and `.eml` header checks become errors
+- `transactional` — unsubscribe, one-click, and UTM checks are not required
+- `strict` — warnings fail the run, and info findings become warnings
+
+Custom rules can be added from a JavaScript config. See [`examples/custom-rule/mail-gauge.config.mjs`](examples/custom-rule/mail-gauge.config.mjs) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Programmatic API
+
+```ts
+import { checkHtml, defineRule } from "mail-gauge";
+
+const result = await checkHtml(html, {
+  file: "welcome.html",
+  text: plainText,
+  subject: "Your October tasting box is reserved",
+  preset: "marketing",
+  esp: "marketo",
+  customRules: [
+    defineRule(
+      {
+        id: "custom-brand",
+        category: "content",
+        severity: "warning",
+        title: "Brand mention",
+        summary: "Local check",
+        rationale: "Project-specific copy rule.",
+        fix: "Mention the brand.",
+      },
+      (ctx) => (ctx.source.includes("Harbor and Pine") ? [] : [{ message: "Brand missing." }]),
+    ),
+  ],
+});
+
+if (!result.summary.passed) {
+  console.log(result.findings);
+}
+```
+
+Until the package is on npm, import from the GitHub install or from `./dist/index.js` in a clone.
+
+## What Mail Gauge does not cover
+
+- Pixel-perfect rendering or screenshots in real clients
+- Inbox placement, spam-folder delivery, or sender reputation
+- BIMI, DKIM, SPF, and DMARC
+- Every proprietary ESP function at send time
+- Whether alt text accurately describes the image
+- Legal review beyond basic unsubscribe and address signals
+- AMP for Email runtime behaviour
+- Clients outside the configured client list
+
+Compatibility data is a snapshot. Client behaviour changes. Test the final tracked HTML in the clients your audience actually uses.
+
+## Compatibility data
+
+Mail Gauge bundles a reduced snapshot of [Can I email](https://www.caniemail.com/) data by Rémi Parmentier and contributors, used under the MIT license. See [NOTICE](NOTICE). The snapshot keeps the latest tested result per client platform. Can I email remains the authoritative source.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md). Sample templates in this repository use fictional brands and `example` domains.
+
+## License
+
+MIT © 2026 Dineshkumar Manoharan

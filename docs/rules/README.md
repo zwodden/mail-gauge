@@ -1,0 +1,148 @@
+# Mail Gauge rules
+
+Mail Gauge ships 117 rules. Each rule has a stable id, a default severity, and a suggested fix.
+
+A pass means the enabled rules found no blocking issues. No checker catches every client, data condition, or legal requirement.
+
+## Counts by category
+
+- html: 14
+- a11y: 8
+- css: 7
+- outlook: 7
+- gmail: 5
+- dark-mode: 3
+- responsive: 4
+- size: 1
+- links: 11
+- security: 6
+- tracking: 4
+- images: 10
+- compliance: 2
+- templating: 10
+- content: 6
+- spam: 4
+- plaintext: 5
+- compat: 1
+- marketo: 5
+- headers: 4
+
+## Rule index
+
+- [`html-doctype`](./html-doctype.md) — Missing HTML doctype
+- [`html-lang`](./html-lang.md) — Missing html lang
+- [`html-charset`](./html-charset.md) — Missing character encoding
+- [`html-title`](./html-title.md) — Missing document title
+- [`html-viewport`](./html-viewport.md) — Missing viewport meta
+- [`html-duplicate-id`](./html-duplicate-id.md) — Duplicate id attributes
+- [`html-unbalanced-tags`](./html-unbalanced-tags.md) — Unbalanced HTML tags
+- [`html-dir`](./html-dir.md) — RTL text without dir
+- [`html-form`](./html-form.md) — Form elements in email
+- [`html-iframe`](./html-iframe.md) — iframe, embed, or object
+- [`html-video-audio`](./html-video-audio.md) — Video or audio element
+- [`html-base`](./html-base.md) — Base URL tag
+- [`html-meta-refresh`](./html-meta-refresh.md) — Meta refresh redirect
+- [`html-nested-anchor`](./html-nested-anchor.md) — Nested links
+- [`html-role-note`](./html-role-note.md) — ARIA usage note
+- [`css-external-stylesheet`](./css-external-stylesheet.md) — External stylesheet
+- [`css-import`](./css-import.md) — CSS @import
+- [`css-unbalanced`](./css-unbalanced.md) — Unbalanced CSS braces
+- [`css-position`](./css-position.md) — Absolute or fixed positioning
+- [`css-flex-grid`](./css-flex-grid.md) — Flexbox or grid layout
+- [`css-background-image`](./css-background-image.md) — CSS background image
+- [`css-style-in-body`](./css-style-in-body.md) — Style block outside head
+- [`outlook-mso-unbalanced`](./outlook-mso-unbalanced.md) — Unbalanced MSO conditionals
+- [`outlook-vml-outside-mso`](./outlook-vml-outside-mso.md) — VML outside an MSO conditional
+- [`outlook-vml-namespace`](./outlook-vml-namespace.md) — VML namespace missing
+- [`outlook-div-layout`](./outlook-div-layout.md) — Div-based layout
+- [`outlook-button-padding`](./outlook-button-padding.md) — Padded link button without Outlook fallback
+- [`outlook-max-width`](./outlook-max-width.md) — max-width without Outlook ghost table
+- [`gmail-clip-size`](./gmail-clip-size.md) — Gmail clipping threshold exceeded
+- [`gmail-clip-warning`](./gmail-clip-warning.md) — Approaching Gmail clipping threshold
+- [`gmail-unsupported-selector`](./gmail-unsupported-selector.md) — Selectors Gmail commonly drops
+- [`dark-color-scheme`](./dark-color-scheme.md) — Missing color-scheme meta
+- [`dark-prefers-scheme`](./dark-prefers-scheme.md) — No prefers-color-scheme styles
+- [`responsive-media-query`](./responsive-media-query.md) — No responsive media query
+- [`responsive-fixed-width`](./responsive-fixed-width.md) — Fixed width wider than a phone
+- [`responsive-image-max-width`](./responsive-image-max-width.md) — Image missing fluid max-width
+- [`size-base64`](./size-base64.md) — Embedded base64 image
+- [`link-empty`](./link-empty.md) — Empty or placeholder href
+- [`link-javascript`](./link-javascript.md) — javascript: URL
+- [`link-http`](./link-http.md) — Insecure http link
+- [`link-relative`](./link-relative.md) — Relative link
+- [`link-protocol-relative`](./link-protocol-relative.md) — Protocol-relative link
+- [`link-private-host`](./link-private-host.md) — Private or local host
+- [`link-staging-host`](./link-staging-host.md) — Staging or preview host
+- [`link-placeholder`](./link-placeholder.md) — Placeholder URL
+- [`link-text-mismatch`](./link-text-mismatch.md) — Link text does not match href
+- [`link-pii`](./link-pii.md) — Personal data in a URL
+- [`link-mailto`](./link-mailto.md) — Malformed mailto link
+- [`link-tel`](./link-tel.md) — Malformed tel link
+- [`link-unsubscribe-tracked`](./link-unsubscribe-tracked.md) — Unsubscribe link carries campaign tracking
+- [`img-alt`](./img-alt.md) — Missing alt text
+- [`img-alt-filename`](./img-alt-filename.md) — Alt text looks like a filename
+- [`img-src`](./img-src.md) — Missing image source
+- [`img-relative`](./img-relative.md) — Relative image URL
+- [`img-http`](./img-http.md) — Insecure image URL
+- [`img-dimensions`](./img-dimensions.md) — Image missing width or height
+- [`img-risky-format`](./img-risky-format.md) — Risky image format
+- [`img-display-block`](./img-display-block.md) — Image not set to display:block
+- [`img-protocol-relative`](./img-protocol-relative.md) — Protocol-relative image URL
+- [`img-tracking-pixel`](./img-tracking-pixel.md) — Possible tracking pixel
+- [`a11y-contrast`](./a11y-contrast.md) — Insufficient colour contrast
+- [`a11y-presentation-table`](./a11y-presentation-table.md) — Layout table missing presentation role
+- [`a11y-generic-link-text`](./a11y-generic-link-text.md) — Generic link text
+- [`a11y-small-font`](./a11y-small-font.md) — Text smaller than 12px
+- [`a11y-image-only`](./a11y-image-only.md) — Image-only email
+- [`a11y-reading-order`](./a11y-reading-order.md) — Reading order may not match visual order
+- [`a11y-data-table-headers`](./a11y-data-table-headers.md) — Data table without headers
+- [`compliance-unsubscribe`](./compliance-unsubscribe.md) — Missing unsubscribe path
+- [`compliance-address`](./compliance-address.md) — Missing physical address signal
+- [`template-mixed`](./template-mixed.md) — Mixed ESP templating syntax
+- [`template-unbalanced`](./template-unbalanced.md) — Unbalanced template blocks
+- [`template-fallback`](./template-fallback.md) — Personalisation without a fallback
+- [`template-placeholder`](./template-placeholder.md) — Leftover placeholder copy
+- [`template-velocity-in-html`](./template-velocity-in-html.md) — Velocity script in email HTML
+- [`template-ampscript-script`](./template-ampscript-script.md) — Incomplete AMPscript script tag
+- [`template-unquoted`](./template-unquoted.md) — Unquoted merge tag in an attribute
+- [`template-scenario-empty`](./template-scenario-empty.md) — Empty personalisation scenario
+- [`template-scenario-escape`](./template-scenario-escape.md) — Special-character personalisation scenario
+- [`template-scenario-long`](./template-scenario-long.md) — Long personalisation scenario
+- [`content-preheader`](./content-preheader.md) — Missing preheader
+- [`content-preheader-length`](./content-preheader-length.md) — Preheader length
+- [`content-subject`](./content-subject.md) — Subject line checks
+- [`content-lorem`](./content-lorem.md) — Lorem ipsum copy
+- [`content-todo`](./content-todo.md) — TODO or FIXME left in the email
+- [`tracking-utm-missing`](./tracking-utm-missing.md) — Campaign links missing UTM parameters
+- [`tracking-utm-inconsistent`](./tracking-utm-inconsistent.md) — Inconsistent UTM campaign values
+- [`spam-phrases`](./spam-phrases.md) — High-risk spam phrases
+- [`spam-shortener`](./spam-shortener.md) — URL shortener
+- [`spam-hidden-text`](./spam-hidden-text.md) — Large hidden text block
+- [`spam-all-caps-subject`](./spam-all-caps-subject.md) — Subject is mostly capitals
+- [`security-script`](./security-script.md) — Script element
+- [`security-handler`](./security-handler.md) — Inline event handler
+- [`security-secret`](./security-secret.md) — Possible leaked secret
+- [`security-form-action`](./security-form-action.md) — Form action URL
+- [`plaintext-missing`](./plaintext-missing.md) — Plain-text part not supplied
+- [`plaintext-empty`](./plaintext-empty.md) — Empty plain-text part
+- [`plaintext-tags`](./plaintext-tags.md) — HTML tags in the plain-text part
+- [`plaintext-links`](./plaintext-links.md) — HTML links missing from plain text
+- [`plaintext-unsubscribe`](./plaintext-unsubscribe.md) — Unsubscribe missing from plain text
+- [`compat-unsupported`](./compat-unsupported.md) — Feature unsupported in a target client
+- [`link-live`](./link-live.md) — Live link check
+- [`marketo-element-id`](./marketo-element-id.md) — Marketo editable element missing a valid id
+- [`marketo-container`](./marketo-container.md) — Invalid Marketo container
+- [`marketo-module`](./marketo-module.md) — Invalid Marketo module
+- [`marketo-variable`](./marketo-variable.md) — Marketo template variable is incomplete
+- [`marketo-token-default`](./marketo-token-default.md) — Marketo lead token without a default
+- [`eml-from`](./eml-from.md) — Missing or invalid From header
+- [`eml-reply-to`](./eml-reply-to.md) — Reply-To differs from From
+- [`eml-list-unsubscribe`](./eml-list-unsubscribe.md) — Missing List-Unsubscribe header
+- [`eml-one-click`](./eml-one-click.md) — Missing one-click unsubscribe
+- [`dark-outlook-ogsc`](./dark-outlook-ogsc.md) — No Outlook.com dark-mode selectors
+- [`gmail-jsonld`](./gmail-jsonld.md) — Invalid Gmail JSON-LD markup
+- [`gmail-style-size`](./gmail-style-size.md) — Gmail style block size
+- [`outlook-dpi`](./outlook-dpi.md) — Missing Outlook 96 DPI setting
+- [`responsive-min-width`](./responsive-min-width.md) — min-width wider than a phone
+- [`tracking-utm-medium`](./tracking-utm-medium.md) — utm_medium is not email
+- [`content-preheader-padding`](./content-preheader-padding.md) — Preheader has no inbox padding

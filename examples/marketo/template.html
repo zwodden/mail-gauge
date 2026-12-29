@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta class="mktoString" id="preheaderText" mktoName="Preheader" default="Your October tasting box ships Friday. See the roast notes.">
+  <title>Harbor and Pine template</title>
+  <!--[if mso]>
+  <xml>
+    <o:OfficeDocumentSettings>
+      <o:PixelsPerInch>96</o:PixelsPerInch>
+    </o:OfficeDocumentSettings>
+  </xml>
+  <![endif]-->
+  <style>
+    @media only screen and (max-width: 620px) { .container { width: 100% !important; } }
+    @media (prefers-color-scheme: dark) { .card { background: #2a2420 !important; color: #f4efe6 !important; } }
+    [data-ogsc] .card { background: #2a2420 !important; color: #f4efe6 !important; }
+  </style>
+</head>
+<body style="margin:0;background:#f4efe6;color:#1f1a17;">
+  <div class="preheader" style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Your October tasting box ships Friday. See the roast notes. &nbsp;&zwnj;&nbsp;&zwnj;</div>
+  <!--[if mso]>
+  <table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td>
+  <![endif]-->
+  <table role="presentation" class="container mktoContainer" id="mainContainer" width="600" align="center" style="width:600px;max-width:600px;">
+    <tr class="mktoModule" id="heroModule" mktoName="Hero">
+      <td class="card" style="padding:24px;background:#fffaf3;color:#1f1a17;font-size:16px;">
+        <div class="mktoText" id="heroText" mktoName="Hero text">
+          <p>Hello {{lead.First Name:default=friend}},</p>
+          <p>Your October tasting box is reserved.</p>
+        </div>
+        <div class="mktoImg" id="heroImage" mktoName="Hero image" mktoImgWidth="600">
+          <a><img src="https://cdn.harborpine.example/hero.png" width="600" alt="Tasting box" style="display:block;max-width:100%;height:auto;"></a>
+        </div>
+      </td>
+    </tr>
+    <tr class="mktoModule" id="footerModule" mktoName="Footer">
+      <td style="padding:24px;background:#efe6d8;color:#1f1a17;font-size:13px;">
+        <div class="mktoSnippet" id="footerSnippet" mktoName="Footer snippet"></div>
+        <p>Harbor and Pine, 48 Harbor Lane, Portland, OR 97201</p>
+        <p><a href="{{system.unsubscribeLink}}">Unsubscribe</a></p>
+      </td>
+    </tr>
+  </table>
+  <!--[if mso]>
+  </td></tr></table>
+  <![endif]-->
+</body>
+</html>

@@ -1,0 +1,61 @@
+From: Harbor and Pine <news@harborpine.example>
+Reply-To: news@harborpine.example
+Subject: Your October tasting box is reserved
+MIME-Version: 1.0
+List-Unsubscribe: <https://harborpine.example/unsubscribe>, <mailto:unsubscribe@harborpine.example>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+Content-Type: multipart/alternative; boundary="hpbound"
+
+--hpbound
+Content-Type: text/plain; charset=utf-8
+
+Harbor and Pine
+
+Hello friend,
+
+Your October tasting box is reserved.
+
+Read the roast notes:
+https://harborpine.example/notes?utm_source=newsletter&utm_medium=email&utm_campaign=october-tasting
+
+Harbor and Pine, 48 Harbor Lane, Portland, OR 97201
+Unsubscribe: https://harborpine.example/unsubscribe
+
+--hpbound
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Your October tasting box is reserved</title>
+  <!--[if mso]>
+  <xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
+  <![endif]-->
+  <style>
+    @media only screen and (max-width: 620px) { .container { width: 100% !important; } }
+    @media (prefers-color-scheme: dark) { body { background: #1f1a17; color: #f4efe6; } }
+    [data-ogsc] body { background: #1f1a17; color: #f4efe6; }
+  </style>
+</head>
+<body style="margin:0;background:#f4efe6;color:#1f1a17;">
+  <div class="preheader" style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Your October tasting box ships Friday. See the roast notes and delivery window. &nbsp;&zwnj;&nbsp;&zwnj;</div>
+  <!--[if mso]><table role="presentation" width="600" align="center"><tr><td><![endif]-->
+  <table role="presentation" class="container" width="600" style="width:600px;max-width:600px;">
+    <tr>
+      <td style="padding:24px;font-family:Georgia,serif;font-size:16px;color:#1f1a17;background:#fffaf3;">
+        <p>Hello friend,</p>
+        <p>Your October tasting box is reserved.</p>
+        <p><a href="https://harborpine.example/notes?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=october-tasting">Read the roast notes</a></p>
+        <p>Harbor and Pine, 48 Harbor Lane, Portland, OR 97201</p>
+        <p><a href="https://harborpine.example/unsubscribe">Unsubscribe</a></p>
+      </td>
+    </tr>
+  </table>
+  <!--[if mso]></td></tr></table><![endif]-->
+</body>
+</html>
+
+--hpbound--

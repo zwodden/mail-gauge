@@ -1,0 +1,12 @@
+Harbor and Pine
+
+Hello {{lead.First Name:default=friend}},
+
+Your October tasting box is reserved. We packed a washed Ethiopia and a chocolate-leaning blend from our Portland roastery.
+
+Read the roast notes:
+https://harborpine.example/notes?utm_source=newsletter&utm_medium=email&utm_campaign=october-tasting
+
+Harbor and Pine, 48 Harbor Lane, Portland, OR 97201
+Unsubscribe: https://harborpine.example/unsubscribe
+Email preferences: https://harborpine.example/preferences

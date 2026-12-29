@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - name: Clean sample passes
+        run: >
+          node dist/cli.js examples/clean/welcome.html
+          --text examples/clean/welcome.txt
+          --subject "Your October tasting box is reserved"
+          --preheader "Your October tasting box ships Friday. See the roast notes and delivery window."
+          --preset marketing
+      - name: Broken sample fails
+        run: |
+          set +e
+          node dist/cli.js examples/broken/campaign.html --preset marketing --quiet
+          status=$?
+          set -e
+          if [ "$status" -ne 1 ]; then
+            echo "Expected the broken sample to exit 1, got $status"
+            exit 1
+          fi
+      - name: Directory input works
+        run: node dist/cli.js examples/clean --preset marketing --quiet
+      - name: EML input works
+        run: node dist/cli.js examples/eml/welcome.eml --preset marketing --quiet
+      - name: Local GitHub Action
+        uses: ./
+        with:
+          files: examples/clean/welcome.html
+          preset: marketing

@@ -1,0 +1,20 @@
+# gmail-unsupported-selector
+
+**Selectors Gmail commonly drops**
+
+- Category: gmail
+- Default severity: warning
+
+Gmail keeps element, class, ID, and combinator selectors, but drops most attribute selectors and pseudo-classes.
+
+## Why it matters
+
+Google documents that Gmail supports only [class~="value"] among attribute selectors, and only :hover among pseudo-classes. :is(), :where(), and :not(.a, .b) can discard the entire style block.
+
+## Suggested fix
+
+Inline critical styles. Prefer class selectors. If you use [class~="value"], also reference .value in the stylesheet.
+
+## Limitations
+
+Gmail mobile apps for non-Google accounts ignore <style> blocks entirely. Combinators such as > and + are allowed. Outlook.com dark-mode hooks [data-ogsc] and [data-ogsb] are ignored here because Gmail drops them without affecting the rest of the email.

@@ -1,0 +1,16 @@
+name: Feature request
+description: A failure mode Mail Gauge should catch, or a workflow it should support
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should Mail Gauge catch?
+      description: Describe the email failure, the client or ESP, and why existing rules miss it.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A small fictional template is enough.
