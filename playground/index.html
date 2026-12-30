@@ -71,6 +71,26 @@
           <input id="preheader" name="preheader" type="text" autocomplete="off" placeholder="Optional preheader">
         </label>
       </div>
+      <details class="inbox-tool" id="inbox-tool">
+        <summary>Inbox preview <span class="muted">Subject &amp; preheader</span></summary>
+        <div class="inbox-grid">
+          <div class="inbox-form">
+            <label>Sender name<input id="inbox-sender" type="text" autocomplete="off" placeholder="Optional sender name"></label>
+            <p class="muted">Uses the subject and preheader from campaign setup above. Sender name is not saved.</p>
+            <dl class="inbox-counts">
+              <div><dt>Subject</dt><dd id="inbox-subject-count">0 characters</dd></div>
+              <div><dt>Preheader</dt><dd id="inbox-preheader-count">0 characters</dd></div>
+            </dl>
+          </div>
+          <div class="inbox-card" aria-label="Approximate inbox row">
+            <span id="inbox-from-preview" class="inbox-from">(No sender)</span>
+            <strong id="inbox-subject-preview">(No subject)</strong>
+            <span id="inbox-preheader-preview" class="inbox-preheader">(No preheader)</span>
+            <p class="muted">Approximation only; actual clients truncate differently.</p>
+          </div>
+        </div>
+        <ul id="inbox-warnings" class="inbox-warnings" aria-live="polite" hidden></ul>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser

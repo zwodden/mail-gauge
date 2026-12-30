@@ -3,5 +3,5 @@
 export {
   checkHtml, formatHtml, scoreFindings, pointsRecovered, letterGrade,
   SCORE_CATEGORIES, applySafeFixes, collectInventory, MAIL_GAUGE_VERSION,
-  builtinRules, ruleCatalog, previewDocument,
+  builtinRules, ruleCatalog, previewDocument, previewInbox,
 } from "./mail-gauge.generated.js";

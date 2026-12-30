@@ -27,6 +27,10 @@ The intended public URL is `https://zwodden.github.io/premailcheck/`. That URL w
 
 The sidebar provides Email checker, Report, Preview and Inventory views. Use the navigation toggle to hide or reveal the sidebar links. On small screens the navigation becomes a compact grid. After a check, use **Edit source** to revise the HTML. Any change to source or envelope text invalidates the previous report and prevents stale exports until a new check finishes. The score shows error, warning and informational finding counts plus an expandable category breakdown. These are findings, not a count of distinct rules.
 
+### Inbox preview
+
+Open **Inbox preview** in Campaign setup to see a local approximation of sender name, subject and preheader, with live character counts and fixed truncation hints (32/60/90 characters respectively). Actual email clients vary by device, font and layout. The preview is not a spam or deliverability test. Sender name is not persisted.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.

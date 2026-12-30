@@ -1,3 +1,4 @@
+export { previewInbox } from "./inbox/preview.js";
 export { previewDocument } from "./preview/document.js";
 export { checkHtml } from "./engine.js";
 export { formatHtml } from "./report/html.js";

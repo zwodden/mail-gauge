@@ -82,6 +82,15 @@ describe("playground e2e", () => {
       await expect(page.title()).resolves.toContain("PreMailCheck");
       expect(await page.locator("h1").innerText()).toBe("PreMailCheck");
       expect(await page.locator(".mark-light").evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true);
+      await page.locator("#inbox-tool summary").click();
+      await page.locator("#inbox-sender").fill("Harbor and Pine");
+      await page.locator("#subject").fill("A".repeat(75));
+      expect(await page.locator("#inbox-subject-count").innerText()).toBe("75 characters");
+      expect(await page.locator("#inbox-subject-preview").innerText()).toContain("…");
+      expect(await page.locator("#inbox-warnings").innerText()).toContain("truncated at 60");
+      await page.locator("#subject").fill("Your October tasting box is reserved");
+      expect(await page.locator("#inbox-warnings").isVisible()).toBe(false);
+      await page.locator("#inbox-tool summary").click();
       await page.locator("#source").fill(realistic);
       await page.locator("#subject").fill("Your October tasting box is reserved");
       await page.getByRole("button", { name: "Check email" }).click();
