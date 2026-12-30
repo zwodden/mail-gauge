@@ -3,6 +3,7 @@ import {
   previewDocument as buildPreview,
   previewInbox,
   compareVariants,
+  compareLandingContent,
   scanTemplates,
   isPersonalizationField,
   applyScenario,
@@ -515,6 +516,7 @@ document.getElementById("manual-export").addEventListener("click", () => {
 
 function invalidateScan() {
   invalidateAbIfChanged();
+  invalidateLandingIfChanged();
   resetManualReview();
   const hadResult = lastResult !== null || document.getElementById("run").disabled;
   scanGeneration += 1;
@@ -665,6 +667,64 @@ document.getElementById("policy-clear").addEventListener("click", () => {
   for (const id of policyIds) document.getElementById(id).value = "";
   invalidateScan();
   refreshPolicy();
+});
+
+const landingContent = document.getElementById("landing-content");
+const landingStatus = document.getElementById("landing-status");
+const landingFacts = document.getElementById("landing-facts");
+const landingSoft404 = document.getElementById("landing-soft404");
+let landingSnapshot = null;
+
+function resetLanding(message = "No comparison yet.") {
+  landingSnapshot = null;
+  landingStatus.textContent = message;
+  landingFacts.replaceChildren();
+  landingFacts.hidden = true;
+  landingSoft404.hidden = true;
+}
+
+function invalidateLandingIfChanged() {
+  if (landingSnapshot && (landingSnapshot.email !== source.value || landingSnapshot.page !== landingContent.value || landingSnapshot.brief !== JSON.stringify(campaignBrief()))) {
+    resetLanding("Content or brief changed. Compare again.");
+  }
+}
+landingContent.addEventListener("input", invalidateLandingIfChanged);
+document.getElementById("landing-clear").addEventListener("click", () => {
+  landingContent.value = "";
+  resetLanding();
+});
+document.getElementById("landing-compare").addEventListener("click", () => {
+  resetLanding();
+  const email = source.value;
+  const page = landingContent.value;
+  const brief = campaignBrief();
+  if (!email.trim() || !page.trim()) {
+    landingStatus.textContent = "Enter email source and landing-page content first.";
+    return;
+  }
+  if ([email, page].some((value) => value.length > 250000)) {
+    landingStatus.textContent = "Limit: 250,000 characters per source.";
+    return;
+  }
+  try {
+    const result = compareLandingContent(email, page, brief);
+    landingSnapshot = { email, page, brief: JSON.stringify(brief) };
+    const matches = result.facts.filter((fact) => fact.present).length;
+    landingStatus.textContent = result.facts.length
+      ? `${matches} of ${result.facts.length} facts found in static copy.${result.facts.length > 100 ? " First 100 shown." : ""}`
+      : "No price, date or offer-code facts found. Add them to the campaign brief.";
+    landingSoft404.hidden = !result.soft404;
+    landingFacts.replaceChildren(...result.facts.slice(0, 100).map((fact) => {
+      const item = document.createElement("li");
+      const state = document.createElement("strong");
+      state.textContent = fact.present ? "Found: " : "Not found: ";
+      item.append(state, document.createTextNode(fact.value.slice(0, 500)));
+      return item;
+    }));
+    landingFacts.hidden = !result.facts.length;
+  } catch {
+    landingStatus.textContent = "Could not compare the content. Try a smaller source.";
+  }
 });
 
 async function run() {

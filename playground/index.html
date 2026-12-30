@@ -142,6 +142,16 @@
         <label class="scenario-opt"><input id="scenario-enabled" type="checkbox"> Include synthetic personalization checks in the next email check</label>
         <p class="muted brief-help">After a check, use the Preview tab to inspect each synthetic profile. The preview remains isolated and blocks remote assets. No real recipient data is needed.</p>
       </details>
+      <details class="brief-tool" id="landing-tool">
+        <summary>Landing-page alignment <span class="muted">Compare offer facts</span></summary>
+        <p class="muted brief-help">Paste landing-page HTML or its text to compare campaign prices, dates and offer codes from your email and brief. No URL requests or external assets are loaded.</p>
+        <label>Landing-page content<textarea id="landing-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste page HTML or copied text…"></textarea></label>
+        <div class="brief-actions"><button id="landing-compare" type="button">Compare landing page</button><button id="landing-clear" type="button">Clear comparison</button></div>
+        <p id="landing-status" class="muted" role="status">No comparison yet.</p>
+        <p id="landing-soft404" class="inbox-warnings" role="status" hidden>Static copy suggests a possible unavailable page.</p>
+        <ul id="landing-facts" class="landing-facts" hidden></ul>
+        <p class="muted brief-help">Literal static-text matches only; dynamic content, CSS visibility, links, eligibility and actual page availability need separate review. The comparison is not remembered or exported.</p>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser
