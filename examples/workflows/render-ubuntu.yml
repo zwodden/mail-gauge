@@ -1,5 +1,6 @@
 # Example only. This file is not an enabled GitHub Actions workflow.
 # Copy it to .github/workflows/ only if you want to run it.
+# This example uses the local mailbox and fake webmail. It does not need a Gmail account.
 name: Mail Gauge render on Ubuntu
 
 on:
@@ -16,12 +17,5 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - name: Gmail web capture
-        env:
-          MAIL_GAUGE_GMAIL_STATE: ${{ secrets.MAIL_GAUGE_GMAIL_STATE_PATH }}
-          MAIL_GAUGE_SMTP_HOST: ${{ secrets.MAIL_GAUGE_SMTP_HOST }}
-          MAIL_GAUGE_SMTP_PORT: ${{ secrets.MAIL_GAUGE_SMTP_PORT }}
-          MAIL_GAUGE_SMTP_USER: ${{ secrets.MAIL_GAUGE_SMTP_USER }}
-          MAIL_GAUGE_SMTP_PASS: ${{ secrets.MAIL_GAUGE_SMTP_PASS }}
-          MAIL_GAUGE_SEED_TO: ${{ secrets.MAIL_GAUGE_SEED_TO }}
-        run: node dist/cli.js render examples/clean/welcome.html --client gmail-web --send --output mail-gauge-render
+      - name: Local mailbox and fake webmail
+        run: node dist/cli.js render examples/clean/welcome.html --client fake-webmail --local-mail --output mail-gauge-render

@@ -6,6 +6,8 @@ import { startCatcher } from "../src/catcher/smtp.js";
 import { adapterById } from "../src/render/adapters/registry.js";
 import { comparePngBytes } from "../src/render/diff.js";
 import { startFakeWebmail } from "../src/render/fake-webmail.js";
+import { fetchInbox } from "../src/render/imap-client.js";
+import { startLocalMailbox } from "../src/render/mailbox.js";
 import { requestEmailOnAcid, requestLitmus } from "../src/render/providers.js";
 import { formatRenderHtml, formatRenderJson } from "../src/render/report.js";
 import { renderEmail } from "../src/render/run.js";
@@ -23,6 +25,8 @@ describe("render adapters", () => {
     expect(iphone.detail).toMatch(/real device/);
     const gmail = await adapterById("gmail-web")!.capture({ ...request, client: "gmail-web" });
     expect(gmail.status).toBe("unsupported");
+    expect(gmail.detail).toMatch(/experimental and unverified/);
+    expect(gmail.detail).toMatch(/throwaway test account/);
     expect(gmail.detail).toMatch(/storageState/);
     if (process.platform !== "darwin") {
       const apple = await adapterById("apple-mail")!.capture({ ...request, client: "apple-mail" });
@@ -31,6 +35,46 @@ describe("render adapters", () => {
     if (process.platform !== "win32") {
       const outlook = await adapterById("outlook-desktop")!.capture({ ...request, client: "outlook-desktop" });
       expect(outlook.status).toBe("unsupported");
+    }
+  });
+
+  it("delivers into the local IMAP mailbox without a provider account", async () => {
+    const mailbox = await startLocalMailbox();
+    const html = "<p>Harbor and Pine local mailbox</p>";
+    await sendSmtp({
+      host: mailbox.account.host,
+      port: mailbox.account.smtpPort,
+      from: "news@localhost",
+      to: mailbox.account.email,
+      message: buildMessage({
+        from: "news@localhost",
+        to: mailbox.account.email,
+        subject: "Local mailbox",
+        html,
+      }),
+    });
+    const started = Date.now();
+    while (mailbox.messages.length === 0 && Date.now() - started < 3000) {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    }
+    expect(mailbox.messages[0]).toContain("Harbor and Pine local mailbox");
+    const fetched = await fetchInbox(mailbox.account);
+    expect(fetched.join("\n")).toContain("Harbor and Pine local mailbox");
+    await mailbox.close();
+
+    const outputDir = mkdtempSync(join(tmpdir(), "mail-gauge-local-mail-"));
+    const report = await renderEmail({
+      file: "render.html",
+      html,
+      clients: ["apple-mail", "outlook-desktop", "android-gmail"],
+      variants: [{ name: "default", html, scheme: "light" }],
+      outputDir,
+      localMail: true,
+    });
+    expect(report.shots).toHaveLength(3);
+    expect(report.shots.every((shot) => shot.status === "unsupported" || shot.status === "failed" || shot.status === "captured")).toBe(true);
+    if (process.platform !== "darwin") {
+      expect(report.shots.find((shot) => shot.client === "apple-mail")?.status).toBe("unsupported");
     }
   });
 

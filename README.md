@@ -227,7 +227,7 @@ node dist/cli.js pack examples/packs/pharma.html --pack pharma
 node dist/cli.js render examples/render/fake.html --client fake-webmail --scheme both --output mail-gauge-render
 ```
 
-Rendering sends through your own SMTP or ESP API when `--send` is set, then captures screenshots with pluggable adapters. The local fake webmail adapter is what CI exercises. Gmail, Outlook.com, and Yahoo need saved Playwright sessions. Apple Mail, Outlook desktop, and Android Gmail need those machines. iPhone Mail is unsupported without a real device. Litmus and Email on Acid helpers use your API key and were tested with mocks only. See [`docs/render.md`](docs/render.md).
+Rendering can start a localhost IMAP and SMTP mailbox with `--local-mail`, deliver the test email into it, and point Apple Mail, Outlook desktop, and Android Gmail at that mailbox. No Google, Microsoft, or Yahoo account is required for that native path. Outlook desktop still needs the user's own Microsoft 365 licence. Gmail web, Outlook.com, and Yahoo web are experimental and unverified. They need a throwaway test account the user owns, never a personal account. iPhone Mail is unsupported without a real device. Litmus and Email on Acid helpers use your API key and were tested with mocks only. See [`docs/render.md`](docs/render.md).
 
 ## Playground
 

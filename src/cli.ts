@@ -73,6 +73,7 @@ Options:
   --coverage              Print the coverage manifest
   --scheme <name>         light | dark | both, for the render command
   --send                  Send through SMTP or an ESP API before rendering
+  --local-mail            Start a localhost IMAP+SMTP mailbox and deliver into it
   --provider <name>       litmus | email-on-acid, using the user's API key
   --quiet                 Hide suggested fixes in terminal output
   --ignore <rule>         Disable a rule (repeatable)
@@ -145,6 +146,7 @@ async function main(): Promise<number> {
       sender: { type: "string" },
       scheme: { type: "string" },
       send: { type: "boolean", default: false },
+      "local-mail": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
       version: { type: "boolean", short: "v", default: false },
     },
@@ -469,6 +471,7 @@ async function main(): Promise<number> {
       variants,
       outputDir,
       send: Boolean(values.send),
+      localMail: Boolean(values["local-mail"]),
       baselineDir: values.baseline,
     });
     if (values.provider === "litmus" || values.provider === "email-on-acid") {

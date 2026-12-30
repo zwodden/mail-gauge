@@ -5,6 +5,9 @@
 ## 0.5.0 — 2026-12-30
 
 - `mail-gauge render` sends through the user's SMTP or ESP API and captures screenshots through pluggable adapters
+- Bundled localhost IMAP and SMTP mailbox for `mail-gauge render --local-mail`
+- Apple Mail, Outlook desktop, and Android Gmail adapters point at that local mailbox instead of a provider account
+- Gmail web, Outlook.com, and Yahoo web are experimental and unverified, and need a throwaway test account
 - Local fake webmail adapter, with Gmail, Outlook.com, Yahoo, Apple Mail, Outlook desktop, Android Gmail, and an unsupported iPhone Mail interface
 - Optional Litmus and Email on Acid helpers, tested with mocks only
 - Personalisation, language-file, and light/dark variants

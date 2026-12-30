@@ -91,3 +91,18 @@ jobs:
         env:
           MAIL_GAUGE_REQUIRE_BROWSER: "1"
         run: npx vitest run tests/render.test.ts
+
+  apple-mail:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Apple Mail against the local mailbox
+        run: |
+          node dist/cli.js render examples/clean/welcome.html --client apple-mail --local-mail --format json --output mail-gauge-render
+          node -e 'const report = require("./mail-gauge-render/report.json"); const shot = report.shots.find((item) => item.client === "apple-mail"); if (!shot || shot.status !== "captured") { console.error(shot); process.exit(1); }'

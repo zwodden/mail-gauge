@@ -1,6 +1,13 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { CaptureRequest, CaptureResult, ClientAdapter } from "../types.js";
+import {
+  configureAndroidGmail,
+  configureAppleMail,
+  configureOutlookDesktop,
+  mailboxAccount,
+  missingMailbox,
+} from "./native.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -63,7 +70,7 @@ function webmailAdapter(id: string, label: string, inboxUrl: string, stateEnv: s
     async capture(request) {
       const state = process.env[stateEnv];
       if (!state) {
-        return unsupported(request, `${label} needs a saved Playwright storageState in ${stateEnv}. Login, captcha, and 2FA are manual.`);
+        return unsupported(request, `${label} is experimental and unverified. It needs a throwaway test account the user owns, saved as Playwright storageState in ${stateEnv}. Never use a personal account. Login, captcha, and 2FA are manual.`);
       }
       try {
         return await playwrightCapture(request, inboxUrl, state);
@@ -109,8 +116,10 @@ export const appleMailAdapter: ClientAdapter = {
     if (process.platform !== "darwin") {
       return unsupported(request, "Apple Mail capture needs macOS, osascript, and screencapture.");
     }
+    const account = mailboxAccount();
+    if (!account) return missingMailbox(request, "Apple Mail");
     try {
-      await execFileAsync("osascript", ["-e", 'tell application "Mail" to activate']);
+      await configureAppleMail(account);
       await execFileAsync("screencapture", ["-x", request.outputPath]);
       return {
         client: request.client,
@@ -118,7 +127,7 @@ export const appleMailAdapter: ClientAdapter = {
         scheme: request.variant.scheme,
         status: "captured",
         path: request.outputPath,
-        detail: "Captured the macOS screen after activating Mail. This is not a cropped message view.",
+        detail: `Captured Apple Mail after configuring local IMAP ${account.host}:${account.imapPort}. This is a screen capture, not a cropped message view.`,
       };
     } catch (error) {
       return {
@@ -140,13 +149,14 @@ export const outlookDesktopAdapter: ClientAdapter = {
     if (process.platform !== "win32") {
       return unsupported(request, "Outlook desktop capture needs Windows, PowerShell, and the user's own Microsoft 365 licence.");
     }
+    const account = mailboxAccount();
+    if (!account) return missingMailbox(request, "Outlook desktop");
     try {
-      await execFileAsync("powershell", [
-        "-NoProfile",
-        "-Command",
-        "Add-Type -AssemblyName System.Windows.Forms; $outlook = New-Object -ComObject Outlook.Application; $outlook.ActiveExplorer() | Out-Null",
-      ]);
-      return unsupported(request, "Outlook COM started, but screenshot capture still needs a desktop session. No screenshot was written.");
+      await configureOutlookDesktop(account);
+      return unsupported(
+        request,
+        `Outlook COM started against local IMAP ${account.host}:${account.imapPort}. Screenshot capture still needs a desktop session and the user's own Microsoft 365 licence. No screenshot was written.`,
+      );
     } catch (error) {
       return {
         client: request.client,
@@ -169,6 +179,9 @@ export const androidGmailAdapter: ClientAdapter = {
       if (!/\tdevice\b/.test(devices.stdout)) {
         return unsupported(request, "No Android emulator or device is connected over adb.");
       }
+      const account = mailboxAccount();
+      if (!account) return missingMailbox(request, "Android Gmail");
+      await configureAndroidGmail(account);
       const shot = await execFileAsync("adb", ["exec-out", "screencap", "-p"], { encoding: "buffer", maxBuffer: 20_000_000 });
       const { writeFileSync } = await import("node:fs");
       writeFileSync(request.outputPath, shot.stdout);
@@ -178,7 +191,7 @@ export const androidGmailAdapter: ClientAdapter = {
         scheme: request.variant.scheme,
         status: "captured",
         path: request.outputPath,
-        detail: "Captured the Android screen with adb screencap.",
+        detail: `Captured the Android screen after pointing the emulator at local IMAP ${account.host}:${account.imapPort}. Gmail account setup on the emulator may still need a one-time confirmation.`,
       };
     } catch (error) {
       return unsupported(request, error instanceof Error ? error.message : "adb is not available.");

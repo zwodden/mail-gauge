@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { checkHtml } from "../engine.js";
 import { adapterById } from "./adapters/registry.js";
 import { comparePngBytes } from "./diff.js";
+import { applyMailboxEnv, startLocalMailbox, type LocalMailbox } from "./mailbox.js";
 import { buildMessage, sendEsp, sendSmtp } from "./smtp.js";
 import type { RenderReport, RenderVariant } from "./types.js";
 
@@ -14,11 +15,26 @@ export interface RenderOptions {
   variants: RenderVariant[];
   outputDir: string;
   send?: boolean;
+  localMail?: boolean;
   baselineDir?: string;
 }
 
 export async function renderEmail(options: RenderOptions): Promise<RenderReport> {
   mkdirSync(options.outputDir, { recursive: true });
+  let mailbox: LocalMailbox | undefined;
+  if (options.localMail) {
+    mailbox = await startLocalMailbox();
+    applyMailboxEnv(mailbox.account);
+    options.send = true;
+  }
+  try {
+    return await renderWithMailbox(options);
+  } finally {
+    await mailbox?.close();
+  }
+}
+
+async function renderWithMailbox(options: RenderOptions): Promise<RenderReport> {
   if (options.send) {
     if (process.env.MAIL_GAUGE_ESP_URL) {
       await sendEsp(options.html, options.subject ?? "Mail Gauge render");
@@ -85,6 +101,6 @@ export async function renderEmail(options: RenderOptions): Promise<RenderReport>
   return {
     file: options.file,
     shots,
-    disclaimer: "Screenshots are captures from the configured adapters. They are not a Litmus or Email on Acid result unless that provider was called. iPhone Mail is unsupported without a real device.",
+    disclaimer: "Screenshots are captures from the configured adapters. Native clients can use the local IMAP mailbox and do not need Google, Microsoft, or Yahoo accounts. Gmail web, Outlook.com, and Yahoo web are experimental and unverified. iPhone Mail is unsupported without a real device.",
   };
 }

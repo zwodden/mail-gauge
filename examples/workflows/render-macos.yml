@@ -1,4 +1,6 @@
 # Example only. This file is not an enabled GitHub Actions workflow.
+# Apple Mail automation and screencapture on GitHub-hosted macOS runners can be flaky,
+# so this stays workflow_dispatch.
 name: Mail Gauge render on macOS
 
 on:
@@ -14,5 +16,5 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
-      - name: Apple Mail capture
-        run: node dist/cli.js render examples/clean/welcome.html --client apple-mail --output mail-gauge-render
+      - name: Apple Mail capture against the local mailbox
+        run: node dist/cli.js render examples/clean/welcome.html --client apple-mail --local-mail --output mail-gauge-render
