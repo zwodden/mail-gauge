@@ -655,3 +655,8 @@ textarea#source, .source-view {
 .audience-metrics div { border: 1px solid var(--line); border-radius: var(--pmc-radius-sm); padding: .5rem; }
 .audience-metrics dt { font-size: .75rem; color: var(--muted); }
 .audience-metrics dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.journey-steps { display: grid; gap: .65rem; }
+.journey-step { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: .65rem; }
+.journey-step legend { font-size: .83rem; font-weight: 600; padding: 0 .3rem; }
+.journey-step .journey-remove { margin-top: .5rem; font-size: .75rem; }
