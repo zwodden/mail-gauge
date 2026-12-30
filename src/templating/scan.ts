@@ -72,6 +72,13 @@ function looksLikeMarketo(source: string): boolean {
   return /\{\{\s*(lead|company|system|my|trigger|program|member)\./i.test(source) || /\bmkto(?:Text|Img|Snippet|Module|Container|Video)\b/.test(source);
 }
 
+// Literal fallbacks only. Dynamic expressions need the ESP's own preview.
+export function hubspotFallback(raw: string): string | undefined {
+  const value = raw.match(/\|\s*default\s*\(\s*(["'])([^"']*)\1\s*(?:,\s*true\s*)?\)/i)
+    ?? raw.match(/personalization_token\(\s*["'][^"']+["']\s*,\s*(["'])([^"']*)\1\s*\)/i);
+  return value?.[2]?.trim() || undefined;
+}
+
 export function scanTemplates(source: string): TemplateScan {
   const tokens: TemplateToken[] = [];
   const detected = new Set<EspName>();
@@ -93,7 +100,7 @@ export function scanTemplates(source: string): TemplateScan {
     const inner = raw.slice(2, -2).trim();
     const hasFallback =
       /\|\s*default\s*:/i.test(inner) ||
-      /personalization_token\([^)]*,/.test(inner) ||
+      Boolean(hubspotFallback(inner)) ||
       /^unsubscribe_link/i.test(inner) ||
       /^site_settings\./i.test(inner);
     pushToken(tokens, source, "hubspot", raw, inner, start, "variable", hasFallback);

@@ -53,7 +53,7 @@ export const templateRules: Rule[] = [
         .filter((token) => isPersonalizationField(token) && !token.hasFallback)
         .filter((token) => /first|last|name|company|city|title/i.test(token.name) || token.esp === "marketo" || token.esp === "hubspot" || token.esp === "mailchimp")
         .map((token) => ({
-          message: `Personalisation ${token.raw} has no fallback.`,
+          message: `No inline fallback was recognized for ${token.raw}. Check any defaults in the sending platform.`,
           line: token.line,
           column: token.column,
         })),
@@ -142,10 +142,11 @@ export const templateRules: Rule[] = [
     {
       id: "template-scenario-empty",
       category: "templating",
-      severity: "error",
+      severity: "warning",
       title: "Empty personalisation scenario",
       summary: "When profile fields are empty, greetings and links must still make sense.",
       rationale: "\"Hi ,\" and empty hrefs only appear for some recipients, so a single preview misses them.",
+      limitations: "Simulated substitutions cannot evaluate account defaults or all ESP control flow. Confirm with the sending platform.",
       fix: "Add fallbacks and avoid using a personalisation field as the only link text or href.",
     },
     (ctx) => {
@@ -154,7 +155,7 @@ export const templateRules: Rule[] = [
       if (!empty) return [];
       const findings = [];
       if (/\b(hi|hello|dear|hey)\s*,/i.test(empty.html) || /\b(hi|hello|dear|hey)\s+!/i.test(empty.html)) {
-        findings.push(draftFromOffset(ctx, 0, "Empty-data scenario produces a broken greeting such as \"Hi ,\".", { scenario: "empty" }));
+        findings.push(draftFromOffset(ctx, 0, "Empty-data simulation suggests a broken greeting such as \"Hi ,\".", { scenario: "empty" }));
       }
       const parsed = parseHtml(empty.html);
       for (const anchor of findElements(parsed, "a")) {
@@ -162,7 +163,7 @@ export const templateRules: Rule[] = [
         const parent = anchor.parentNode;
         const parentClass = parent && "attrs" in parent ? parent.attrs.find((attr) => attr.name.toLowerCase() === "class")?.value ?? "" : "";
         if (!href && !parentClass.split(/\s+/).includes("mktoImg")) {
-          findings.push(draftFromOffset(ctx, 0, "Empty-data scenario produces a link with an empty href.", { scenario: "empty" }));
+          findings.push(draftFromOffset(ctx, 0, "Empty-data simulation suggests a link with an empty href.", { scenario: "empty" }));
           break;
         }
       }

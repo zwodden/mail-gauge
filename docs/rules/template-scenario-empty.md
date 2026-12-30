@@ -3,7 +3,7 @@
 **Empty personalisation scenario**
 
 - Category: templating
-- Default severity: error
+- Default severity: warning
 
 When profile fields are empty, greetings and links must still make sense.
 
@@ -14,3 +14,7 @@ When profile fields are empty, greetings and links must still make sense.
 ## Suggested fix
 
 Add fallbacks and avoid using a personalisation field as the only link text or href.
+
+## Limitations
+
+Simulated substitutions cannot evaluate account defaults or all ESP control flow. Confirm with the sending platform.
