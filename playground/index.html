@@ -91,6 +91,21 @@
         </div>
         <ul id="inbox-warnings" class="inbox-warnings" aria-live="polite" hidden></ul>
       </details>
+      <details class="brief-tool" id="brief-tool">
+        <summary>Campaign brief <span class="muted">Optional requirements</span></summary>
+        <p class="muted brief-help">Check the email source against your approved copy and campaign details. Enter one item per line. Blank fields are skipped; values stay in this tab and are not remembered.</p>
+        <div class="brief-grid">
+          <label>Expected dates<textarea id="brief-dates" rows="2" maxlength="4000" placeholder="e.g. Friday, October 16, 2026"></textarea></label>
+          <label>Expected prices<textarea id="brief-prices" rows="2" maxlength="4000" placeholder="e.g. $48"></textarea></label>
+          <label>Offer codes<textarea id="brief-offer-codes" rows="2" maxlength="4000" placeholder="e.g. TASTING48"></textarea></label>
+          <label>Required links<textarea id="brief-links" rows="2" maxlength="4000" placeholder="https://example.com/offer"></textarea></label>
+          <label>Required text<textarea id="brief-required-text" rows="2" maxlength="4000" placeholder="e.g. Terms and conditions apply"></textarea></label>
+          <label>Forbidden text<textarea id="brief-forbidden-text" rows="2" maxlength="4000" placeholder="e.g. Lorem ipsum"></textarea></label>
+          <label>Offer expiration date<input id="brief-expires" type="date" autocomplete="off"></label>
+        </div>
+        <div class="brief-actions"><span id="brief-count" class="muted" role="status">No requirements added</span><button id="brief-clear" type="button">Clear brief</button></div>
+        <p class="muted brief-help">Checks source matches and expiration, not actual rendered or delivered copy. Results appear in the report under Brief. Detailed exports can include the entered values.</p>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser

@@ -156,6 +156,53 @@ describe("playground e2e", () => {
     }
   });
 
+  it("checks an optional campaign brief locally, invalidates stale reports, and never remembers the brief", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    try {
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill(realistic);
+      await page.locator("#brief-tool summary").click();
+      await page.locator("#brief-prices").fill("  $48\n$48\n");
+      await page.locator("#brief-required-text").fill("Unsubscribe");
+      await page.locator("#remember").check();
+      expect(await page.locator("#brief-count").innerText()).toBe("2 requirements added");
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.getByRole("button", { name: "Skip animation" }).click();
+      const finding = page.locator(".rule-card[data-rule='brief-match']");
+      expect(await finding.count()).toBe(1);
+      expect(await finding.innerText()).toContain("Brief price");
+      expect(await finding.innerText()).toContain("$48");
+      const stored = await page.evaluate(() => localStorage.getItem("mail-gauge-playground"));
+      expect(stored).not.toContain("$48");
+      expect(stored).not.toContain("requiredText");
+      const downloadPromise = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Export JSON" }).click();
+      const download = await downloadPromise;
+      const json = readFileSync((await download.path())!, "utf8");
+      expect(json).not.toContain("$48");
+
+      await page.locator("#brief-prices").fill("");
+      expect(await page.locator("#export-json").isDisabled()).toBe(true);
+      expect(await page.locator("#scan-status").innerText()).toContain("recheck needed");
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      expect(await page.locator(".rule-card[data-rule='brief-match']").count()).toBe(0);
+      await page.getByRole("button", { name: "Clear brief" }).click();
+      expect(await page.locator("#brief-count").innerText()).toBe("No requirements added");
+      expect(await page.locator("#export-json").isDisabled()).toBe(true);
+      await page.reload({ waitUntil: "networkidle" });
+      expect(await page.locator("#brief-required-text").inputValue()).toBe("");
+      expect(await page.locator("#brief-prices").inputValue()).toBe("");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

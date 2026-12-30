@@ -31,6 +31,10 @@ The sidebar provides Email checker, Report, Preview and Inventory views. Use the
 
 Open **Inbox preview** in Campaign setup to see a local approximation of sender name, subject and preheader, with live character counts and fixed truncation hints (32/60/90 characters respectively). Actual email clients vary by device, font and layout. The preview is not a spam or deliverability test. Sender name is not persisted.
 
+### Campaign brief
+
+Open **Campaign brief** to enter expected dates, prices, offer codes, link destinations, required/forbidden text and an optional expiration date. Enter one value per line. Rechecking uses the existing `brief-match` rule; an empty brief is skipped, not counted as a pass. These are source-level checks and do not prove the content is visible or that a destination works. Edits invalidate the current report. Brief values are not remembered even when **Remember last email** is selected. Detailed exports can contain brief values; the default share-safe summary omits them.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.

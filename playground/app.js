@@ -467,6 +467,42 @@ function invalidateScan() {
   if (hadResult) scanStatus("Changes detected · recheck needed", "stale");
 }
 
+const briefFields = {
+  dates: "brief-dates",
+  prices: "brief-prices",
+  offerCodes: "brief-offer-codes",
+  links: "brief-links",
+  requiredText: "brief-required-text",
+  forbiddenText: "brief-forbidden-text",
+};
+
+function campaignBrief() {
+  const brief = {};
+  for (const [key, id] of Object.entries(briefFields)) {
+    const items = [...new Set(document.getElementById(id).value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean))];
+    if (items.length) brief[key] = items;
+  }
+  const expires = document.getElementById("brief-expires").value;
+  if (expires) brief.offerExpires = expires;
+  return Object.keys(brief).length ? brief : undefined;
+}
+
+function refreshBrief() {
+  const brief = campaignBrief();
+  const count = Object.values(brief ?? {}).reduce((total, value) => total + (Array.isArray(value) ? value.length : 1), 0);
+  document.getElementById("brief-count").textContent = count ? `${count} requirement${count === 1 ? "" : "s"} added` : "No requirements added";
+}
+
+for (const id of [...Object.values(briefFields), "brief-expires"]) {
+  document.getElementById(id).addEventListener("input", () => { invalidateScan(); refreshBrief(); });
+}
+document.getElementById("brief-clear").addEventListener("click", () => {
+  if (!campaignBrief()) return;
+  for (const id of [...Object.values(briefFields), "brief-expires"]) document.getElementById(id).value = "";
+  invalidateScan();
+  refreshBrief();
+});
+
 async function run() {
   invalidateScan();
   const generation = scanGeneration;
@@ -480,6 +516,8 @@ async function run() {
   const options = { file: fileName, scenarios: false };
   if (subject.value.trim()) options.subject = subject.value.trim();
   if (preheader.value.trim()) options.preheader = preheader.value.trim();
+  const brief = campaignBrief();
+  if (brief) options.brief = brief;
   const button = document.getElementById("run");
   button.disabled = true;
   button.textContent = "Checking…";
