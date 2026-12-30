@@ -290,6 +290,44 @@ describe("playground e2e", () => {
     }
   });
 
+  it("runs synthetic personalization checks and previews without executing ESP logic", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const outside: string[] = [];
+    try {
+      await page.route("**/*", (route) => {
+        const url = route.request().url();
+        if (url.startsWith(server.url)) return route.continue();
+        outside.push(url);
+        return route.abort();
+      });
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill('<html><body><p>Hello {{lead.First Name}},</p><img src="https://seed.example/hero.png"></body></html>');
+      await page.locator("#scenario-tool summary").click();
+      await page.locator("#scenario-enabled").check();
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      expect(await page.locator(".rule-card[data-rule='template-scenario-empty']").innerText()).toContain("broken greeting");
+      await page.getByRole("tab", { name: "Preview" }).click();
+      expect(await page.locator("#preview-profile").isEnabled()).toBe(true);
+      await page.locator("#preview-profile").selectOption("empty");
+      expect(await page.locator("#preview").getAttribute("srcdoc")).toContain("Hello ,");
+      await page.locator("#preview-profile").selectOption("long");
+      expect(await page.locator("#preview").getAttribute("srcdoc")).toContain("Alexandria Cassandra");
+      await page.locator("#preview-profile").selectOption("special");
+      expect(await page.locator("#preview").getAttribute("srcdoc")).toContain("Reilly");
+      expect(outside).toEqual([]);
+      await page.locator("#scenario-enabled").uncheck();
+      expect(await page.locator("#preview-profile").isDisabled()).toBe(true);
+      expect(await page.locator("#export-json").isDisabled()).toBe(true);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

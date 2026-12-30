@@ -1,3 +1,5 @@
+export { scanTemplates, isPersonalizationField } from "./templating/scan.js";
+export { applyScenario } from "./templating/scenarios.js";
 export { compareVariants } from "./ab/compare.js";
 export { previewInbox } from "./inbox/preview.js";
 export { previewDocument } from "./preview/document.js";

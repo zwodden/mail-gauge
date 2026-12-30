@@ -3,6 +3,9 @@ import {
   previewDocument as buildPreview,
   previewInbox,
   compareVariants,
+  scanTemplates,
+  isPersonalizationField,
+  applyScenario,
   formatHtml,
   ruleCatalog,
   MAIL_GAUGE_VERSION,
@@ -53,6 +56,9 @@ const previewFrame = document.getElementById("preview-frame");
 const drop = document.getElementById("drop");
 const subject = document.getElementById("subject");
 const preheader = document.getElementById("preheader");
+const scenarioEnabled = document.getElementById("scenario-enabled");
+const previewProfile = document.getElementById("preview-profile");
+const previewProfileNote = document.getElementById("preview-profile-note");
 const remember = document.getElementById("remember");
 const shareSummary = document.getElementById("share-summary");
 const workspace = document.querySelector(".workspace");
@@ -68,6 +74,7 @@ let pendingFix = null;
 let lastInventory = null;
 let revealTimer = 0;
 let scanGeneration = 0;
+let previewTokenScan = null;
 
 document.getElementById("version").textContent = `Version ${MAIL_GAUGE_VERSION}`;
 
@@ -90,7 +97,10 @@ function download(filename, blob) {
 }
 
 function previewDocument(html) {
-  return buildPreview(html, previewScheme);
+  const profile = previewProfile.value;
+  const synthetic = previewTokenScan && profile !== "original";
+  previewProfileNote.hidden = !synthetic;
+  return buildPreview(synthetic ? applyScenario(html, previewTokenScan, profile) : html, previewScheme);
 }
 
 function renderSource(html, highlightLine) {
@@ -462,6 +472,10 @@ function invalidateScan() {
   report.innerHTML = '<div class="empty-report"><strong>No current report</strong><p>Check the email to review your latest campaign changes.</p></div>';
   document.getElementById("inventory").textContent = "Check the email to refresh inventory.";
   preview.removeAttribute("srcdoc");
+  previewTokenScan = null;
+  previewProfile.value = "original";
+  previewProfile.disabled = true;
+  previewProfileNote.hidden = true;
   const fix = document.getElementById("fix-preview");
   fix.hidden = true;
   fix.classList.add("hidden");
@@ -605,7 +619,19 @@ async function run() {
     showEditor();
     return;
   }
-  const options = { file: fileName, scenarios: false };
+  const options = { file: fileName, scenarios: scenarioEnabled.checked };
+  let tokenScan = null;
+  if (options.scenarios) {
+    if (html.length > 250000) {
+      scanStatus("Synthetic checks limit: 250,000 source characters. Turn off personalization tests to check this email.", "error");
+      return;
+    }
+    tokenScan = scanTemplates(html);
+    if (tokenScan.tokens.length > 250) {
+      scanStatus("Synthetic checks limit: 250 template tokens. Turn off personalization tests to check this email.", "error");
+      return;
+    }
+  }
   if (subject.value.trim()) options.subject = subject.value.trim();
   if (preheader.value.trim()) options.preheader = preheader.value.trim();
   const brief = campaignBrief();
@@ -625,6 +651,8 @@ async function run() {
     renderSource(html);
     renderReport(result);
     renderInventory(lastInventory, result);
+    previewTokenScan = tokenScan?.tokens.some(isPersonalizationField) ? tokenScan : null;
+    previewProfile.disabled = !previewTokenScan;
     preview.srcdoc = previewDocument(html);
     pendingFix = applySafeFixes(html);
     setExportsEnabled(true);
@@ -863,6 +891,11 @@ document.getElementById("report").addEventListener("click", async (event) => {
   } catch {
     copy.textContent = "Copy failed";
   }
+});
+
+scenarioEnabled.addEventListener("change", invalidateScan);
+previewProfile.addEventListener("change", () => {
+  if (lastHtml) preview.srcdoc = previewDocument(lastHtml);
 });
 
 document.getElementById("preview-desktop").addEventListener("click", () => {

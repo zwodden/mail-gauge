@@ -43,6 +43,10 @@ Open **A/B source comparison** to compare the current HTML source (variant A) wi
 
 Open **Team policy** to enter approved hostnames, required footer URLs, forbidden claims and literal expected UTM values. Policy fields are held only in the current tab. The UI escapes UTM values to exact matching patterns instead of accepting executable regular expressions. Existing UTM values are checked by the policy; general tracking rules identify missing campaign parameters. Rules with unconfigured policy fields are skipped, rather than counted as passed. Changes invalidate the scan, and detailed reports can include policy inputs.
 
+### Synthetic personalization profiles
+
+Enable **Personalization test** in Campaign setup to run the existing empty, long and special-character scenario checks. The optional browser simulation is bounded to 250,000 source characters and 250 detected template tokens; turn it off for larger templates. After checking an email with supported variables, select a synthetic profile in Preview to inspect the isolated substitution. No ESP code, actual recipient data or template branches are executed. The simulation does not know account-level defaults or client rendering; confirm with the sending platform. Changing the option invalidates the report.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.
