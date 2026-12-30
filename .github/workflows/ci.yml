@@ -118,3 +118,49 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Audit full dependency tree
         run: npm audit --audit-level=high
+
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check public npm package metadata
+        run: |
+          node --input-type=module <<'JS'
+          const res = await fetch("https://registry.npmjs.org/mail-gauge", { signal: AbortSignal.timeout(15000) });
+          if (res.status === 404) console.log("No public npm record for mail-gauge");
+          else if (res.ok) {
+            const data = await res.json();
+            const latest = data["dist-tags"].latest;
+            console.log({ latest, repository: data.versions[latest].repository?.url });
+          } else throw new Error("Registry lookup failed, status " + res.status);
+          JS
+      - run: npm ci
+      - name: Install and run the packed CLI and API in a clean project
+        run: |
+          set -eu
+          npm pack --silent
+          version=$(node -p 'require("./package.json").version')
+          archive="$PWD/mail-gauge-$version.tgz"
+          work=$(mktemp -d)
+          cd "$work"
+          echo '{"private":true}' > package.json
+          npm install --ignore-scripts --no-audit "$archive"
+          test "$(node_modules/.bin/mail-gauge --version)" = "mail-gauge $version"
+          node_modules/.bin/mail-gauge received node_modules/mail-gauge/examples/eml/seed-observation.eml --expect-id '<test-77@sender.example>'
+          node --input-type=module -e "import { checkHtml, inspectReceived } from 'mail-gauge'; if (typeof checkHtml !== 'function' || typeof inspectReceived !== 'function') process.exit(1)"
+          test -s node_modules/mail-gauge/playground/mail-gauge.generated.js
+          test -x node_modules/.bin/mail-gauge-mcp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mail-gauge-npm
+          path: mail-gauge-*.tgz
+          if-no-files-found: error
+          retention-days: 14
