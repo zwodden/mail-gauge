@@ -404,6 +404,43 @@ describe("playground e2e", () => {
     }
   });
 
+  it("reviews localized HTML without loading or remembering localized content", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    const outside: string[] = [];
+    try {
+      await page.route("**/*", (route) => {
+        if (route.request().url().startsWith(server.url)) return route.continue();
+        outside.push(route.request().url());
+        return route.abort();
+      });
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill('<html lang="en"><p>Our offer is available to all new customers.</p><p>₹48</p><a href="https://example.com/offer">Open</a></html>');
+      await page.locator("#locale-tool summary").click();
+      await page.locator("#locale-content").fill('<html lang="ar" dir="ltr"><p>Our offer is available to all new customers.</p><p>₹480</p><img src="https://seed.example/not-loaded"></html>');
+      await page.locator("#remember").check();
+      await page.locator("#locale-compare").click();
+      expect(await page.locator("#locale-status").innerText()).toContain("4 difference(s)");
+      const findings = await page.locator("#locale-issues").innerText();
+      expect(findings).toContain('dir="rtl"');
+      expect(findings).toContain("Missing link");
+      expect(findings).toContain("Prices or numbers differ");
+      expect(findings).toContain("Untranslated leftover");
+      expect(outside).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("not-loaded");
+      await page.locator("#locale-content").fill('<html lang="ar" dir="rtl"><p>عرض جديد</p></html>');
+      expect(await page.locator("#locale-status").innerText()).toContain("Review again");
+      expect(await page.locator("#locale-issues").isVisible()).toBe(false);
+      await page.locator("#locale-clear").click();
+      expect(await page.locator("#locale-content").inputValue()).toBe("");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

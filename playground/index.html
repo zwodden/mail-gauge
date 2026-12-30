@@ -152,6 +152,15 @@
         <ul id="landing-facts" class="landing-facts" hidden></ul>
         <p class="muted brief-help">Literal static-text matches only; dynamic content, CSS visibility, links, eligibility and actual page availability need separate review. The comparison is not remembered or exported.</p>
       </details>
+      <details class="brief-tool" id="locale-tool">
+        <summary>Localization review <span class="muted">Check language variants</span></summary>
+        <p class="muted brief-help">Use the current source as reference and paste a localized email. Review differences in language and direction attributes, link destinations, prices or discounts, and possible untranslated copy.</p>
+        <label>Localized email HTML<textarea id="locale-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste localized email HTML…"></textarea></label>
+        <div class="brief-actions"><button id="locale-compare" type="button">Review localization</button><button id="locale-clear" type="button">Clear review</button></div>
+        <p id="locale-status" class="muted" role="status">No review yet.</p>
+        <ul id="locale-issues" class="landing-facts" hidden></ul>
+        <p class="muted brief-help">Differences may be intentional localization (including currencies and URLs). This is not translation quality, actual client rendering or legal verification. Nothing is uploaded, remembered or exported.</p>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser

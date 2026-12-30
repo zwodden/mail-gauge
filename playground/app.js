@@ -4,6 +4,7 @@ import {
   previewInbox,
   compareVariants,
   compareLandingContent,
+  auditLocales,
   scanTemplates,
   isPersonalizationField,
   applyScenario,
@@ -517,6 +518,7 @@ document.getElementById("manual-export").addEventListener("click", () => {
 function invalidateScan() {
   invalidateAbIfChanged();
   invalidateLandingIfChanged();
+  invalidateLocaleIfChanged();
   resetManualReview();
   const hadResult = lastResult !== null || document.getElementById("run").disabled;
   scanGeneration += 1;
@@ -724,6 +726,56 @@ document.getElementById("landing-compare").addEventListener("click", () => {
     landingFacts.hidden = !result.facts.length;
   } catch {
     landingStatus.textContent = "Could not compare the content. Try a smaller source.";
+  }
+});
+
+const localeContent = document.getElementById("locale-content");
+const localeStatus = document.getElementById("locale-status");
+const localeIssues = document.getElementById("locale-issues");
+let localeSnapshot = null;
+
+function resetLocale(message = "No review yet.") {
+  localeSnapshot = null;
+  localeStatus.textContent = message;
+  localeIssues.replaceChildren();
+  localeIssues.hidden = true;
+}
+function invalidateLocaleIfChanged() {
+  if (localeSnapshot && (localeSnapshot.source !== source.value || localeSnapshot.localized !== localeContent.value)) resetLocale("Source changed. Review again.");
+}
+localeContent.addEventListener("input", invalidateLocaleIfChanged);
+document.getElementById("locale-clear").addEventListener("click", () => {
+  localeContent.value = "";
+  resetLocale();
+});
+document.getElementById("locale-compare").addEventListener("click", () => {
+  resetLocale();
+  const original = source.value;
+  const localized = localeContent.value;
+  if (!original.trim() || !localized.trim()) {
+    localeStatus.textContent = "Enter both the reference and localized HTML first.";
+    return;
+  }
+  if ([original, localized].some((value) => value.length > 250000)) {
+    localeStatus.textContent = "Limit: 250,000 characters per source.";
+    return;
+  }
+  try {
+    const findings = auditLocales([{ file: "Reference", html: original }, { file: "Localized", html: localized }], "Reference");
+    localeSnapshot = { source: original, localized };
+    localeStatus.textContent = findings.length
+      ? `${findings.length} difference(s) or issue(s) to review.${findings.length > 100 ? " First 100 shown." : ""}`
+      : "No differences identified by these static checks. Review the translation separately.";
+    localeIssues.replaceChildren(...findings.slice(0, 100).map((finding) => {
+      const item = document.createElement("li");
+      const label = document.createElement("strong");
+      label.textContent = `${finding.file}: `;
+      item.append(label, document.createTextNode(finding.message.slice(0, 1000)));
+      return item;
+    }));
+    localeIssues.hidden = !findings.length;
+  } catch {
+    localeStatus.textContent = "Could not review the content. Try a smaller source.";
   }
 });
 
