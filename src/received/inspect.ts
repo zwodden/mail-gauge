@@ -1,3 +1,4 @@
+import { receiverResults } from "../auth/results.js";
 import { createHash } from "node:crypto";
 import { parseEml, hasMailtoUnsubscribe, hasOneClickUnsubscribe } from "../parse/eml.js";
 
@@ -12,41 +13,6 @@ export interface ReceiptOptions {
 
 const sha256 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 export const MAX_CAPTURE_BYTES = 16 * 1024 * 1024;
-
-// Read only method results at the start of a clause. Comments and quoted
-// property values may contain arbitrary text, including semicolons.
-function clauses(value: string): string[] {
-  let depth = 0;
-  let quoted = false;
-  let part = "";
-  const result: string[] = [];
-  for (let i = 0; i < value.length; i++) {
-    const char = value[i]!;
-    if ((quoted || depth) && char === "\\") { i++; continue; }
-    if (!depth && char === '"') { quoted = !quoted; part += " "; continue; }
-    if (quoted) continue;
-    if (char === "(") { depth++; part += " "; continue; }
-    if (char === ")") { if (!depth) return []; depth--; continue; }
-    if (depth) continue;
-    if (char === ";") { result.push(part.trim()); part = ""; }
-    else part += char;
-  }
-  if (quoted || depth) return [];
-  result.push(part.trim());
-  return result;
-}
-
-export function receiverResults(value: string) {
-  const [source, ...parts] = clauses(value);
-  const receiver = source?.match(/^([a-z0-9][a-z0-9.-]*)(?:\s+\d+)?$/i)?.[1]?.toLowerCase();
-  if (!receiver || !parts.length) return undefined;
-  const results: Array<{ method: string; result: string }> = [];
-  for (const clause of parts) {
-    const match = /^(spf|dkim|dmarc|arc|bimi)(?:\/\d+)?\s*=\s*(pass|fail|softfail|neutral|none|policy|temperror|permerror|bestguesspass|hardfail)(?=\s|$)/i.exec(clause);
-    if (match) results.push({ method: match[1]!.toLowerCase(), result: match[2]!.toLowerCase() });
-  }
-  return { receiver, results };
-}
 
 function captureInfo(png: Buffer | undefined, client?: string, scheme?: string) {
   if (!png) return undefined;

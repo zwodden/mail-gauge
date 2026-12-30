@@ -79,7 +79,7 @@ async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): P
     if (ctx.rawEml) {
       ctx.auth = await auth.authenticateMessage(ctx.rawEml, {
         resolver,
-        sender: ctx.headers?.["return-path"] ?? ctx.headers?.from,
+        sender: ctx.headers?.["return-path"]?.trim().replace(/^<|>$/g, "") || undefined,
         ip: ctx.config.clientIp,
       });
     } else if (ctx.config.senderDomain) {
@@ -108,6 +108,25 @@ async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): P
     const branches = await import("./templating/branches.js");
     ctx.branchCoverage = await branches.coverBranches(ctx.source);
   }
+}
+
+function missingEvidence(id: string, ctx: CheckContext, options: CheckOptions): string | undefined {
+  if (id.startsWith("plaintext-") && id !== "plaintext-missing" && ctx.text === undefined) return "plain text was not supplied";
+  if ((id === "content-subject" || id === "spam-all-caps-subject") && ctx.subject === undefined) return "subject was not supplied";
+  if (id.startsWith("template-scenario-") && !ctx.templates.tokens.some((token) => token.kind === "variable")) return "no merge variables to simulate";
+  if (id.startsWith("eml-") && !ctx.headers) return "message headers were not supplied";
+  if (id === "eml-one-click" && !ctx.headers?.["list-unsubscribe"]) return "List-Unsubscribe is absent, see eml-list-unsubscribe";
+  if (id === "auth-results") {
+    return ctx.auth?.authenticationResults.length ? undefined : "Authentication-Results was not supplied";
+  }
+  if (!id.startsWith("auth-")) return undefined;
+  if (!ctx.auth || (!options.authSummary && !ctx.rawEml && !ctx.config.senderDomain)) return "no message or sender domain to authenticate";
+  if (id === "auth-dkim" && (ctx.auth.mode !== "message" || ctx.kind !== "eml")) return "DKIM verification needs the received message";
+  if (id === "auth-alignment" && (ctx.auth.mode !== "message" || !ctx.auth.dmarc)) return "message alignment evidence unavailable";
+  if (id === "auth-spf" && !ctx.auth.spf) return "SPF needs a DNS record lookup or the connecting IP and envelope sender";
+  if (id === "auth-dmarc" && !ctx.auth.dmarc) return "DMARC result unavailable";
+  if (id === "auth-bimi" && !ctx.auth.bimi) return "BIMI result unavailable";
+  return undefined;
 }
 
 export async function checkHtml(html: string, options: CheckOptions = {}, fileConfig: FileConfig = {}): Promise<CheckResult> {
@@ -186,6 +205,11 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
     }
     if (rule.meta.id.startsWith("privacy-") && !ctx.config.region) {
       coverage.rulesSkipped.push({ id: rule.meta.id, reason: "privacy region profile was not selected" });
+      continue;
+    }
+    const reason = missingEvidence(rule.meta.id, ctx, options);
+    if (reason) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason });
       continue;
     }
     coverage.rulesRun.push(rule.meta.id);

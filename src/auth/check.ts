@@ -70,7 +70,7 @@ export async function authenticateMessage(
     mode: "message",
     domain: domainFromAddress(options.sender) ?? domainFromAddress(result.dkim?.results?.[0]?.signingDomain),
     dkim: dkimResults,
-    spf: result.spf
+    spf: options.ip && options.sender && result.spf
       ? {
           result: resultOf(result.spf),
           domain: result.spf.domain,
@@ -94,40 +94,44 @@ export async function authenticateMessage(
         }
       : undefined,
     authenticationResults: [],
-    notes: options.ip ? [] : ["SPF needs the connecting IP. Without --client-ip, SPF is reported only from Authentication-Results or skipped."],
+    notes: options.ip && options.sender ? [] : ["SPF needs the connecting IP and envelope sender. Without those inputs, use the receiver report."],
   };
 }
 
-async function txtRecords(resolver: DnsResolver, name: string): Promise<string[]> {
+async function txtRecords(resolver: DnsResolver, name: string): Promise<string[] | undefined> {
   try {
     return flattenTxt(await resolver(name, "TXT"));
-  } catch {
-    return [];
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    return code === "ENOTFOUND" || code === "ENODATA" ? [] : undefined;
   }
 }
 
 export async function authenticateDomain(domain: string, resolver: DnsResolver = liveResolver): Promise<AuthSummary> {
   const host = domain.toLowerCase().replace(/\.$/, "");
-  const spf = (await txtRecords(resolver, host)).filter((record) => /^v=spf1\b/i.test(record));
-  const dmarc = (await txtRecords(resolver, `_dmarc.${host}`)).filter((record) => /^v=DMARC1\b/i.test(record));
-  const bimi = (await txtRecords(resolver, `default._bimi.${host}`)).filter((record) => /^v=BIMI1\b/i.test(record));
+  const [spfTxt, dmarcTxt, bimiTxt] = await Promise.all([
+    txtRecords(resolver, host), txtRecords(resolver, `_dmarc.${host}`), txtRecords(resolver, `default._bimi.${host}`),
+  ]);
+  const spf = (spfTxt ?? []).filter((record) => /^v=spf1\b/i.test(record));
+  const dmarc = (dmarcTxt ?? []).filter((record) => /^v=DMARC1\b/i.test(record));
+  const bimi = (bimiTxt ?? []).filter((record) => /^v=BIMI1\b/i.test(record));
   const policy = dmarc[0]?.match(/\bp=([a-z]+)/i)?.[1]?.toLowerCase();
   return {
     mode: "dns",
     domain: host,
     dkim: [],
     spf: {
-      result: spf.length === 1 ? "record" : spf.length === 0 ? "none" : "permerror",
+      result: spfTxt === undefined ? "temperror" : spf.length === 1 ? "record" : spf.length === 0 ? "none" : "permerror",
       domain: host,
       comment: spf[0],
     },
     dmarc: {
-      result: dmarc.length === 1 ? "record" : dmarc.length === 0 ? "none" : "permerror",
+      result: dmarcTxt === undefined ? "temperror" : dmarc.length === 1 ? "record" : dmarc.length === 0 ? "none" : "permerror",
       policy,
       comment: dmarc[0],
     },
     bimi: {
-      result: bimi.length === 1 ? "record" : bimi.length === 0 ? "none" : "permerror",
+      result: bimiTxt === undefined ? "temperror" : bimi.length === 1 ? "record" : bimi.length === 0 ? "none" : "permerror",
       comment: bimi[0],
       location: bimi[0]?.match(/\bl=([^;\s]+)/i)?.[1],
     },
