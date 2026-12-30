@@ -106,6 +106,20 @@
         <div class="brief-actions"><span id="brief-count" class="muted" role="status">No requirements added</span><button id="brief-clear" type="button">Clear brief</button></div>
         <p class="muted brief-help">Checks source matches and expiration, not actual rendered or delivered copy. Results appear in the report under Brief. Detailed exports can include the entered values.</p>
       </details>
+      <details class="ab-tool brief-tool" id="ab-tool">
+        <summary>A/B source comparison <span class="muted">Find unintended changes</span></summary>
+        <p class="muted brief-help">Variant A is the current email source. Paste variant B and optionally enter up to 20 literal text markers for intended changes (one per line). This compares matching line positions, not the actual rendered email or experiment performance.</p>
+        <div class="ab-grid">
+          <label>Variant B HTML<textarea id="ab-variant" rows="6" spellcheck="false" maxlength="250000" placeholder="Paste alternate email HTML…"></textarea></label>
+          <label>Intended change markers<textarea id="ab-markers" rows="6" maxlength="2000" placeholder="e.g. TASTING48"></textarea></label>
+        </div>
+        <div class="brief-actions"><button id="ab-compare" type="button">Compare variants</button><button id="ab-clear" type="button">Clear comparison</button></div>
+        <p id="ab-status" class="muted" role="status">No comparison yet.</p>
+        <div id="ab-results" hidden>
+          <p class="muted brief-help">A marker match is a review hint, not proof that the entire change is intentional. Inserted or deleted lines may shift comparison positions. Up to 100 changed lines shown, with long lines shortened.</p>
+          <ol id="ab-differences" class="ab-differences"></ol>
+        </div>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser

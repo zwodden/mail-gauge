@@ -203,6 +203,52 @@ describe("playground e2e", () => {
     }
   });
 
+  it("compares A/B source changes locally without persisting or rendering variant B", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    const outside: string[] = [];
+    try {
+      await page.route("**/*", (route) => {
+        const url = route.request().url();
+        if (url.startsWith(server.url)) return route.continue();
+        outside.push(url);
+        return route.abort();
+      });
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill("<p>Offer A</p>\n<p>Original footer</p>");
+      await page.locator("#ab-tool summary").click();
+      await page.locator("#ab-variant").fill("<p>Offer B</p>\n<img src='https://seed.example/private-variant'>");
+      await page.locator("#ab-markers").fill("Offer");
+      await page.locator("#remember").check();
+      await page.locator("#ab-compare").click();
+      expect(await page.locator("#ab-status").innerText()).toContain("2 changed line position(s) · 1 without a declared marker.");
+      expect(await page.locator("#ab-differences li").count()).toBe(2);
+      expect(await page.locator("#ab-differences").innerText()).toContain("Review: no marker");
+      expect(await page.locator("#ab-differences").innerText()).toContain("Marker match");
+      expect(await page.locator("#ab-differences img").count()).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      expect(outside).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("private-variant");
+      await page.locator("#ab-markers").fill("");
+      expect(await page.locator("#ab-status").innerText()).toBe("Variants changed. Compare again.");
+      expect(await page.locator("#ab-results").isVisible()).toBe(false);
+      await page.locator("#ab-compare").click();
+      expect(await page.locator("#ab-status").innerText()).toContain("2 without a declared marker");
+      await page.locator("#source").fill("<p>Offer B</p>\n<img src='https://seed.example/private-variant'>");
+      expect(await page.locator("#ab-status").innerText()).toBe("Variants changed. Compare again.");
+      await page.locator("#ab-compare").click();
+      expect(await page.locator("#ab-status").innerText()).toBe("No line-level source differences found.");
+      await page.locator("#ab-clear").click();
+      expect(await page.locator("#ab-variant").inputValue()).toBe("");
+      expect(await page.locator("#ab-status").innerText()).toBe("No comparison yet.");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

@@ -35,6 +35,10 @@ Open **Inbox preview** in Campaign setup to see a local approximation of sender 
 
 Open **Campaign brief** to enter expected dates, prices, offer codes, link destinations, required/forbidden text and an optional expiration date. Enter one value per line. Rechecking uses the existing `brief-match` rule; an empty brief is skipped, not counted as a pass. These are source-level checks and do not prove the content is visible or that a destination works. Edits invalidate the current report. Brief values are not remembered even when **Remember last email** is selected. Detailed exports can contain brief values; the default share-safe summary omits them.
 
+### A/B source comparison
+
+Open **A/B source comparison** to compare the current HTML source (variant A) with pasted variant B. Optionally enter up to 20 literal markers associated with intended changes. The existing line-position comparator flags changes that do not contain a marker; a marker match is not proof that an entire line change is intended. Additions or deletions can shift line positions. This does not evaluate test metrics or real-client rendering. Both inputs are processed locally; variant B and markers are not remembered or exported. Changes to either variant invalidate comparison results.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.

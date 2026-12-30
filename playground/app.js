@@ -2,6 +2,7 @@ import {
   checkHtml,
   previewDocument as buildPreview,
   previewInbox,
+  compareVariants,
   formatHtml,
   ruleCatalog,
   MAIL_GAUGE_VERSION,
@@ -446,6 +447,7 @@ function setExportsEnabled(enabled) {
 }
 
 function invalidateScan() {
+  invalidateAbIfChanged();
   const hadResult = lastResult !== null || document.getElementById("run").disabled;
   scanGeneration += 1;
   lastResult = null;
@@ -501,6 +503,64 @@ document.getElementById("brief-clear").addEventListener("click", () => {
   for (const id of [...Object.values(briefFields), "brief-expires"]) document.getElementById(id).value = "";
   invalidateScan();
   refreshBrief();
+});
+
+const abVariant = document.getElementById("ab-variant");
+const abMarkers = document.getElementById("ab-markers");
+const abStatus = document.getElementById("ab-status");
+const abResults = document.getElementById("ab-results");
+const abDifferences = document.getElementById("ab-differences");
+let abSnapshot = null;
+
+function resetAb(message = "No comparison yet.") {
+  abSnapshot = null;
+  abStatus.textContent = message;
+  abResults.hidden = true;
+  abDifferences.replaceChildren();
+}
+
+function invalidateAbIfChanged() {
+  if (abSnapshot && (abSnapshot.a !== source.value || abSnapshot.b !== abVariant.value || abSnapshot.markers !== abMarkers.value)) {
+    resetAb("Variants changed. Compare again.");
+  }
+}
+
+for (const field of [abVariant, abMarkers]) field.addEventListener("input", invalidateAbIfChanged);
+document.getElementById("ab-clear").addEventListener("click", () => {
+  abVariant.value = "";
+  abMarkers.value = "";
+  resetAb();
+});
+
+document.getElementById("ab-compare").addEventListener("click", () => {
+  resetAb();
+  const a = source.value;
+  const b = abVariant.value;
+  const markers = [...new Set(abMarkers.value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean))];
+  if (!a.trim() || !b.trim()) {
+    abStatus.textContent = "Enter HTML for both variants first (variant A is your email source).";
+    return;
+  }
+  if ([a, b].some((value) => value.length > 250000 || value.split(/\n/).length > 12000) || markers.length > 20) {
+    abStatus.textContent = "Limit: 250,000 characters and 12,000 lines per variant, up to 20 markers.";
+    return;
+  }
+  const result = compareVariants(a, b, markers);
+  abSnapshot = { a, b, markers: abMarkers.value };
+  abStatus.textContent = result.differences.length
+    ? `${result.differences.length} changed line position(s) · ${result.undeclared.length} without a declared marker.`
+    : "No line-level source differences found.";
+  const undeclared = new Set(result.undeclared);
+  abDifferences.replaceChildren(...result.differences.slice(0, 100).map((difference) => {
+    const item = document.createElement("li");
+    const badge = document.createElement("strong");
+    badge.textContent = undeclared.has(difference) ? "Review: no marker" : "Marker match";
+    const code = document.createElement("code");
+    code.textContent = difference.length > 750 ? difference.slice(0, 750) + "…" : difference;
+    item.append(badge, code);
+    return item;
+  }));
+  abResults.hidden = !result.differences.length;
 });
 
 async function run() {
