@@ -32,3 +32,5 @@ export type {
 } from "./types.js";
 export { inspectReceived, formatReceipt, formatReceiptHtml } from "./received/inspect.js";
 export type { ReceiptOptions, ReceiptReport } from "./received/inspect.js";
+export { inspectMailbox } from "./received/mailbox.js";
+export type { MailboxOptions } from "./received/mailbox.js";

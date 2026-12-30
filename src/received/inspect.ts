@@ -16,7 +16,7 @@ export const MAX_CAPTURE_BYTES = 16 * 1024 * 1024;
 
 function captureInfo(png: Buffer | undefined, client?: string, scheme?: string) {
   if (!png) return undefined;
-  if (!client?.trim() || client.length > 100 || /[\r\n]/.test(client)) throw new Error("A screenshot needs a short --client label.");
+  if (!client?.trim() || client.length > 100 || /\p{Cc}/u.test(client)) throw new Error("A screenshot needs a short --client label.");
   if (png.length > MAX_CAPTURE_BYTES || png.length < 45 ||
       png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" ||
       png.readUInt32BE(8) !== 13 || png.toString("ascii", 12, 16) !== "IHDR" ||
@@ -52,7 +52,7 @@ export function inspectReceived(raw: Buffer | string, options: ReceiptOptions = 
   const ambiguous = receiver && reports.length > 1;
   const warnings = [
     "Authentication-Results contains header claims. Verify the receiving system and original message independently.",
-    "Placement is a single operator observation. Authentication cannot predict inbox placement.",
+    "Folder evidence covers one test message at observation time. Authentication cannot predict inbox placement.",
   ];
   if (!reports.length) warnings.push("No matching parseable Authentication-Results header.");
   if (ambiguous) warnings.push("Multiple headers match the receiver. Review all of them before relying on the results.");
@@ -75,7 +75,7 @@ export function inspectReceived(raw: Buffer | string, options: ReceiptOptions = 
   };
 }
 
-export type ReceiptReport = ReturnType<typeof inspectReceived>;
+export type ReceiptReport = ReturnType<typeof inspectReceived> & { observedAt?: string };
 
 export function formatReceipt(report: ReceiptReport): string {
   const lines = [
@@ -83,6 +83,7 @@ export function formatReceipt(report: ReceiptReport): string {
     `Message SHA-256: ${report.messageSha256}`,
     `Message-ID: ${report.messageId}`,
     `Observed folder: ${report.placement} (${report.placementSource})`,
+    ...(report.observedAt ? [`Observed at: ${report.observedAt}`] : []),
     `Received headers: ${report.receivedHeaderCount}`,
     `HTML bytes: ${report.mime.htmlBytes ?? "unavailable"} | Plain text: ${report.mime.hasText ? "present" : "absent"}`,
     `Unsubscribe syntax only | HTTPS one-click: ${report.unsubscribeSyntax.httpsOneClick} | mailto: ${report.unsubscribeSyntax.mailto}`,

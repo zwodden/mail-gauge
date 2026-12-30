@@ -38,6 +38,7 @@ Usage:
   mail-gauge mcp
   mail-gauge render <file> --client fake-webmail
   mail-gauge inventory <file>
+  mail-gauge received --mailbox gmail|outlook --message-key <key> --expect-id <Message-ID>
   mail-gauge received <message.eml> [--receiver <authserv-id>] [--placement inbox|spam|other|unknown]
                       [--expect-id <Message-ID>] [--capture <png> --client <label> --scheme light|dark]
 
@@ -150,6 +151,8 @@ async function main(): Promise<number> {
       sender: { type: "string" },
       scheme: { type: "string" },
       send: { type: "boolean", default: false },
+      mailbox: { type: "string" },
+      "message-key": { type: "string" },
       receiver: { type: "string" },
       placement: { type: "string" },
       "expect-id": { type: "string" },
@@ -211,9 +214,16 @@ async function main(): Promise<number> {
 
   if (command === "received") {
     const file = rest[0];
-    if (!file || rest.length !== 1 || !/\.eml$/i.test(file)) throw new Error("received requires one original .eml file.");
+    const mailbox = values.mailbox;
+    if (mailbox !== undefined && mailbox !== "gmail" && mailbox !== "outlook") throw new Error("Choose gmail or outlook.");
+    if (mailbox && (rest.length || values.placement !== undefined || !values["message-key"] || !values["expect-id"])) {
+      throw new Error("Mailbox mode requires --message-key and --expect-id. Omit local files and --placement.");
+    }
+    if (!mailbox && (!file || rest.length !== 1 || !/\.eml$/i.test(file) || values["message-key"] !== undefined)) {
+      throw new Error("received requires one original .eml file or explicit --mailbox mode.");
+    }
     if (values.send || values.provider || values.auth || values.live || values.ai || values["local-mail"]) {
-      throw new Error("received is offline. Use check separately for live checks.");
+      throw new Error("Use check separately for authentication or live checks. Sending is disabled for received.");
     }
     if (!["terminal", "html", "json"].includes(values.format)) throw new Error("received supports terminal, html or json.");
     if (!values.capture && (values.client || values.scheme)) throw new Error("Use --client and --scheme with --capture.");
@@ -226,10 +236,15 @@ async function main(): Promise<number> {
       return readFileSync(path);
     };
     const png = values.capture ? readBounded(values.capture, MAX_CAPTURE_BYTES) : undefined;
-    const result = inspectReceived(readBounded(file, MAX_EML_BYTES), {
-      receiver: values.receiver, placement: values.placement, expectedMessageId: values["expect-id"],
-      client: values.client, scheme: values.scheme, capture: png,
-    });
+    const shared = { receiver: values.receiver, client: values.client, scheme: values.scheme, capture: png };
+    const result = mailbox
+      ? await (await import("./received/mailbox.js")).inspectMailbox({
+          ...shared, mailbox, messageKey: values["message-key"]!, expectedMessageId: values["expect-id"]!,
+          accessToken: process.env[mailbox === "gmail" ? "MAIL_GAUGE_GMAIL_ACCESS_TOKEN" : "MAIL_GAUGE_OUTLOOK_ACCESS_TOKEN"] ?? "",
+        })
+      : inspectReceived(readBounded(file!, MAX_EML_BYTES), {
+          ...shared, placement: values.placement, expectedMessageId: values["expect-id"],
+        });
     const output = values.format === "json" ? JSON.stringify(result, null, 2) + "\n"
       : values.format === "html" ? formatReceiptHtml(result, png) : formatReceipt(result);
     if (values.output) writeFileSync(values.output, output, { flag: "wx", mode: 0o600 });
