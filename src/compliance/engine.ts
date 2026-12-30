@@ -1,5 +1,7 @@
 import regulations from "../data/regulations.json" with { type: "json" };
 import { detectPostalAddress } from "./address.js";
+import { createContext } from "../engine.js";
+import { complianceBodyText, hasUnsubscribePath } from "../rules/helpers.js";
 
 export interface ComplianceConfig {
   jurisdictions: string[];
@@ -32,10 +34,6 @@ interface Regulation {
   requirements: Requirement[];
 }
 
-function hasUnsubscribe(html: string): boolean {
-  return /unsub|opt[- ]?out|email preferences|%%unsub|unsubscribe_link|\{\{\s*system\.unsubscribeLink/i.test(html);
-}
-
 function hasTracking(html: string): boolean {
   return /<img\b[^>]*(?:width|height)\s*=\s*["']?1["']?[^>]*>/i.test(html) || /pixel|\/wf\/open/i.test(html);
 }
@@ -45,6 +43,7 @@ export function runCompliance(
   config: ComplianceConfig,
   headers?: Record<string, string>,
 ): { findings: ComplianceFinding[]; matrix: string } {
+  const ctx = createContext(html, { scenarios: false });
   const selected = (regulations.regulations as Regulation[]).filter((item) => config.jurisdictions.includes(item.id));
   const findings: ComplianceFinding[] = [];
   const matrixLines = [
@@ -89,8 +88,8 @@ export function runCompliance(
         continue;
       }
       let ok = true;
-      if (requirement.check === "unsubscribe") ok = hasUnsubscribe(html);
-      if (requirement.check === "address") ok = detectPostalAddress(html).found;
+      if (requirement.check === "unsubscribe") ok = hasUnsubscribePath(ctx);
+      if (requirement.check === "address") ok = detectPostalAddress(complianceBodyText(ctx)).found;
       if (requirement.check === "tracking") ok = !hasTracking(html);
       if (requirement.check === "lang") ok = /<html\b[^>]*\blang\s*=/i.test(html);
       if (requirement.check === "alt") ok = ![...html.matchAll(/<img\b[^>]*>/gi)].some((match) => !/\balt\s*=/i.test(match[0]));

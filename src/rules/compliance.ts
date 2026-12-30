@@ -1,5 +1,4 @@
-import { allHrefs, defineRule, draftFromOffset, isUnsubscribe, visibleText } from "./helpers.js";
-import { textContent } from "../parse/html.js";
+import { complianceBodyText, defineRule, draftFromOffset, hasUnsubscribePath } from "./helpers.js";
 import { detectPostalAddress } from "../compliance/address.js";
 import type { Rule } from "../types.js";
 
@@ -13,12 +12,10 @@ export const complianceRules: Rule[] = [
       summary: "Marketing email needs a visible unsubscribe or preference link.",
       rationale: "Mailbox providers and anti-spam law expect a working opt-out in commercial mail.",
       fix: "Add the ESP unsubscribe merge tag and visible unsubscribe text in the footer.",
-      limitations: "This looks for unsubscribe language and known merge tags. It cannot confirm the ESP will inject a working List-Unsubscribe header.",
+      limitations: "This detects likely unsubscribe destinations and known ESP link tags. It cannot confirm visibility in every client, reply-based opt-outs, ESP-injected footers, or whether a destination actually honors requests.",
     },
     (ctx) => {
-      const haystack = `${ctx.source}\n${ctx.text ?? ""}`;
-      const linked = allHrefs(ctx).some(({ element, href }) => isUnsubscribe(href) || isUnsubscribe(textContent(element)));
-      if (linked || isUnsubscribe(haystack)) return [];
+      if (hasUnsubscribePath(ctx)) return [];
       return [draftFromOffset(ctx, 0, "No unsubscribe or preference link was found.")];
     },
   ),
@@ -34,7 +31,7 @@ export const complianceRules: Rule[] = [
       limitations: "This is a heuristic for street, postal-code, PO box, known configured addresses, and ESP address tokens. It is not a legal determination and will miss some valid international formats.",
     },
     (ctx) => {
-      const text = `${visibleText(ctx)}\n${ctx.text ?? ""}\n${ctx.source}`;
+      const text = complianceBodyText(ctx);
       if (detectPostalAddress(text, ctx.config.knownAddresses).found) return [];
       return [draftFromOffset(ctx, 0, "No physical postal address was detected in the footer.")];
     },
