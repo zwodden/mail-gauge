@@ -522,6 +522,42 @@ describe("playground e2e", () => {
     }
   });
 
+  it("compares approved versions locally and invalidates changed source", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      const outside: string[] = [];
+      await page.route("**/*", (route) => {
+        const url = route.request().url();
+        if (url.startsWith(server.url)) return route.continue();
+        outside.push(url);
+        return route.abort();
+      });
+      await page.goto(server.url, {waitUntil:"networkidle"});
+      await page.locator("#source").fill('<a href="https://example.test/current">Current</a>');
+      await page.locator("#version-tool summary").click();
+      await page.locator("#version-approved").fill('<a href="https://private.example/approved">Approved</a>');
+      await page.locator("#remember").check();
+      await page.locator("#version-compare").click();
+      const result = await page.locator("#version-results").innerText();
+      expect(result).toContain("Anchor destinations changed");
+      expect(result).toContain("Static copy segments changed");
+      expect(result).not.toContain("private.example");
+      expect(outside).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("private.example");
+      await page.locator("#source").fill("<p>new</p>");
+      expect(await page.locator("#version-results").isVisible()).toBe(false);
+      expect(await page.locator("#version-status").innerText()).toContain("Compare again");
+      await page.locator("#version-clear").click();
+      expect(await page.locator("#version-approved").inputValue()).toBe("");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("analyzes aggregate experiment outcomes, cautions on opens and clears stale values", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

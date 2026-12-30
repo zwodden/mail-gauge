@@ -1,3 +1,4 @@
+export { compareApprovedVersion } from "./baseline/compare.js";
 export { analyzeExperiment } from "./ab/experiment.js";
 export { checkJourney } from "./journey/check.js";
 export { parseAudience, measureAudienceImpact } from "./audience/impact.js";

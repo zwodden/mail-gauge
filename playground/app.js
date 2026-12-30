@@ -11,6 +11,7 @@ import {
   compareAudienceLists,
   checkJourney,
   analyzeExperiment,
+  compareApprovedVersion,
   scanTemplates,
   isPersonalizationField,
   applyScenario,
@@ -527,6 +528,7 @@ function invalidateScan() {
   invalidateLocaleIfChanged();
   invalidateReceivedIfChanged();
   resetAudienceImpactIfChanged();
+  invalidateVersionIfChanged();
   resetManualReview();
   const hadResult = lastResult !== null || document.getElementById("run").disabled;
   scanGeneration += 1;
@@ -834,6 +836,59 @@ document.getElementById("received-compare").addEventListener("click", () => {
     receivedChanges.hidden = !changes.length;
   } catch {
     receivedStatus.textContent = "Could not compare the content. Try a smaller source.";
+  }
+});
+
+const versionApproved = document.getElementById("version-approved");
+const versionStatus = document.getElementById("version-status");
+const versionResults = document.getElementById("version-results");
+let versionSnapshot = null;
+function resetVersion(message = "No comparison yet.") {
+  versionSnapshot = null;
+  versionStatus.textContent = message;
+  versionResults.replaceChildren();
+  versionResults.hidden = true;
+}
+function invalidateVersionIfChanged() {
+  if (versionSnapshot && (versionSnapshot.approved !== versionApproved.value || versionSnapshot.current !== source.value)) resetVersion("HTML changed. Compare again.");
+}
+versionApproved.addEventListener("input", invalidateVersionIfChanged);
+document.getElementById("version-clear").addEventListener("click", () => {
+  versionApproved.value = "";
+  resetVersion();
+});
+document.getElementById("version-compare").addEventListener("click", () => {
+  resetVersion();
+  const approved = versionApproved.value;
+  const current = source.value;
+  if (!approved.trim() || !current.trim()) {
+    versionStatus.textContent = "Enter both approved and current HTML first.";
+    return;
+  }
+  if (approved.length > 250000 || current.length > 250000) {
+    versionStatus.textContent = "Limit: 250,000 characters per source.";
+    return;
+  }
+  try {
+    const report = compareApprovedVersion(approved, current);
+    versionSnapshot = {approved,current};
+    versionStatus.textContent = report.identical ? "Source is identical to the supplied approved version."
+      : report.differences.length ? "Changes in " + report.differences.length + " static categories. Review before approval."
+        : "Raw source differs, but these parsed signals match. Review formatting and any parser-normalized changes.";
+    const labels = {structure:"Parsed structure / attributes",copy:"Static copy segments",links:"Anchor destinations",images:"Image / source references",styles:"CSS blocks / inline styles",comments:"Comments / conditional markup"};
+    for (const item of report.differences) {
+      const li = document.createElement("li");
+      li.textContent = labels[item.category] + " changed (" + item.before + " → " + item.after + " entries).";
+      versionResults.append(li);
+    }
+    if (report.beforeBytes !== report.afterBytes) {
+      const li = document.createElement("li");
+      li.textContent = "HTML size: " + report.beforeBytes + " → " + report.afterBytes + " bytes.";
+      versionResults.append(li);
+    }
+    versionResults.hidden = !versionResults.children.length;
+  } catch {
+    versionStatus.textContent = "Could not compare the content. Try smaller HTML.";
   }
 });
 
