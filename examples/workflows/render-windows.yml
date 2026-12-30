@@ -1,0 +1,18 @@
+# Example only. This file is not an enabled GitHub Actions workflow.
+name: Mail Gauge render on Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - name: Outlook desktop capture
+        run: node dist/cli.js render examples/clean/welcome.html --client outlook-desktop --output mail-gauge-render

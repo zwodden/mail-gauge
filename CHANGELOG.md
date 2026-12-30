@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-30
+
+- `mail-gauge render` sends through the user's SMTP or ESP API and captures screenshots through pluggable adapters
+- Local fake webmail adapter, with Gmail, Outlook.com, Yahoo, Apple Mail, Outlook desktop, Android Gmail, and an unsupported iPhone Mail interface
+- Optional Litmus and Email on Acid helpers, tested with mocks only
+- Personalisation, language-file, and light/dark variants
+- HTML and JSON render reports with findings and screenshot byte differences
+- Example workflow files that are not enabled by default
+
 ## 0.4.0 — 2026-12-30
 
 - Platform migration inventory and leftover source-syntax detection

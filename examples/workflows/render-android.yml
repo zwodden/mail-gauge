@@ -1,0 +1,21 @@
+# Example only. This file is not an enabled GitHub Actions workflow.
+# An Android emulator job needs a runner that can start an emulator and adb.
+name: Mail Gauge render on Ubuntu with an Android emulator
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - name: Android Gmail capture
+        run: |
+          adb devices
+          node dist/cli.js render examples/clean/welcome.html --client android-gmail --output mail-gauge-render

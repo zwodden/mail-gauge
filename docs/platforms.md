@@ -14,3 +14,7 @@ Mail Gauge checks only syntax and platform rules that official documentation sup
 | Pardot / Account Engagement | `{{Recipient.}}` | HML fields, no mix with legacy `%%` tags, conditionals nest at most 3 levels | [HML merge fields](https://help.salesforce.com/s/articleView?id=pardot_handlebars_merge_fields.htm&language=en_US&type=5), [HML conditionals](https://help.salesforce.com/s/articleView?id=sf.pardot_hml_conditional.htm&language=en_US&type=5) |
 
 These checks do not render the platform, call its API, or prove that a send-time footer setting is enabled.
+
+## Rendering adapters
+
+Self-hosted screenshot adapters and what was actually verified are listed in [`render.md`](render.md). Mail Gauge does not claim a Litmus-equivalent client farm.

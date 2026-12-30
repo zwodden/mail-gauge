@@ -87,3 +87,7 @@ jobs:
         run: npx vitest run tests/browser.test.ts
       - name: CLI browser flag runs Chromium
         run: node dist/cli.js examples/clean/welcome.html --browser --quiet
+      - name: Fake webmail render e2e
+        env:
+          MAIL_GAUGE_REQUIRE_BROWSER: "1"
+        run: npx vitest run tests/render.test.ts

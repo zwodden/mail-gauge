@@ -6,6 +6,7 @@ export interface CatcherOptions {
   host?: string;
   port?: number;
   onMessage?: (summary: string) => void;
+  onRaw?: (raw: string) => void;
 }
 
 export function startCatcher(options: CatcherOptions = {}): Promise<net.Server> {
@@ -28,6 +29,7 @@ export function startCatcher(options: CatcherOptions = {}): Promise<net.Server> 
         if (dataMode) {
           if (line === ".") {
             dataMode = false;
+            options.onRaw?.(message);
             void handleMessage(message, options.onMessage);
             message = "";
             socket.write("250 queued\r\n");

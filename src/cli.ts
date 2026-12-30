@@ -35,6 +35,7 @@ Usage:
   mail-gauge ai-review <email>
   mail-gauge signoff <email> --reviewer <name>
   mail-gauge mcp
+  mail-gauge render <file> --client fake-webmail
 
 Options:
   --text <file>           Plain-text part for cross-checks
@@ -70,6 +71,9 @@ Options:
   --no-scenarios          Disable personalisation scenarios
   --compat <mode>         critical | full | off
   --coverage              Print the coverage manifest
+  --scheme <name>         light | dark | both, for the render command
+  --send                  Send through SMTP or an ESP API before rendering
+  --provider <name>       litmus | email-on-acid, using the user's API key
   --quiet                 Hide suggested fixes in terminal output
   --ignore <rule>         Disable a rule (repeatable)
   -h, --help              Show help
@@ -137,7 +141,10 @@ async function main(): Promise<number> {
       "message-type": { type: "string" },
       disclosure: { type: "string", multiple: true },
       pack: { type: "string", multiple: true },
+      provider: { type: "string" },
       sender: { type: "string" },
+      scheme: { type: "string" },
+      send: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
       version: { type: "boolean", short: "v", default: false },
     },
@@ -148,7 +155,7 @@ async function main(): Promise<number> {
     return 0;
   }
   if (values.version) {
-    process.stdout.write("mail-gauge 0.4.0\n");
+    process.stdout.write("mail-gauge 0.5.0\n");
     return 0;
   }
 
@@ -184,7 +191,8 @@ async function main(): Promise<number> {
     positionals[0] === "catch" ||
     positionals[0] === "health" ||
     positionals[0] === "compliance" ||
-    positionals[0] === "pack"
+    positionals[0] === "pack" ||
+    positionals[0] === "render"
       ? positionals[0]
       : "check";
   const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
@@ -428,6 +436,64 @@ async function main(): Promise<number> {
     for (const finding of findings) process.stdout.write(`${finding.pack}: ${finding.message}\n`);
     if (findings.length === 0) process.stdout.write("Pack checks passed.\n");
     return findings.length === 0 ? 0 : 1;
+  }
+
+  if (command === "render") {
+    const file = rest[0];
+    if (!file) {
+      process.stderr.write("render requires an HTML or .eml file.\n");
+      return 2;
+    }
+    const loaded = loadInput(file);
+    const { renderEmail } = await import("./render/run.js");
+    const { formatRenderHtml, formatRenderJson } = await import("./render/report.js");
+    const clients = (values.client ? values.client.split(",").map((item) => item.trim()).filter(Boolean) : ["fake-webmail"]);
+    const schemes = values.scheme === "dark" ? ["dark"] as const : values.scheme === "both" ? ["light", "dark"] as const : ["light"] as const;
+    const { scanTemplates } = await import("./templating/scan.js");
+    const { renderScenarios } = await import("./templating/scenarios.js");
+    const htmlVariants = [{ name: "default", html: loaded.html }];
+    for (const scenario of renderScenarios(loaded.html, scanTemplates(loaded.html))) {
+      htmlVariants.push({ name: scenario.name, html: scenario.html });
+    }
+    for (const extra of rest.slice(1)) {
+      const variant = loadInput(extra);
+      htmlVariants.push({ name: variant.file, html: variant.html });
+    }
+    const variants = htmlVariants.flatMap((variant) => schemes.map((scheme) => ({ ...variant, scheme })));
+    const outputDir = values.output ?? "mail-gauge-render";
+    const report = await renderEmail({
+      file: loaded.file,
+      html: loaded.html,
+      subject: loaded.subject ?? values.subject,
+      clients,
+      variants,
+      outputDir,
+      send: Boolean(values.send),
+      baselineDir: values.baseline,
+    });
+    if (values.provider === "litmus" || values.provider === "email-on-acid") {
+      const providers = await import("./render/providers.js");
+      const shots = values.provider === "litmus"
+        ? await providers.requestLitmus(loaded.html)
+        : await providers.requestEmailOnAcid(loaded.html);
+      for (const shot of shots) {
+        report.shots.push({
+          client: shot.client,
+          variant: "provider",
+          scheme: "light",
+          status: "provider",
+          detail: `Provider returned ${shot.url || "no screenshot URL"}. Mail Gauge tests cover this path with mocks only.`,
+          findings: [],
+        });
+      }
+    }
+    const formatted = values.format === "json" ? formatRenderJson(report) : formatRenderHtml(report);
+    const reportPath = values.format === "json" ? `${outputDir}/report.json` : `${outputDir}/report.html`;
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(outputDir, { recursive: true });
+    writeFileSync(reportPath, formatted);
+    process.stdout.write(`Wrote ${reportPath}\n`);
+    return report.shots.some((shot) => shot.status === "failed") ? 1 : 0;
   }
 
   if (command === "mcp") {

@@ -221,6 +221,14 @@ node dist/cli.js pack examples/packs/pharma.html --pack pharma
 
 `mail-gauge catch` listens on localhost and checks messages as they arrive. Details are in [`docs/review-04.md`](docs/review-04.md), [`docs/compliance.md`](docs/compliance.md), and [`docs/packs.md`](docs/packs.md). Compliance output is not legal advice, and a pass is not proof of compliance.
 
+## 0.5 rendering
+
+```bash
+node dist/cli.js render examples/render/fake.html --client fake-webmail --scheme both --output mail-gauge-render
+```
+
+Rendering sends through your own SMTP or ESP API when `--send` is set, then captures screenshots with pluggable adapters. The local fake webmail adapter is what CI exercises. Gmail, Outlook.com, and Yahoo need saved Playwright sessions. Apple Mail, Outlook desktop, and Android Gmail need those machines. iPhone Mail is unsupported without a real device. Litmus and Email on Acid helpers use your API key and were tested with mocks only. See [`docs/render.md`](docs/render.md).
+
 ## Playground
 
 `npm run build:playground` writes a browser bundle. Open `playground/index.html` from a static server. The page checks pasted or dropped HTML locally and shows the email in a sandboxed frame with the findings. See [`docs/playground.md`](docs/playground.md). GitHub Pages is not enabled.
@@ -405,7 +413,7 @@ Until the package is on npm, import from the GitHub install or from `./dist/inde
 
 ## What Mail Gauge does not cover
 
-- Pixel-perfect rendering or screenshots in real clients
+- A hosted client farm. Self-hosted screenshots need your accounts, sessions, and devices.
 - Inbox placement, spam-folder delivery, or sender reputation
 - BIMI, DKIM, SPF, and DMARC unless `--auth` is set
 - Outlook desktop rendering, even when `--browser` is set

@@ -14,7 +14,8 @@ Mail Gauge 0.4 is a local pre-send checker. The items below are planned, not pro
 - Optional MJML and React Email compile step before checking
 - A fuller Velocity implementation beyond the documented subset
 - Seed-list inbox placement
-- Paid rendering integrations
+- Device-cloud adapter for iPhone Mail
+- Live verification of Litmus and Email on Acid against real accounts
 
 ## Out of scope for now
 

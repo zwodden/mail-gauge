@@ -1,0 +1,27 @@
+# Example only. This file is not an enabled GitHub Actions workflow.
+# Copy it to .github/workflows/ only if you want to run it.
+name: Mail Gauge render on Ubuntu
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Gmail web capture
+        env:
+          MAIL_GAUGE_GMAIL_STATE: ${{ secrets.MAIL_GAUGE_GMAIL_STATE_PATH }}
+          MAIL_GAUGE_SMTP_HOST: ${{ secrets.MAIL_GAUGE_SMTP_HOST }}
+          MAIL_GAUGE_SMTP_PORT: ${{ secrets.MAIL_GAUGE_SMTP_PORT }}
+          MAIL_GAUGE_SMTP_USER: ${{ secrets.MAIL_GAUGE_SMTP_USER }}
+          MAIL_GAUGE_SMTP_PASS: ${{ secrets.MAIL_GAUGE_SMTP_PASS }}
+          MAIL_GAUGE_SEED_TO: ${{ secrets.MAIL_GAUGE_SEED_TO }}
+        run: node dist/cli.js render examples/clean/welcome.html --client gmail-web --send --output mail-gauge-render
