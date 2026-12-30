@@ -129,6 +129,17 @@ export const fixtures: Record<string, RuleFixture> = {
     pass: { html: shell(`<table role="presentation"><tr><td style="padding:12px 20px;background:#1f4d3a;"><a href="https://harborpine.example/go" style="color:#ffffff;">Go</a></td></tr></table>`) },
     fail: { html: shell(`<a href="https://harborpine.example/go" style="padding:12px 20px;background:#1f4d3a;color:#ffffff;">Go</a>`) },
   },
+  "outlook-border-radius": {
+    pass: {
+      html: shell(`<!--[if mso]><v:roundrect href="https://harborpine.example/go" style="width:160px;height:40px;"><center>Go</center></v:roundrect><![endif]--><table role="presentation"><tr><td style="background:#1f4d3a;border-radius:6px;padding:12px 20px;"><a href="https://harborpine.example/go" style="color:#ffffff;">Go</a></td></tr></table>`).replace(
+        "<html",
+        `<html xmlns:v="urn:schemas-microsoft-com:vml"`,
+      ),
+    },
+    fail: {
+      html: shell(`<table role="presentation"><tr><td style="background:#1f4d3a;border-radius:6px;padding:12px 20px;"><a href="https://harborpine.example/go" style="color:#ffffff;">Read the roast notes</a></td></tr></table>`),
+    },
+  },
   "outlook-max-width": {
     pass: {
       html: shell(`<!--[if mso]><table role="presentation" width="600"><tr><td><![endif]--><table role="presentation" style="max-width:600px;"><tr><td>Hi</td></tr></table><!--[if mso]></td></tr></table><![endif]-->`),
@@ -164,7 +175,7 @@ export const fixtures: Record<string, RuleFixture> = {
     fail: { html: `<!DOCTYPE html><html lang="en"><head><title>x</title></head><body><table width="600"><tr><td>Hi</td></tr></table></body></html>` },
   },
   "responsive-image-max-width": {
-    pass: { html: shell(`<img src="https://cdn.harborpine.example/hero.png" width="600" height="200" alt="Tasting box" style="display:block;max-width:100%;">`) },
+    pass: { html: shell(`<img src="https://cdn.harborpine.example/logo.png" width="160" height="40" alt="Harbor and Pine" style="display:block;"><img src="https://cdn.harborpine.example/hero.png" width="600" height="200" alt="Tasting box" style="display:block;max-width:100%;">`) },
     fail: { html: shell(`<img src="https://cdn.harborpine.example/hero.png" width="600" height="200" alt="Tasting box" style="display:block;">`) },
   },
   "size-base64": {
@@ -253,7 +264,11 @@ export const fixtures: Record<string, RuleFixture> = {
   },
   "img-display-block": {
     pass: { html: shell(`<img src="https://cdn.harborpine.example/logo.png" alt="Logo" width="10" height="10" style="display:block;">`) },
-    fail: { html: shell(`<img src="https://cdn.harborpine.example/logo.png" alt="Logo" width="10" height="10">`) },
+    fail: { html: shell(`<table role="presentation"><tr><td><img src="https://cdn.harborpine.example/logo.png" alt="Logo" width="10" height="10" style="display:inline-block;"></td></tr></table>`) },
+  },
+  "img-src-unencoded": {
+    pass: { html: shell(`<img src="https://cdn.harborpine.example/hero%20final.png" alt="Tasting box" width="20" height="20" style="display:block;"><a href="https://harborpine.example/notes%28draft%29">Notes</a>`) },
+    fail: { html: shell(`<img src="https://cdn.harborpine.example/hero (final).png" alt="Tasting box" width="20" height="20" style="display:block;">`) },
   },
   "img-protocol-relative": {
     pass: { html: shell(`<img src="https://cdn.harborpine.example/logo.png" alt="Logo" width="10" height="10">`) },
@@ -376,7 +391,12 @@ export const fixtures: Record<string, RuleFixture> = {
     fail: { html: shell(`<a href="https://bit.ly/hp-notes">Notes</a>`) },
   },
   "spam-hidden-text": {
-    pass: { html: base },
+    pass: {
+      html: base.replace(
+        "A short preview line that explains the offer in the inbox.",
+        `A short preview line that explains the offer in the inbox. ${"&nbsp;&zwnj;&#847;".repeat(80)}`,
+      ),
+    },
     fail: { html: shell(`<div style="display:none;">${"hidden keyword stuffing ".repeat(20)}</div>`) },
   },
   "spam-all-caps-subject": {

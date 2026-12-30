@@ -1,5 +1,5 @@
-import { defineRule, draftFromElement, isTemplateUrl, styleMap } from "./helpers.js";
-import { findElements, getAttr, hasAttr } from "../parse/html.js";
+import { allHrefs, defineRule, draftFromElement, isTemplateUrl, styleMap } from "./helpers.js";
+import { findElements, getAttr, hasAttr, type HtmlElement } from "../parse/html.js";
 import type { Rule } from "../types.js";
 
 export const imageRules: Rule[] = [
@@ -122,14 +122,47 @@ export const imageRules: Rule[] = [
       category: "images",
       severity: "info",
       title: "Image not set to display:block",
-      summary: "Inline images can leave a gap underneath in several clients.",
-      rationale: "The gap appears as a mysterious white strip under logos and heroes.",
+      summary: "Inline images, including display:inline-block, can leave a gap underneath in several clients.",
+      rationale: "The gap appears as a mysterious white strip under logos and heroes. display:inline-block on an image inside a table cell still leaves that gap in Outlook and several webmail clients.",
       fix: "Add style=\"display:block;\" to images.",
     },
     (ctx) =>
       findElements(ctx.parsed, "img")
-        .filter((image) => (styleMap(image).get("display") ?? "") !== "block")
-        .map((image) => draftFromElement(image, "Image is missing display:block.")),
+        .filter((image) => (styleMap(image).get("display") ?? "").replace(/\s*!important$/i, "").trim() !== "block")
+        .map((image) => {
+          const display = (styleMap(image).get("display") ?? "").replace(/\s*!important$/i, "").trim();
+          const message =
+            display === "inline-block"
+              ? "Image uses display:inline-block, which can leave a gap in a table cell."
+              : "Image is missing display:block.";
+          return draftFromElement(image, message);
+        }),
+  ),
+  defineRule(
+    {
+      id: "img-src-unencoded",
+      category: "links",
+      severity: "warning",
+      title: "Unencoded characters in an image or link URL",
+      summary: "Image and link URLs must percent-encode spaces and characters such as parentheses.",
+      rationale: "A raw space or parenthesis can truncate the URL, break tracking rewrites, or make the asset fail to load. ESP asset names often contain spaces or parentheses.",
+      fix: "Percent-encode the URL. A space becomes %20, ( becomes %28, and ) becomes %29.",
+    },
+    (ctx) => {
+      const findings: ReturnType<typeof draftFromElement>[] = [];
+      const check = (element: HtmlElement, url: string, kind: string) => {
+        const issue = unencodedUrlIssue(url);
+        if (!issue) return;
+        findings.push(draftFromElement(element, `${kind} URL contains ${issue}: ${url}`));
+      };
+      for (const image of findElements(ctx.parsed, "img")) {
+        check(image, getAttr(image, "src") ?? "", "Image");
+      }
+      for (const { element, href } of allHrefs(ctx)) {
+        check(element, href, "Link");
+      }
+      return findings;
+    },
   ),
   defineRule(
     {
@@ -166,4 +199,13 @@ export const imageRules: Rule[] = [
         .map((image) => draftFromElement(image, "Image looks like a tracking pixel.")),
   ),
 ];
+
+function unencodedUrlIssue(url: string): string | undefined {
+  const value = url.trim();
+  if (!value || isTemplateUrl(value) || /^(mailto:|tel:|sms:|cid:|data:|#)/i.test(value)) return undefined;
+  if (/\s/.test(value)) return "a raw space";
+  if (/[()]/.test(value)) return "unencoded parentheses";
+  if (/[<>[\]{}|\\^`]/.test(value)) return "unencoded characters";
+  return undefined;
+}
 

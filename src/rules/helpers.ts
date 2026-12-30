@@ -73,7 +73,41 @@ export function isUnsubscribe(value: string): boolean {
 }
 
 export function isTemplateUrl(value: string): boolean {
-  return /\{\{|\{%|\*\|[^|]+\|\*|~~eloqua|\$!?\{?[A-Za-z]|%%[=[]/.test(value);
+  return /\{\{|\{%|\*\|[^|]+\|\*|~~eloqua|\$!?\{?[A-Za-z]|%%[=[]|%%[A-Za-z][A-Za-z0-9_]*%%/.test(value);
+}
+
+const INBOX_PADDING_ENTITY = /&nbsp;|&zwnj;|&zwj;|&#0*160;|&#0*847;|&#0*8204;|&#0*8205;|&#0*65279;|&#0*8199;|&#x0*a0;|&#x0*34f;|&#x0*200c;|&#x0*200d;|&#x0*feff;/gi;
+const INBOX_PADDING_CODES = new Set([0x00a0, 0x034f, 0x200b, 0x200c, 0x200d, 0x2060, 0xfeff, 0x00ad]);
+
+function stripInboxPaddingChars(text: string): string {
+  let output = "";
+  for (const char of text) {
+    output += INBOX_PADDING_CODES.has(char.codePointAt(0) ?? 0) ? " " : char;
+  }
+  return output;
+}
+
+/** Visible copy after removing inbox-preview padding such as &nbsp; and zero-width joiners. */
+export function visibleCopy(text: string): string {
+  return stripInboxPaddingChars(text.replace(INBOX_PADDING_ENTITY, " ")).replace(/\s+/g, " ").trim();
+}
+
+export function realWordCount(text: string): number {
+  return visibleCopy(text)
+    .split(" ")
+    .filter((word) => /[A-Za-z0-9]/.test(word)).length;
+}
+
+export function backgroundValueIsEmpty(value: string): boolean {
+  if (!/url\(/i.test(value)) return false;
+  const urls = [...value.matchAll(/url\(\s*(['"]?)([\s\S]*?)\1\s*\)/gi)];
+  return urls.length > 0 && urls.every((url) => !(url[2] ?? "").trim());
+}
+
+export function backgroundDeclarationIsEmpty(source: string, offset: number): boolean {
+  const slice = source.slice(offset, offset + 280);
+  const decl = slice.match(/^background(?:-image)?\s*:\s*([^;{}]+)/i);
+  return decl ? backgroundValueIsEmpty(decl[1] ?? "") : false;
 }
 
 export function looksLikeUrl(value: string): boolean {

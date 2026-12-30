@@ -1,4 +1,4 @@
-import { allHrefs, defineRule, draftFromOffset, isUnsubscribe } from "./helpers.js";
+import { allHrefs, defineRule, draftFromOffset, isUnsubscribe, realWordCount, visibleCopy } from "./helpers.js";
 import { getAttr, textContent, type HtmlElement } from "../parse/html.js";
 import type { Rule } from "../types.js";
 
@@ -7,12 +7,12 @@ function preheaderText(ctx: { parsed: { elements: HtmlElement[] }; source: strin
     const style = getAttr(element, "style") ?? "";
     const cls = getAttr(element, "class") ?? "";
     if (/preheader/i.test(cls) || (/display\s*:\s*none/i.test(style) && /mso-hide\s*:\s*all/i.test(style))) {
-      const text = textContent(element).replace(/\s+/g, " ").trim();
+      const text = visibleCopy(textContent(element));
       if (text) return text;
     }
   }
   const match = ctx.source.match(/class=["'][^"']*preheader[^"']*["'][^>]*>([\s\S]*?)<\//i);
-  return match?.[1]?.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  return visibleCopy(match?.[1]?.replace(/<[^>]+>/g, "") ?? "") || undefined;
 }
 
 export const contentRules: Rule[] = [
@@ -209,17 +209,18 @@ export const contentRules: Rule[] = [
       category: "spam",
       severity: "warning",
       title: "Large hidden text block",
-      summary: "A long display:none block that is not a preheader looks like keyword stuffing.",
-      rationale: "Filters treat hidden keyword blocks as abuse.",
-      fix: "Keep hidden text limited to a short preheader.",
+      summary: "A hidden block of real words looks like keyword stuffing. Standard preheader spacers made of &nbsp; and zero-width characters are ignored.",
+      rationale: "Filters treat hidden keyword blocks as abuse. Inbox padding such as U+034F, U+200C, U+200D, U+FEFF, &zwnj;, and &nbsp; is normal preview spacing, not hidden copy.",
+      fix: "Keep hidden text limited to a short preheader. Do not hide paragraphs of real words.",
+      limitations: "A hidden preheader is ignored when, after removing spacer characters, the remaining copy is short. Substantial real words in a display:none block are still reported.",
     },
     (ctx) => {
       const findings = [];
       for (const element of ctx.parsed.elements) {
         const style = getAttr(element, "style") ?? "";
         if (!/display\s*:\s*none/i.test(style)) continue;
-        const text = textContent(element).replace(/\s+/g, " ").trim();
-        if (text.length > 180) {
+        const cleaned = visibleCopy(textContent(element));
+        if (cleaned.length > 180 && realWordCount(cleaned) >= 8) {
           findings.push({
             message: "Hidden block contains a large amount of text.",
             line: element.sourceCodeLocation?.startLine ?? 1,

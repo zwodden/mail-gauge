@@ -17,4 +17,4 @@ Inline critical styles. Prefer class selectors. If you use [class~="value"], als
 
 ## Limitations
 
-Gmail mobile apps for non-Google accounts ignore <style> blocks entirely. Combinators such as > and + are allowed. Outlook.com dark-mode hooks [data-ogsc] and [data-ogsb] are ignored here because Gmail drops them without affecting the rest of the email.
+Gmail mobile apps for non-Google accounts ignore <style> blocks entirely. Combinators such as > and + are allowed. :root is allowed because templates use it to declare color-scheme, and Gmail dropping that rule does not remove the rest of the stylesheet. Outlook.com dark-mode hooks [data-ogsc] and [data-ogsb] are ignored here because Gmail drops them without affecting the rest of the email.

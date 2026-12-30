@@ -8586,7 +8586,32 @@ function isUnsubscribe(value) {
   );
 }
 function isTemplateUrl(value) {
-  return /\{\{|\{%|\*\|[^|]+\|\*|~~eloqua|\$!?\{?[A-Za-z]|%%[=[]/.test(value);
+  return /\{\{|\{%|\*\|[^|]+\|\*|~~eloqua|\$!?\{?[A-Za-z]|%%[=[]|%%[A-Za-z][A-Za-z0-9_]*%%/.test(value);
+}
+var INBOX_PADDING_ENTITY = /&nbsp;|&zwnj;|&zwj;|&#0*160;|&#0*847;|&#0*8204;|&#0*8205;|&#0*65279;|&#0*8199;|&#x0*a0;|&#x0*34f;|&#x0*200c;|&#x0*200d;|&#x0*feff;/gi;
+var INBOX_PADDING_CODES = /* @__PURE__ */ new Set([160, 847, 8203, 8204, 8205, 8288, 65279, 173]);
+function stripInboxPaddingChars(text) {
+  let output = "";
+  for (const char of text) {
+    output += INBOX_PADDING_CODES.has(char.codePointAt(0) ?? 0) ? " " : char;
+  }
+  return output;
+}
+function visibleCopy(text) {
+  return stripInboxPaddingChars(text.replace(INBOX_PADDING_ENTITY, " ")).replace(/\s+/g, " ").trim();
+}
+function realWordCount(text) {
+  return visibleCopy(text).split(" ").filter((word) => /[A-Za-z0-9]/.test(word)).length;
+}
+function backgroundValueIsEmpty(value) {
+  if (!/url\(/i.test(value)) return false;
+  const urls = [...value.matchAll(/url\(\s*(['"]?)([\s\S]*?)\1\s*\)/gi)];
+  return urls.length > 0 && urls.every((url) => !(url[2] ?? "").trim());
+}
+function backgroundDeclarationIsEmpty(source, offset) {
+  const slice = source.slice(offset, offset + 280);
+  const decl = slice.match(/^background(?:-image)?\s*:\s*([^;{}]+)/i);
+  return decl ? backgroundValueIsEmpty(decl[1] ?? "") : false;
 }
 function looksLikeUrl(value) {
   return /^(https?:)?\/\//i.test(value) || /^www\./i.test(value) || /^[a-z0-9.-]+\.[a-z]{2,}([/:?]|$)/i.test(value);
@@ -8768,6 +8793,310 @@ function findUnbalancedTags(source) {
   return issues;
 }
 
+// src/parse/selector.ts
+function parseCompound(raw) {
+  const compound = { classes: [], attrs: [], universal: false };
+  let i = 0;
+  const source = raw.trim();
+  if (!source) {
+    return void 0;
+  }
+  if (source[0] === "*") {
+    compound.universal = true;
+    i = 1;
+  } else if (/^[a-zA-Z][\w:-]*/.test(source)) {
+    const match = source.match(/^[a-zA-Z][\w:-]*/);
+    compound.tag = match?.[0]?.toLowerCase();
+    i = match?.[0].length ?? 0;
+  }
+  while (i < source.length) {
+    const char = source[i];
+    if (char === "#") {
+      const match = source.slice(i + 1).match(/^[\w-]+/);
+      if (!match) return void 0;
+      compound.id = match[0];
+      i += 1 + match[0].length;
+      continue;
+    }
+    if (char === ".") {
+      const match = source.slice(i + 1).match(/^[\w-]+/);
+      if (!match) return void 0;
+      compound.classes.push(match[0]);
+      i += 1 + match[0].length;
+      continue;
+    }
+    if (char === "[") {
+      const end = source.indexOf("]", i);
+      if (end === -1) return void 0;
+      const body = source.slice(i + 1, end).trim();
+      const attrMatch = body.match(/^([\w:-]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\s"'\]]+)))?$/);
+      if (!attrMatch) return void 0;
+      compound.attrs.push({
+        name: (attrMatch[1] ?? "").toLowerCase(),
+        operator: attrMatch[2],
+        value: attrMatch[3] ?? attrMatch[4] ?? attrMatch[5]
+      });
+      i = end + 1;
+      continue;
+    }
+    if (char === ":") {
+      return void 0;
+    }
+    return void 0;
+  }
+  return compound;
+}
+function parseSelector(selector) {
+  const trimmed = selector.trim();
+  if (!trimmed || trimmed.includes("(")) {
+    return void 0;
+  }
+  const parts = [];
+  let i = 0;
+  let pending;
+  while (i < trimmed.length) {
+    while (trimmed[i] === " ") {
+      if (parts.length > 0 && pending === void 0) {
+        pending = " ";
+      }
+      i += 1;
+    }
+    if (i >= trimmed.length) break;
+    if (trimmed[i] === ">" || trimmed[i] === "+" || trimmed[i] === "~") {
+      pending = trimmed[i];
+      i += 1;
+      continue;
+    }
+    let end = i;
+    while (end < trimmed.length && !" >+~".includes(trimmed[end] ?? "")) {
+      if (trimmed[end] === "[") {
+        const close = trimmed.indexOf("]", end);
+        if (close === -1) return void 0;
+        end = close + 1;
+        continue;
+      }
+      end += 1;
+    }
+    const compound = parseCompound(trimmed.slice(i, end));
+    if (!compound) {
+      return void 0;
+    }
+    parts.push({ combinator: parts.length === 0 ? void 0 : pending ?? " ", compound });
+    pending = void 0;
+    i = end;
+  }
+  return parts.length > 0 ? parts : void 0;
+}
+function selectorSpecificity(parts) {
+  let ids = 0;
+  let classes = 0;
+  let tags = 0;
+  for (const part of parts) {
+    if (part.compound.id) ids += 1;
+    classes += part.compound.classes.length + part.compound.attrs.length;
+    if (part.compound.tag) tags += 1;
+  }
+  return [ids, classes, tags];
+}
+
+// src/style/cascade.ts
+function classList(element) {
+  return (getAttr(element, "class") ?? "").split(/\s+/).filter(Boolean);
+}
+function attrMatches(element, attr) {
+  const actual = getAttr(element, attr.name);
+  if (actual === void 0) {
+    return false;
+  }
+  if (!attr.operator || attr.value === void 0) {
+    return true;
+  }
+  if (attr.operator === "=") return actual === attr.value;
+  if (attr.operator === "~=") return actual.split(/\s+/).includes(attr.value);
+  if (attr.operator === "|=") return actual === attr.value || actual.startsWith(`${attr.value}-`);
+  if (attr.operator === "^=") return actual.startsWith(attr.value);
+  if (attr.operator === "$=") return actual.endsWith(attr.value);
+  if (attr.operator === "*=") return actual.includes(attr.value);
+  return false;
+}
+function matchesCompound(element, compound) {
+  if (compound.tag && element.tagName !== compound.tag) {
+    return false;
+  }
+  if (compound.id && getAttr(element, "id") !== compound.id) {
+    return false;
+  }
+  const classes = classList(element);
+  if (compound.classes.some((name) => !classes.includes(name))) {
+    return false;
+  }
+  return compound.attrs.every((attr) => attrMatches(element, attr));
+}
+function previousElementSibling(element) {
+  const parent = element.parentNode;
+  if (!parent || !("childNodes" in parent)) {
+    return void 0;
+  }
+  const siblings = parent.childNodes.filter((node) => "tagName" in node);
+  const index = siblings.indexOf(element);
+  return index > 0 ? siblings[index - 1] : void 0;
+}
+function matchesFrom(element, parts, index) {
+  const part = parts[index];
+  if (!part || !matchesCompound(element, part.compound)) {
+    return false;
+  }
+  if (index === 0) {
+    return true;
+  }
+  const combinator = part.combinator ?? " ";
+  if (combinator === ">") {
+    const parent = ancestors(element)[0];
+    return Boolean(parent && matchesFrom(parent, parts, index - 1));
+  }
+  if (combinator === "+") {
+    const previous = previousElementSibling(element);
+    return Boolean(previous && matchesFrom(previous, parts, index - 1));
+  }
+  if (combinator === "~") {
+    let sibling = previousElementSibling(element);
+    while (sibling) {
+      if (matchesFrom(sibling, parts, index - 1)) {
+        return true;
+      }
+      sibling = previousElementSibling(sibling);
+    }
+    return false;
+  }
+  for (const parent of ancestors(element)) {
+    if (matchesFrom(parent, parts, index - 1)) {
+      return true;
+    }
+  }
+  return false;
+}
+function compareRank(a, b) {
+  if (a.important !== b.important) return a.important ? 1 : -1;
+  if (a.inline !== b.inline) return a.inline ? 1 : -1;
+  for (let i = 0; i < 3; i += 1) {
+    const diff = (a.specificity[i] ?? 0) - (b.specificity[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return a.order - b.order;
+}
+function collectDeclarations(ctx, element) {
+  const ranked = [];
+  let order = 0;
+  const rules = ctx.parsed.css.rules.filter((rule) => rule.source === "style" && !rule.media);
+  for (const rule of rules) {
+    for (const selector of rule.selectors) {
+      const parts = parseSelector(selector);
+      if (!parts || !matchesFrom(element, parts, parts.length - 1)) {
+        continue;
+      }
+      const specificity = selectorSpecificity(parts);
+      for (const declaration of rule.declarations) {
+        ranked.push({
+          property: declaration.property,
+          value: declaration.value,
+          important: declaration.important,
+          specificity,
+          order,
+          inline: false
+        });
+        order += 1;
+      }
+    }
+  }
+  const style = getAttr(element, "style");
+  if (style) {
+    for (const declaration of parseDeclarations(style)) {
+      ranked.push({
+        property: declaration.property,
+        value: declaration.value,
+        important: declaration.important,
+        specificity: [1, 0, 0],
+        order,
+        inline: true
+      });
+      order += 1;
+    }
+  }
+  return ranked;
+}
+function applyWinner(target, property, value) {
+  if (property === "color") target.color = value;
+  if (property === "background-color") target.backgroundColor = value;
+  if (property === "background") {
+    const expanded = expandBackground(value);
+    if (expanded.color) target.backgroundColor = expanded.color;
+    if (expanded.image) target.backgroundImage = expanded.image;
+  }
+  if (property === "background-image") target.backgroundImage = value;
+  if (property === "font-size") target.fontSize = value;
+  if (property === "font-weight") target.fontWeight = value;
+  if (property === "display") target.display = value;
+  if (property === "visibility") target.visibility = value;
+  if (property === "max-width") target.maxWidth = value;
+  if (property === "width") target.width = value;
+}
+function computedStyle(ctx, element) {
+  const computed = {};
+  const winners = /* @__PURE__ */ new Map();
+  for (const declaration of collectDeclarations(ctx, element)) {
+    const current = winners.get(declaration.property);
+    if (!current || compareRank(declaration, current) >= 0) {
+      winners.set(declaration.property, declaration);
+    }
+  }
+  for (const winner of winners.values()) {
+    applyWinner(computed, winner.property, winner.value);
+  }
+  const bgcolor = getAttr(element, "bgcolor");
+  if (bgcolor && !computed.backgroundColor) computed.backgroundColor = bgcolor;
+  const color = getAttr(element, "color");
+  if (color && !computed.color) computed.color = color;
+  const background = getAttr(element, "background");
+  if (background && !computed.backgroundImage) computed.backgroundImage = `url(${background})`;
+  return computed;
+}
+function inheritedColor(ctx, element) {
+  const own = computedStyle(ctx, element).color;
+  if (own) return own;
+  for (const parent of ancestors(element)) {
+    const color = computedStyle(ctx, parent).color;
+    if (color) return color;
+  }
+  return "#000000";
+}
+function inheritedBackground(ctx, element) {
+  const chain = [element, ...ancestors(element)];
+  for (const node of chain) {
+    const style = computedStyle(ctx, node);
+    if (style.backgroundImage && style.backgroundImage !== "none") {
+      return { color: style.backgroundColor ?? "#ffffff", image: style.backgroundImage };
+    }
+    if (style.backgroundColor && style.backgroundColor !== "transparent") {
+      return { color: style.backgroundColor };
+    }
+  }
+  return { color: "#ffffff" };
+}
+function isHidden(ctx, element) {
+  const chain = [element, ...ancestors(element)];
+  for (const node of chain) {
+    const style = computedStyle(ctx, node);
+    if (style.display === "none" || style.visibility === "hidden") {
+      return true;
+    }
+    const raw = getAttr(node, "style") ?? "";
+    if (/mso-hide\s*:\s*all/i.test(raw) || /max-height\s*:\s*0/i.test(raw) || /opacity\s*:\s*0(?:\.0+)?\b/i.test(raw) || /font-size\s*:\s*0/i.test(raw)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // src/rules/html.ts
 var htmlRules = [
   defineRule(
@@ -8867,20 +9196,30 @@ var htmlRules = [
       category: "html",
       severity: "error",
       title: "Duplicate id attributes",
-      summary: "Each id must be unique.",
+      summary: "Each id must be unique. Every duplicate occurrence is reported.",
       rationale: "Duplicate ids break fragment links, accessibility relationships, and some ESP editors.",
       fix: "Give every id a unique value."
     },
     (ctx) => {
-      const seen = /* @__PURE__ */ new Map();
-      const findings = [];
+      const groups = /* @__PURE__ */ new Map();
       for (const element of ctx.parsed.elements) {
         const id = getAttr(element, "id");
         if (!id) continue;
-        const count = seen.get(id) ?? 0;
-        seen.set(id, count + 1);
-        if (count === 1) {
-          findings.push(draftFromElement(element, `Duplicate id "${id}".`));
+        const list = groups.get(id) ?? [];
+        list.push(element);
+        groups.set(id, list);
+      }
+      const findings = [];
+      for (const [id, elements] of groups) {
+        if (elements.length < 2) continue;
+        const lines = elements.map((element) => element.sourceCodeLocation?.startLine ?? 1);
+        for (const element of elements) {
+          findings.push(
+            draftFromElement(
+              element,
+              `Duplicate id "${id}" appears ${elements.length} times, on lines ${lines.join(", ")}.`
+            )
+          );
         }
       }
       return findings;
@@ -9021,16 +9360,18 @@ var htmlRules = [
       category: "a11y",
       severity: "info",
       title: "ARIA usage note",
-      summary: "Reports aria-hidden on visible content that still contains text.",
+      summary: "Reports aria-hidden on visible content that still contains text. Hidden preheaders are ignored.",
       rationale: "aria-hidden removes content from assistive tech even when it remains visible.",
-      fix: "Use aria-hidden only on decorative elements with no readable text."
+      fix: "Use aria-hidden only on decorative elements with no readable text.",
+      limitations: "A preheader that is already hidden with display:none, max-height:0, or mso-hide is not reported."
     },
     (ctx) => {
       const findings = [];
       for (const element of ctx.parsed.elements) {
         if ((getAttr(element, "aria-hidden") ?? "").toLowerCase() !== "true") continue;
-        const text = textContent(element).replace(/\s+/g, " ").trim();
-        if (text.length > 20 && !hasAttr(element, "hidden")) {
+        if (isHidden(ctx, element) || hasAttr(element, "hidden")) continue;
+        const text = visibleCopy(textContent(element));
+        if (text.length > 20) {
           findings.push(draftFromElement(element, 'Visible text is marked aria-hidden="true".'));
         }
       }
@@ -9131,17 +9472,22 @@ var cssRules = [
       category: "css",
       severity: "warning",
       title: "CSS background image",
-      summary: "Background images need a VML fallback for Outlook desktop.",
-      rationale: "Classic Outlook ignores CSS background images on most elements.",
-      fix: "Add a VML v:rect or v:background inside an <!--[if mso]> conditional, and keep a background colour fallback."
+      summary: "Background images need a VML fallback for Outlook desktop. An empty url() is reported separately and should be removed.",
+      rationale: "Classic Outlook ignores CSS background images on most elements. Marketo, Marketing Cloud, and HubSpot exports often leave background-image:url('') behind when no image is set.",
+      fix: "Remove an empty background-image declaration. For a real image, add a VML v:rect or v:background inside an <!--[if mso]> conditional, and keep a background colour fallback."
     },
     (ctx) => {
       const findings = [];
       const pattern = /background(?:-image)?\s*:[^;]*url\(/gi;
       const hasVml = /<v:(?:rect|fill|background)\b/i.test(ctx.source);
       for (const match of ctx.source.matchAll(pattern)) {
+        const offset = match.index ?? 0;
+        if (backgroundDeclarationIsEmpty(ctx.source, offset) || backgroundValueIsEmpty(match[0])) {
+          findings.push(draftFromOffset(ctx, offset, "Empty background-image declaration, remove it."));
+          continue;
+        }
         if (hasVml) continue;
-        findings.push(draftFromOffset(ctx, match.index ?? 0, "CSS background image has no Outlook VML fallback."));
+        findings.push(draftFromOffset(ctx, offset, "CSS background image has no Outlook VML fallback."));
       }
       return findings;
     }
@@ -9295,8 +9641,60 @@ var outlookRules = [
       if (hasGhost) return [];
       return [draftFromElement(containerMax, "Container max-width is used without an Outlook ghost table.")];
     }
+  ),
+  defineRule(
+    {
+      id: "outlook-border-radius",
+      category: "outlook",
+      severity: "warning",
+      title: "Rounded button without an Outlook fallback",
+      summary: "Classic Outlook ignores border-radius, so a rounded CTA renders as a square.",
+      rationale: "Word-based Outlook desktop does not paint CSS border-radius. A button that looks rounded in Apple Mail becomes a square block in Outlook unless a VML roundrect or another Outlook fallback is present.",
+      fix: "Use a bulletproof button: keep the rounded CSS for modern clients, and add a VML v:roundrect inside an <!--[if mso]> conditional for Outlook desktop.",
+      limitations: "Only CTA or button-like links and cells are reported. A rounded card or image is not treated as a button. If the email already contains v:roundrect, the rule assumes an Outlook fallback is present."
+    },
+    (ctx) => {
+      if (/<v:roundrect\b/i.test(ctx.source)) return [];
+      const findings = [];
+      for (const element of ctx.parsed.elements) {
+        if (!hasBorderRadius(element)) continue;
+        if (!isButtonLike(element)) continue;
+        findings.push(draftFromElement(element, "Rounded button has no Outlook VML fallback and will render square in Outlook desktop."));
+      }
+      return findings;
+    }
   )
 ];
+function hasBorderRadius(element) {
+  const style = element.attrs.find((attr) => attr.name.toLowerCase() === "style")?.value ?? "";
+  const match = style.match(/border-radius\s*:\s*([^;]+)/i);
+  if (!match) return false;
+  const value = (match[1] ?? "").replace(/!important/i, "").trim().toLowerCase();
+  return Boolean(value) && value !== "0" && value !== "0px";
+}
+function isButtonLike(element) {
+  const className = element.attrs.find((attr) => attr.name.toLowerCase() === "class")?.value ?? "";
+  const role = element.attrs.find((attr) => attr.name.toLowerCase() === "role")?.value ?? "";
+  if (/\b(btn|button|cta)\b/i.test(className) || role.toLowerCase() === "button") return true;
+  if (element.tagName === "a") {
+    const style = element.attrs.find((attr) => attr.name.toLowerCase() === "style")?.value ?? "";
+    return /background|padding|border-radius/i.test(style);
+  }
+  if (element.tagName === "td" || element.tagName === "th") {
+    const style = element.attrs.find((attr) => attr.name.toLowerCase() === "style")?.value ?? "";
+    const bgcolor = element.attrs.some((attr) => attr.name.toLowerCase() === "bgcolor");
+    const filled = bgcolor || /background/i.test(style);
+    return filled && containsLink(element);
+  }
+  return false;
+}
+function containsLink(element) {
+  return element.childNodes.some(function walk2(node) {
+    if ("tagName" in node && node.tagName === "a") return true;
+    if ("childNodes" in node) return node.childNodes.some(walk2);
+    return false;
+  });
+}
 
 // src/rules/gmail.ts
 var GMAIL_CLIP_BYTES = 102400;
@@ -9358,7 +9756,7 @@ var gmailRules = [
       summary: "Gmail keeps element, class, ID, and combinator selectors, but drops most attribute selectors and pseudo-classes.",
       rationale: 'Google documents that Gmail supports only [class~="value"] among attribute selectors, and only :hover among pseudo-classes. :is(), :where(), and :not(.a, .b) can discard the entire style block.',
       fix: 'Inline critical styles. Prefer class selectors. If you use [class~="value"], also reference .value in the stylesheet.',
-      limitations: "Gmail mobile apps for non-Google accounts ignore <style> blocks entirely. Combinators such as > and + are allowed. Outlook.com dark-mode hooks [data-ogsc] and [data-ogsb] are ignored here because Gmail drops them without affecting the rest of the email."
+      limitations: "Gmail mobile apps for non-Google accounts ignore <style> blocks entirely. Combinators such as > and + are allowed. :root is allowed because templates use it to declare color-scheme, and Gmail dropping that rule does not remove the rest of the stylesheet. Outlook.com dark-mode hooks [data-ogsc] and [data-ogsb] are ignored here because Gmail drops them without affecting the rest of the email."
     },
     (ctx) => {
       const findings = [];
@@ -9366,7 +9764,7 @@ var gmailRules = [
         if (rule.source !== "style") continue;
         for (const selector of rule.selectors) {
           const unsafeAttr = /\[[^\]]+\]/.test(selector) && !/\[class~=(["']?)[^"'\\\]]+\1\]/i.test(selector) && !/\[data-ogs[cb]\]/i.test(selector);
-          const unsafePseudo = /:(?!hover\b)[a-z-]+/i.test(selector) || /::[a-z-]+/i.test(selector);
+          const unsafePseudo = /:(?!hover\b|root\b)[a-z-]+/i.test(selector) || /::[a-z-]+/i.test(selector);
           const blockKiller = /:is\(|:where\(|:not\([^)]*,/.test(selector);
           if (unsafeAttr || unsafePseudo || blockKiller) {
             const offset = Math.max(0, ctx.source.indexOf(selector));
@@ -9386,6 +9784,41 @@ var gmailRules = [
 ];
 
 // src/rules/layout.ts
+function schemeTokens(value) {
+  return value.toLowerCase().split(/[\s,]+/).map((token) => token.trim()).filter((token) => token && token !== "only" && token !== "normal");
+}
+function declaresLightOnly(ctx) {
+  const declared = [];
+  for (const element of ctx.parsed.elements) {
+    if (element.tagName !== "meta") continue;
+    const name = (getAttr(element, "name") ?? "").toLowerCase();
+    if (name !== "color-scheme" && name !== "supported-color-schemes") continue;
+    declared.push(...schemeTokens(getAttr(element, "content") ?? ""));
+  }
+  for (const match of ctx.source.matchAll(/color-scheme\s*:\s*([^;}{]+)/gi)) {
+    declared.push(...schemeTokens(match[1] ?? ""));
+  }
+  if (declared.length === 0) return false;
+  return declared.includes("light") && !declared.includes("dark");
+}
+function pixelWidth(raw) {
+  const match = (raw ?? "").trim().match(/^(\d+)(px)?$/i);
+  return match ? Number(match[1]) : void 0;
+}
+function isLogoOrIcon(image) {
+  const haystack = `${getAttr(image, "alt") ?? ""} ${getAttr(image, "src") ?? ""} ${getAttr(image, "class") ?? ""}`;
+  return /\b(logo|icon|social|spacer|avatar|badge)\b/i.test(haystack);
+}
+function needsFluidImage(image, styleWidth) {
+  const attrWidth = (getAttr(image, "width") ?? "").trim();
+  const cssWidth = (styleWidth ?? "").trim();
+  if (attrWidth === "100%" || cssWidth === "100%") return true;
+  const width = pixelWidth(attrWidth) ?? pixelWidth(cssWidth);
+  if (width !== void 0 && width <= 300) return false;
+  if (width !== void 0 && width < 480) return false;
+  if (width === void 0 && isLogoOrIcon(image)) return false;
+  return true;
+}
 var layoutRules = [
   defineRule(
     {
@@ -9413,13 +9846,23 @@ var layoutRules = [
       category: "dark-mode",
       severity: "warning",
       title: "No prefers-color-scheme styles",
-      summary: "Without a dark-mode media query, clients invent their own inversion.",
+      summary: "Without a dark-mode media query, clients invent their own inversion. A light-only color-scheme is treated as an intentional opt-out.",
       rationale: "Automatic inversion often turns logos into unreadable blocks and drops brand colours.",
-      fix: "Add @media (prefers-color-scheme: dark) rules for background, text, and logo swaps.",
-      limitations: "Gmail removes prefers-color-scheme queries. Outlook.com uses [data-ogsc] and [data-ogsb] instead. A missing dark-mode query is a warning, not a send blocker."
+      fix: "Add @media (prefers-color-scheme: dark) rules for background, text, and logo swaps, or declare color-scheme: light if the email must stay light.",
+      limitations: "Gmail removes prefers-color-scheme queries. Outlook.com uses [data-ogsc] and [data-ogsb] instead. A light-only declaration is reported as info because Gmail and Outlook may still invert the email. A missing dark-mode query is otherwise a warning, not a send blocker."
     },
     (ctx) => {
       if (/prefers-color-scheme/i.test(ctx.source)) return [];
+      if (declaresLightOnly(ctx)) {
+        return [
+          draftFromOffset(
+            ctx,
+            0,
+            "This email intentionally opts out of dark mode with color-scheme: light. Gmail and Outlook may still invert it.",
+            { severity: "info" }
+          )
+        ];
+      }
       return [draftFromOffset(ctx, 0, "No prefers-color-scheme media query was found.")];
     }
   ),
@@ -9478,17 +9921,17 @@ var layoutRules = [
       category: "responsive",
       severity: "warning",
       title: "Image missing fluid max-width",
-      summary: "Images should be allowed to shrink on small screens.",
-      rationale: "A wide image without max-width:100% overflows the viewport.",
-      fix: 'Add style="max-width:100%; height:auto;" and keep width/height attributes for Outlook.'
+      summary: "Wide images should be allowed to shrink on small screens. Small fixed-size logos and icons are skipped.",
+      rationale: "A wide image without max-width:100% overflows the viewport. A 160px logo or a 24px icon already fits a phone.",
+      fix: 'Add style="max-width:100%; height:auto;" to images that are 480px or wider, or that use width="100%". Keep width and height attributes for Outlook.',
+      limitations: "Images with a fixed width of 300px or less, and logos or icons at that size, are not reported. Images with no width are reported because their intrinsic size may be wide."
     },
     (ctx) => {
       const findings = [];
       for (const image of findElements(ctx.parsed, "img")) {
         const style = styleMap(image);
-        const width = Number(getAttr(image, "width") ?? "0");
-        if (width > 0 && width <= 40) continue;
         if ((style.get("max-width") ?? "").includes("100%")) continue;
+        if (!needsFluidImage(image, style.get("width"))) continue;
         findings.push(draftFromElement(image, "Image has no max-width:100% fluid fallback."));
       }
       return findings;
@@ -9838,11 +10281,41 @@ var imageRules = [
       category: "images",
       severity: "info",
       title: "Image not set to display:block",
-      summary: "Inline images can leave a gap underneath in several clients.",
-      rationale: "The gap appears as a mysterious white strip under logos and heroes.",
+      summary: "Inline images, including display:inline-block, can leave a gap underneath in several clients.",
+      rationale: "The gap appears as a mysterious white strip under logos and heroes. display:inline-block on an image inside a table cell still leaves that gap in Outlook and several webmail clients.",
       fix: 'Add style="display:block;" to images.'
     },
-    (ctx) => findElements(ctx.parsed, "img").filter((image) => (styleMap(image).get("display") ?? "") !== "block").map((image) => draftFromElement(image, "Image is missing display:block."))
+    (ctx) => findElements(ctx.parsed, "img").filter((image) => (styleMap(image).get("display") ?? "").replace(/\s*!important$/i, "").trim() !== "block").map((image) => {
+      const display = (styleMap(image).get("display") ?? "").replace(/\s*!important$/i, "").trim();
+      const message = display === "inline-block" ? "Image uses display:inline-block, which can leave a gap in a table cell." : "Image is missing display:block.";
+      return draftFromElement(image, message);
+    })
+  ),
+  defineRule(
+    {
+      id: "img-src-unencoded",
+      category: "links",
+      severity: "warning",
+      title: "Unencoded characters in an image or link URL",
+      summary: "Image and link URLs must percent-encode spaces and characters such as parentheses.",
+      rationale: "A raw space or parenthesis can truncate the URL, break tracking rewrites, or make the asset fail to load. ESP asset names often contain spaces or parentheses.",
+      fix: "Percent-encode the URL. A space becomes %20, ( becomes %28, and ) becomes %29."
+    },
+    (ctx) => {
+      const findings = [];
+      const check = (element, url, kind) => {
+        const issue = unencodedUrlIssue(url);
+        if (!issue) return;
+        findings.push(draftFromElement(element, `${kind} URL contains ${issue}: ${url}`));
+      };
+      for (const image of findElements(ctx.parsed, "img")) {
+        check(image, getAttr(image, "src") ?? "", "Image");
+      }
+      for (const { element, href } of allHrefs(ctx)) {
+        check(element, href, "Link");
+      }
+      return findings;
+    }
   ),
   defineRule(
     {
@@ -9873,309 +10346,13 @@ var imageRules = [
     }).map((image) => draftFromElement(image, "Image looks like a tracking pixel."))
   )
 ];
-
-// src/parse/selector.ts
-function parseCompound(raw) {
-  const compound = { classes: [], attrs: [], universal: false };
-  let i = 0;
-  const source = raw.trim();
-  if (!source) {
-    return void 0;
-  }
-  if (source[0] === "*") {
-    compound.universal = true;
-    i = 1;
-  } else if (/^[a-zA-Z][\w:-]*/.test(source)) {
-    const match = source.match(/^[a-zA-Z][\w:-]*/);
-    compound.tag = match?.[0]?.toLowerCase();
-    i = match?.[0].length ?? 0;
-  }
-  while (i < source.length) {
-    const char = source[i];
-    if (char === "#") {
-      const match = source.slice(i + 1).match(/^[\w-]+/);
-      if (!match) return void 0;
-      compound.id = match[0];
-      i += 1 + match[0].length;
-      continue;
-    }
-    if (char === ".") {
-      const match = source.slice(i + 1).match(/^[\w-]+/);
-      if (!match) return void 0;
-      compound.classes.push(match[0]);
-      i += 1 + match[0].length;
-      continue;
-    }
-    if (char === "[") {
-      const end = source.indexOf("]", i);
-      if (end === -1) return void 0;
-      const body = source.slice(i + 1, end).trim();
-      const attrMatch = body.match(/^([\w:-]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\s"'\]]+)))?$/);
-      if (!attrMatch) return void 0;
-      compound.attrs.push({
-        name: (attrMatch[1] ?? "").toLowerCase(),
-        operator: attrMatch[2],
-        value: attrMatch[3] ?? attrMatch[4] ?? attrMatch[5]
-      });
-      i = end + 1;
-      continue;
-    }
-    if (char === ":") {
-      return void 0;
-    }
-    return void 0;
-  }
-  return compound;
-}
-function parseSelector(selector) {
-  const trimmed = selector.trim();
-  if (!trimmed || trimmed.includes("(")) {
-    return void 0;
-  }
-  const parts = [];
-  let i = 0;
-  let pending;
-  while (i < trimmed.length) {
-    while (trimmed[i] === " ") {
-      if (parts.length > 0 && pending === void 0) {
-        pending = " ";
-      }
-      i += 1;
-    }
-    if (i >= trimmed.length) break;
-    if (trimmed[i] === ">" || trimmed[i] === "+" || trimmed[i] === "~") {
-      pending = trimmed[i];
-      i += 1;
-      continue;
-    }
-    let end = i;
-    while (end < trimmed.length && !" >+~".includes(trimmed[end] ?? "")) {
-      if (trimmed[end] === "[") {
-        const close = trimmed.indexOf("]", end);
-        if (close === -1) return void 0;
-        end = close + 1;
-        continue;
-      }
-      end += 1;
-    }
-    const compound = parseCompound(trimmed.slice(i, end));
-    if (!compound) {
-      return void 0;
-    }
-    parts.push({ combinator: parts.length === 0 ? void 0 : pending ?? " ", compound });
-    pending = void 0;
-    i = end;
-  }
-  return parts.length > 0 ? parts : void 0;
-}
-function selectorSpecificity(parts) {
-  let ids = 0;
-  let classes = 0;
-  let tags = 0;
-  for (const part of parts) {
-    if (part.compound.id) ids += 1;
-    classes += part.compound.classes.length + part.compound.attrs.length;
-    if (part.compound.tag) tags += 1;
-  }
-  return [ids, classes, tags];
-}
-
-// src/style/cascade.ts
-function classList(element) {
-  return (getAttr(element, "class") ?? "").split(/\s+/).filter(Boolean);
-}
-function attrMatches(element, attr) {
-  const actual = getAttr(element, attr.name);
-  if (actual === void 0) {
-    return false;
-  }
-  if (!attr.operator || attr.value === void 0) {
-    return true;
-  }
-  if (attr.operator === "=") return actual === attr.value;
-  if (attr.operator === "~=") return actual.split(/\s+/).includes(attr.value);
-  if (attr.operator === "|=") return actual === attr.value || actual.startsWith(`${attr.value}-`);
-  if (attr.operator === "^=") return actual.startsWith(attr.value);
-  if (attr.operator === "$=") return actual.endsWith(attr.value);
-  if (attr.operator === "*=") return actual.includes(attr.value);
-  return false;
-}
-function matchesCompound(element, compound) {
-  if (compound.tag && element.tagName !== compound.tag) {
-    return false;
-  }
-  if (compound.id && getAttr(element, "id") !== compound.id) {
-    return false;
-  }
-  const classes = classList(element);
-  if (compound.classes.some((name) => !classes.includes(name))) {
-    return false;
-  }
-  return compound.attrs.every((attr) => attrMatches(element, attr));
-}
-function previousElementSibling(element) {
-  const parent = element.parentNode;
-  if (!parent || !("childNodes" in parent)) {
-    return void 0;
-  }
-  const siblings = parent.childNodes.filter((node) => "tagName" in node);
-  const index = siblings.indexOf(element);
-  return index > 0 ? siblings[index - 1] : void 0;
-}
-function matchesFrom(element, parts, index) {
-  const part = parts[index];
-  if (!part || !matchesCompound(element, part.compound)) {
-    return false;
-  }
-  if (index === 0) {
-    return true;
-  }
-  const combinator = part.combinator ?? " ";
-  if (combinator === ">") {
-    const parent = ancestors(element)[0];
-    return Boolean(parent && matchesFrom(parent, parts, index - 1));
-  }
-  if (combinator === "+") {
-    const previous = previousElementSibling(element);
-    return Boolean(previous && matchesFrom(previous, parts, index - 1));
-  }
-  if (combinator === "~") {
-    let sibling = previousElementSibling(element);
-    while (sibling) {
-      if (matchesFrom(sibling, parts, index - 1)) {
-        return true;
-      }
-      sibling = previousElementSibling(sibling);
-    }
-    return false;
-  }
-  for (const parent of ancestors(element)) {
-    if (matchesFrom(parent, parts, index - 1)) {
-      return true;
-    }
-  }
-  return false;
-}
-function compareRank(a, b) {
-  if (a.important !== b.important) return a.important ? 1 : -1;
-  if (a.inline !== b.inline) return a.inline ? 1 : -1;
-  for (let i = 0; i < 3; i += 1) {
-    const diff = (a.specificity[i] ?? 0) - (b.specificity[i] ?? 0);
-    if (diff !== 0) return diff;
-  }
-  return a.order - b.order;
-}
-function collectDeclarations(ctx, element) {
-  const ranked = [];
-  let order = 0;
-  const rules = ctx.parsed.css.rules.filter((rule) => rule.source === "style" && !rule.media);
-  for (const rule of rules) {
-    for (const selector of rule.selectors) {
-      const parts = parseSelector(selector);
-      if (!parts || !matchesFrom(element, parts, parts.length - 1)) {
-        continue;
-      }
-      const specificity = selectorSpecificity(parts);
-      for (const declaration of rule.declarations) {
-        ranked.push({
-          property: declaration.property,
-          value: declaration.value,
-          important: declaration.important,
-          specificity,
-          order,
-          inline: false
-        });
-        order += 1;
-      }
-    }
-  }
-  const style = getAttr(element, "style");
-  if (style) {
-    for (const declaration of parseDeclarations(style)) {
-      ranked.push({
-        property: declaration.property,
-        value: declaration.value,
-        important: declaration.important,
-        specificity: [1, 0, 0],
-        order,
-        inline: true
-      });
-      order += 1;
-    }
-  }
-  return ranked;
-}
-function applyWinner(target, property, value) {
-  if (property === "color") target.color = value;
-  if (property === "background-color") target.backgroundColor = value;
-  if (property === "background") {
-    const expanded = expandBackground(value);
-    if (expanded.color) target.backgroundColor = expanded.color;
-    if (expanded.image) target.backgroundImage = expanded.image;
-  }
-  if (property === "background-image") target.backgroundImage = value;
-  if (property === "font-size") target.fontSize = value;
-  if (property === "font-weight") target.fontWeight = value;
-  if (property === "display") target.display = value;
-  if (property === "visibility") target.visibility = value;
-  if (property === "max-width") target.maxWidth = value;
-  if (property === "width") target.width = value;
-}
-function computedStyle(ctx, element) {
-  const computed = {};
-  const winners = /* @__PURE__ */ new Map();
-  for (const declaration of collectDeclarations(ctx, element)) {
-    const current = winners.get(declaration.property);
-    if (!current || compareRank(declaration, current) >= 0) {
-      winners.set(declaration.property, declaration);
-    }
-  }
-  for (const winner of winners.values()) {
-    applyWinner(computed, winner.property, winner.value);
-  }
-  const bgcolor = getAttr(element, "bgcolor");
-  if (bgcolor && !computed.backgroundColor) computed.backgroundColor = bgcolor;
-  const color = getAttr(element, "color");
-  if (color && !computed.color) computed.color = color;
-  const background = getAttr(element, "background");
-  if (background && !computed.backgroundImage) computed.backgroundImage = `url(${background})`;
-  return computed;
-}
-function inheritedColor(ctx, element) {
-  const own = computedStyle(ctx, element).color;
-  if (own) return own;
-  for (const parent of ancestors(element)) {
-    const color = computedStyle(ctx, parent).color;
-    if (color) return color;
-  }
-  return "#000000";
-}
-function inheritedBackground(ctx, element) {
-  const chain = [element, ...ancestors(element)];
-  for (const node of chain) {
-    const style = computedStyle(ctx, node);
-    if (style.backgroundImage && style.backgroundImage !== "none") {
-      return { color: style.backgroundColor ?? "#ffffff", image: style.backgroundImage };
-    }
-    if (style.backgroundColor && style.backgroundColor !== "transparent") {
-      return { color: style.backgroundColor };
-    }
-  }
-  return { color: "#ffffff" };
-}
-function isHidden(ctx, element) {
-  const chain = [element, ...ancestors(element)];
-  for (const node of chain) {
-    const style = computedStyle(ctx, node);
-    if (style.display === "none" || style.visibility === "hidden") {
-      return true;
-    }
-    const raw = getAttr(node, "style") ?? "";
-    if (/mso-hide\s*:\s*all/i.test(raw) || /max-height\s*:\s*0/i.test(raw) || /opacity\s*:\s*0(?:\.0+)?\b/i.test(raw) || /font-size\s*:\s*0/i.test(raw)) {
-      return true;
-    }
-  }
-  return false;
+function unencodedUrlIssue(url) {
+  const value = url.trim();
+  if (!value || isTemplateUrl(value) || /^(mailto:|tel:|sms:|cid:|data:|#)/i.test(value)) return void 0;
+  if (/\s/.test(value)) return "a raw space";
+  if (/[()]/.test(value)) return "unencoded parentheses";
+  if (/[<>[\]{}|\\^`]/.test(value)) return "unencoded characters";
+  return void 0;
 }
 
 // src/color/contrast.ts
@@ -10845,7 +11022,7 @@ function fallbackValue(token) {
   return void 0;
 }
 function replacement(token, scenario) {
-  if (!isPersonalizationField(token) && scenario === "empty") {
+  if (!isPersonalizationField(token)) {
     return token.raw;
   }
   if (scenario === "empty") {
@@ -11058,6 +11235,7 @@ var templateRules = [
       if (!special) return [];
       const attributeToken = ctx.templates.tokens.find((token) => {
         if (token.kind !== "variable") return false;
+        if (!isPersonalizationField(token)) return false;
         if (/^(system|my)\./i.test(token.name) || /unsubscribe_link/i.test(token.name)) return false;
         const before2 = ctx.source.slice(Math.max(0, token.start - 80), token.start);
         return /(?:href|src|alt|title|style)\s*=\s*["'][^"']*$/i.test(before2);
@@ -11110,12 +11288,12 @@ function preheaderText(ctx) {
     const style = getAttr(element, "style") ?? "";
     const cls = getAttr(element, "class") ?? "";
     if (/preheader/i.test(cls) || /display\s*:\s*none/i.test(style) && /mso-hide\s*:\s*all/i.test(style)) {
-      const text = textContent(element).replace(/\s+/g, " ").trim();
+      const text = visibleCopy(textContent(element));
       if (text) return text;
     }
   }
   const match = ctx.source.match(/class=["'][^"']*preheader[^"']*["'][^>]*>([\s\S]*?)<\//i);
-  return match?.[1]?.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  return visibleCopy(match?.[1]?.replace(/<[^>]+>/g, "") ?? "") || void 0;
 }
 var contentRules = [
   defineRule(
@@ -11311,17 +11489,18 @@ var contentRules = [
       category: "spam",
       severity: "warning",
       title: "Large hidden text block",
-      summary: "A long display:none block that is not a preheader looks like keyword stuffing.",
-      rationale: "Filters treat hidden keyword blocks as abuse.",
-      fix: "Keep hidden text limited to a short preheader."
+      summary: "A hidden block of real words looks like keyword stuffing. Standard preheader spacers made of &nbsp; and zero-width characters are ignored.",
+      rationale: "Filters treat hidden keyword blocks as abuse. Inbox padding such as U+034F, U+200C, U+200D, U+FEFF, &zwnj;, and &nbsp; is normal preview spacing, not hidden copy.",
+      fix: "Keep hidden text limited to a short preheader. Do not hide paragraphs of real words.",
+      limitations: "A hidden preheader is ignored when, after removing spacer characters, the remaining copy is short. Substantial real words in a display:none block are still reported."
     },
     (ctx) => {
       const findings = [];
       for (const element of ctx.parsed.elements) {
         const style = getAttr(element, "style") ?? "";
         if (!/display\s*:\s*none/i.test(style)) continue;
-        const text = textContent(element).replace(/\s+/g, " ").trim();
-        if (text.length > 180) {
+        const cleaned = visibleCopy(textContent(element));
+        if (cleaned.length > 180 && realWordCount(cleaned) >= 8) {
           findings.push({
             message: "Hidden block contains a large amount of text.",
             line: element.sourceCodeLocation?.startLine ?? 1,
@@ -11625,7 +11804,9 @@ function detectFeatures(source) {
   ];
   for (const [pattern, slug] of checks) {
     for (const match of source.matchAll(pattern)) {
-      add(slug, match.index ?? 0);
+      const offset = match.index ?? 0;
+      if (slug === "css-background-image" && backgroundDeclarationIsEmpty(source, offset)) continue;
+      add(slug, offset);
     }
   }
   return found;
@@ -13183,7 +13364,18 @@ function formatHtml(results) {
 </html>
 `;
 }
+
+// src/version.ts
+var MAIL_GAUGE_VERSION = "0.5.1";
+
+// src/playground.ts
+function ruleCatalog() {
+  return builtinRules.map((rule) => rule.meta);
+}
 export {
+  MAIL_GAUGE_VERSION,
+  builtinRules,
   checkHtml,
-  formatHtml
+  formatHtml,
+  ruleCatalog
 };

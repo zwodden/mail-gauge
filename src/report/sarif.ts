@@ -1,5 +1,6 @@
 import type { CheckResult } from "../types.js";
 import { builtinRules } from "../rules/registry.js";
+import { MAIL_GAUGE_VERSION } from "../version.js";
 
 export function formatSarif(results: CheckResult[]): string {
   const rules = builtinRules.map((rule) => ({
@@ -22,7 +23,7 @@ export function formatSarif(results: CheckResult[]): string {
           driver: {
             name: "Mail Gauge",
             informationUri: "https://github.com/zwodden/mail-gauge",
-            version: "0.1.0",
+            version: MAIL_GAUGE_VERSION,
             rules,
           },
         },

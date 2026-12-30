@@ -5,7 +5,7 @@
 - Category: html
 - Default severity: error
 
-Each id must be unique.
+Each id must be unique. Every duplicate occurrence is reported.
 
 ## Why it matters
 

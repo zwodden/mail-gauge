@@ -1,5 +1,5 @@
 import { defineRule, draftFromElement, draftFromOffset, styleMap } from "./helpers.js";
-import { findElements, getAttr } from "../parse/html.js";
+import { findElements, getAttr, type HtmlElement } from "../parse/html.js";
 import type { Rule } from "../types.js";
 
 export const outlookRules: Rule[] = [
@@ -129,4 +129,59 @@ export const outlookRules: Rule[] = [
       return [draftFromElement(containerMax, "Container max-width is used without an Outlook ghost table.")];
     },
   ),
+  defineRule(
+    {
+      id: "outlook-border-radius",
+      category: "outlook",
+      severity: "warning",
+      title: "Rounded button without an Outlook fallback",
+      summary: "Classic Outlook ignores border-radius, so a rounded CTA renders as a square.",
+      rationale: "Word-based Outlook desktop does not paint CSS border-radius. A button that looks rounded in Apple Mail becomes a square block in Outlook unless a VML roundrect or another Outlook fallback is present.",
+      fix: "Use a bulletproof button: keep the rounded CSS for modern clients, and add a VML v:roundrect inside an <!--[if mso]> conditional for Outlook desktop.",
+      limitations: "Only CTA or button-like links and cells are reported. A rounded card or image is not treated as a button. If the email already contains v:roundrect, the rule assumes an Outlook fallback is present.",
+    },
+    (ctx) => {
+      if (/<v:roundrect\b/i.test(ctx.source)) return [];
+      const findings = [];
+      for (const element of ctx.parsed.elements) {
+        if (!hasBorderRadius(element)) continue;
+        if (!isButtonLike(element)) continue;
+        findings.push(draftFromElement(element, "Rounded button has no Outlook VML fallback and will render square in Outlook desktop."));
+      }
+      return findings;
+    },
+  ),
 ];
+
+function hasBorderRadius(element: HtmlElement): boolean {
+  const style = element.attrs.find((attr) => attr.name.toLowerCase() === "style")?.value ?? "";
+  const match = style.match(/border-radius\s*:\s*([^;]+)/i);
+  if (!match) return false;
+  const value = (match[1] ?? "").replace(/!important/i, "").trim().toLowerCase();
+  return Boolean(value) && value !== "0" && value !== "0px";
+}
+
+function isButtonLike(element: HtmlElement): boolean {
+  const className = element.attrs.find((attr) => attr.name.toLowerCase() === "class")?.value ?? "";
+  const role = element.attrs.find((attr) => attr.name.toLowerCase() === "role")?.value ?? "";
+  if (/\b(btn|button|cta)\b/i.test(className) || role.toLowerCase() === "button") return true;
+  if (element.tagName === "a") {
+    const style = element.attrs.find((attr) => attr.name.toLowerCase() === "style")?.value ?? "";
+    return /background|padding|border-radius/i.test(style);
+  }
+  if (element.tagName === "td" || element.tagName === "th") {
+    const style = element.attrs.find((attr) => attr.name.toLowerCase() === "style")?.value ?? "";
+    const bgcolor = element.attrs.some((attr) => attr.name.toLowerCase() === "bgcolor");
+    const filled = bgcolor || /background/i.test(style);
+    return filled && containsLink(element);
+  }
+  return false;
+}
+
+function containsLink(element: HtmlElement): boolean {
+  return element.childNodes.some(function walk(node): boolean {
+    if ("tagName" in node && (node as { tagName: string }).tagName === "a") return true;
+    if ("childNodes" in node) return node.childNodes.some(walk);
+    return false;
+  });
+}

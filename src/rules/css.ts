@@ -1,4 +1,4 @@
-import { defineRule, draftFromElement, draftFromOffset } from "./helpers.js";
+import { backgroundDeclarationIsEmpty, backgroundValueIsEmpty, defineRule, draftFromElement, draftFromOffset } from "./helpers.js";
 import { findElements, getAttr } from "../parse/html.js";
 import type { Rule } from "../types.js";
 
@@ -96,17 +96,22 @@ export const cssRules: Rule[] = [
       category: "css",
       severity: "warning",
       title: "CSS background image",
-      summary: "Background images need a VML fallback for Outlook desktop.",
-      rationale: "Classic Outlook ignores CSS background images on most elements.",
-      fix: "Add a VML v:rect or v:background inside an <!--[if mso]> conditional, and keep a background colour fallback.",
+      summary: "Background images need a VML fallback for Outlook desktop. An empty url() is reported separately and should be removed.",
+      rationale: "Classic Outlook ignores CSS background images on most elements. Marketo, Marketing Cloud, and HubSpot exports often leave background-image:url('') behind when no image is set.",
+      fix: "Remove an empty background-image declaration. For a real image, add a VML v:rect or v:background inside an <!--[if mso]> conditional, and keep a background colour fallback.",
     },
     (ctx) => {
       const findings = [];
       const pattern = /background(?:-image)?\s*:[^;]*url\(/gi;
       const hasVml = /<v:(?:rect|fill|background)\b/i.test(ctx.source);
       for (const match of ctx.source.matchAll(pattern)) {
+        const offset = match.index ?? 0;
+        if (backgroundDeclarationIsEmpty(ctx.source, offset) || backgroundValueIsEmpty(match[0])) {
+          findings.push(draftFromOffset(ctx, offset, "Empty background-image declaration, remove it."));
+          continue;
+        }
         if (hasVml) continue;
-        findings.push(draftFromOffset(ctx, match.index ?? 0, "CSS background image has no Outlook VML fallback."));
+        findings.push(draftFromOffset(ctx, offset, "CSS background image has no Outlook VML fallback."));
       }
       return findings;
     },

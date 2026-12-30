@@ -73,7 +73,7 @@ npm run build
 node dist/cli.js --version
 ```
 
-`--version` prints `mail-gauge 0.5.0`.
+`--version` prints `mail-gauge 0.5.1`.
 
 ## Quick start
 
@@ -169,7 +169,7 @@ mail-gauge rules
 mail-gauge explain html-lang
 ```
 
-This repository ships 148 rules. `explain` prints the title, summary, rationale, and fix for one rule id.
+This repository ships 150 rules. `explain` prints the title, summary, rationale, and fix for one rule id.
 
 ### init
 
@@ -443,7 +443,7 @@ npm run build:playground
 npx --yes serve playground
 ```
 
-The playground checks HTML in the browser and previews it in a sandboxed frame. It does not upload the template. It runs the offline HTML rules only.
+The playground checks HTML in the browser and previews it in a sandboxed frame. It does not upload the template. It runs the offline HTML rules only. The report groups findings by category, with severity filters, search, source-line highlighting, desktop and mobile preview, and light and dark preview. Optional subject and preheader fields run those checks. Export PDF, JSON, and HTML stay in the browser.
 
 ## MCP and VS Code
 

@@ -52,11 +52,13 @@ describe("0.2 review features", () => {
   it("ships a playground bundle that does not upload HTML", () => {
     const page = readFileSync("playground/index.html", "utf8");
     const bundle = readFileSync("playground/mail-gauge.js", "utf8");
-    expect(page).toContain("Nothing is uploaded");
+    const app = readFileSync("playground/app.js", "utf8");
+    expect(page).toMatch(/nothing uploaded/i);
     expect(page).toContain('sandbox="allow-same-origin"');
     expect(page).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/);
-    expect(page).toContain("escapeHtml(finding.message)");
-    expect(page).toContain("Content-Security-Policy");
+    expect(app).toContain("escapeHtml(finding.message)");
+    expect(app).toContain("Content-Security-Policy");
+    expect(app).not.toMatch(/sendBeacon|XMLHttpRequest/);
     expect(bundle).toContain("checkHtml");
   });
 });

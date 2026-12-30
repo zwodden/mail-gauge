@@ -3,80 +3,96 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Mail Gauge checks an HTML email in your browser. Nothing is uploaded.">
   <title>Mail Gauge playground</title>
-  <style>
-    :root { color: #1f1a17; background: #f7f4ee; font-family: Georgia, serif; }
-    body { margin: 0; }
-    header, main { max-width: 1200px; margin: 0 auto; padding: 1.25rem; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-    textarea { width: 100%; min-height: 280px; font-family: ui-monospace, monospace; }
-    iframe { width: 100%; min-height: 640px; background: white; border: 1px solid #d7d0c4; }
-    .drop { border: 1px dashed #8a8175; padding: 0.75rem; margin-bottom: 0.75rem; }
-    .finding { border-left: 4px solid #8a8175; padding: 0.4rem 0.6rem; margin: 0.4rem 0; background: #fff; }
-    .error { border-color: #8c2f2f; }
-    .warning { border-color: #8a5a12; }
-    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-  </style>
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <header>
-    <h1>Mail Gauge playground</h1>
-    <p>Paste or drop HTML. The checker runs in this browser. Nothing is uploaded.</p>
+  <a class="skip" href="#main">Skip to checker</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">MG</div>
+        <div>
+          <h1>Mail Gauge</h1>
+          <p class="tagline">Pre-send QA for HTML email, running entirely in this browser.</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="version" id="version">Version</span>
+        <a href="https://github.com/zwodden/mail-gauge">GitHub</a>
+        <button class="theme-toggle" id="theme" type="button" aria-pressed="false">Dark mode</button>
+      </div>
+    </div>
   </header>
-  <main class="grid">
-    <section>
-      <div class="drop" id="drop">Drop an HTML file here, or paste the template below.</div>
-      <textarea id="source" spellcheck="false"></textarea>
-      <p><button id="run" type="button">Check email</button></p>
-      <div id="report"></div>
-    </section>
-    <section>
-      <h2>Preview</h2>
-      <iframe id="preview" sandbox="allow-same-origin" title="Email preview"></iframe>
-    </section>
+
+  <main id="main" class="wrap">
+    <div class="layout">
+      <div>
+        <section class="card source-card" aria-labelledby="source-heading">
+          <h2 id="source-heading">Template</h2>
+          <div class="drop" id="drop">
+            <strong>Drop an HTML file here</strong>
+            <span>Or paste the template, or load one of the repository samples. Nothing is uploaded.</span>
+          </div>
+          <div class="samples" id="samples" aria-label="Sample emails"></div>
+          <div class="fields">
+            <label>Subject
+              <input id="subject" name="subject" type="text" autocomplete="off" placeholder="Optional subject line">
+            </label>
+            <label>Preheader
+              <input id="preheader" name="preheader" type="text" autocomplete="off" placeholder="Optional preheader">
+            </label>
+          </div>
+          <label for="source">HTML source</label>
+          <textarea id="source" spellcheck="false"></textarea>
+          <pre class="source-view hidden" id="source-view" tabindex="0" aria-label="HTML source with line numbers"></pre>
+          <div class="toolbar">
+            <button class="primary" id="run" type="button">Check email</button>
+            <button id="edit-source" type="button">Edit source</button>
+            <label class="hidden" for="file">Upload HTML file
+              <input id="file" type="file" accept=".html,.htm,text/html">
+            </label>
+            <button id="choose-file" type="button">Choose file</button>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="report-heading">
+          <h2 id="report-heading">Report</h2>
+          <div class="exports">
+            <button id="export-pdf" type="button" disabled>Export PDF</button>
+            <button id="export-json" type="button" disabled>Export JSON</button>
+            <button id="export-html" type="button" disabled>Export HTML</button>
+          </div>
+          <div id="report" aria-live="polite">
+            <p>Check a template to see findings grouped by category.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card preview-card" aria-labelledby="preview-heading">
+        <h2 id="preview-heading">Preview</h2>
+        <div class="preview-tools" role="group" aria-label="Preview options">
+          <button id="preview-desktop" type="button" aria-pressed="true">Desktop</button>
+          <button id="preview-mobile" type="button" aria-pressed="false">Mobile</button>
+          <button id="preview-light" type="button" aria-pressed="true">Light</button>
+          <button id="preview-dark" type="button" aria-pressed="false">Dark</button>
+        </div>
+        <div class="preview-frame" id="preview-frame">
+          <iframe id="preview" sandbox="allow-same-origin" title="Email preview"></iframe>
+        </div>
+      </section>
+    </div>
   </main>
-  <script type="module">
-    import { checkHtml } from "./mail-gauge.js";
 
-    const source = document.getElementById("source");
-    const report = document.getElementById("report");
-    const preview = document.getElementById("preview");
-    const drop = document.getElementById("drop");
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Runs in your browser, nothing uploaded. No tracking or analytics.</p>
+      <p>Mail Gauge is MIT licensed. <a href="https://github.com/zwodden/mail-gauge/blob/main/LICENSE">License</a> · <a href="https://github.com/zwodden/mail-gauge">Repository</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/rules/README.md">Rule docs</a></p>
+    </div>
+  </footer>
 
-    function escapeHtml(value) {
-      return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-
-    function previewDocument(html, findings) {
-      const notes = findings.slice(0, 4).map((finding) => `<li><strong>${escapeHtml(finding.ruleId)}</strong> line ${finding.line}: ${escapeHtml(finding.message)}</li>`).join("");
-      const extra = findings.length > 4 ? `<li>${findings.length - 4} more findings are listed beside the preview.</li>` : "";
-      const banner = findings.length
-        ? `<div style="font:14px/1.4 sans-serif;background:#fff4d6;border-bottom:2px solid #8a5a12;padding:8px 12px;"><strong>Mail Gauge issues</strong><ul>${notes}${extra}</ul></div>`
-        : `<div style="font:14px/1.4 sans-serif;background:#e5f2e9;padding:8px 12px;">No findings.</div>`;
-      const guarded = html.replace(/<head([^>]*)>/i, `<head$1><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:;">`);
-      if (/<body[\s>]/i.test(guarded)) {
-        return guarded.replace(/<body([^>]*)>/i, `<body$1>${banner}`);
-      }
-      return `${banner}${guarded}`;
-    }
-
-    async function run() {
-      const html = source.value;
-      const result = await checkHtml(html, { file: "playground.html", scenarios: false });
-      report.innerHTML = `<p>${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.infos} info.</p>` +
-        result.findings.map((finding) => `<div class="finding ${finding.severity}"><strong>${escapeHtml(finding.ruleId)}</strong> line ${finding.line}: ${escapeHtml(finding.message)}</div>`).join("");
-      preview.srcdoc = previewDocument(html, result.findings);
-    }
-
-    document.getElementById("run").addEventListener("click", () => { void run(); });
-    drop.addEventListener("dragover", (event) => event.preventDefault());
-    drop.addEventListener("drop", async (event) => {
-      event.preventDefault();
-      const file = event.dataTransfer?.files?.[0];
-      if (!file) return;
-      source.value = await file.text();
-      await run();
-    });
-  </script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
