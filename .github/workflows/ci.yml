@@ -109,20 +109,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Report runtime dependency advisories
-        run: npm audit --omit=dev --audit-level=none
-      - name: Report development and runtime advisories
-        run: npm audit --audit-level=none
-      - name: Verify patched parser and test tooling in a temporary directory
-        run: |
-          audit_dir=$(mktemp -d)
-          cp package.json package-lock.json "$audit_dir/"
-          (
-            cd "$audit_dir"
-            npm pkg set 'dependencies.parse5=^8.1.1' 'devDependencies.vitest=^5.1.2'
-            npm install --package-lock-only --ignore-scripts
-            npm audit --audit-level=none
-            node -p "JSON.stringify(require('./package-lock.json').packages['node_modules/vitest'].engines)"
-            sha256sum package-lock.json
-          )
-          git diff --no-index --unified=2 -- package-lock.json "$audit_dir/package-lock.json" || test "$?" = 1
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit full dependency tree
+        run: npm audit --audit-level=high

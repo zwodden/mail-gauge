@@ -103,6 +103,8 @@ node dist/cli.js check examples/broken/campaign.html --preset marketing
 
 After a GitHub install, the same checks are `npx mail-gauge check ...`.
 
+For development, use a current Node 22 LTS patch (22.12 or newer), Node 24 or Node 26. Vitest 5 requires one of those version lines. The CLI runtime targets Node 22 or later.
+
 ## Commands
 
 `mail-gauge --help` prints the command list. `check` is the default command, so `mail-gauge email.html` and `mail-gauge check email.html` are the same.
