@@ -59,6 +59,10 @@ Paste a destination page's HTML or visible text into **Landing-page alignment**.
 
 Paste a localized email under **Localization review**. The current source is the reference. Review parsed language/direction attributes, added or removed link destinations, textual currency/discount differences, and possible repeated body sentences across distinct declared languages. Hidden code, comments and non-copy elements are excluded from text comparison. Regional variants sharing a language may reuse copy intentionally. Intentional localized URLs and prices can be flagged and require human review. No translation quality, client rendering or legal conclusion is implied. No data is sent, stored or exported; changing either source clears the result.
 
+### Source vs. received HTML
+
+Paste the HTML body of an authorized test message under **Source vs. received HTML**. The current source is the reference. Review removed or additional parsed links, possible wrappers containing the exact original URL in a query parameter, missing tags or style blocks, token-like text and size growth. Unrelated hosts are not assumed to be rewrites. This workflow is local and accepts HTML only; use CLI `compare` for received EML, and separate received-authentication and real-client workflows for actual delivery evidence. Redact personal data; results are not remembered or exported. Edits clear prior comparisons.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.

@@ -5,6 +5,7 @@ import {
   compareVariants,
   compareLandingContent,
   auditLocales,
+  compareSourceAndReceived,
   scanTemplates,
   isPersonalizationField,
   applyScenario,
@@ -519,6 +520,7 @@ function invalidateScan() {
   invalidateAbIfChanged();
   invalidateLandingIfChanged();
   invalidateLocaleIfChanged();
+  invalidateReceivedIfChanged();
   resetManualReview();
   const hadResult = lastResult !== null || document.getElementById("run").disabled;
   scanGeneration += 1;
@@ -776,6 +778,56 @@ document.getElementById("locale-compare").addEventListener("click", () => {
     localeIssues.hidden = !findings.length;
   } catch {
     localeStatus.textContent = "Could not review the content. Try a smaller source.";
+  }
+});
+
+const receivedContent = document.getElementById("received-content");
+const receivedStatus = document.getElementById("received-status");
+const receivedChanges = document.getElementById("received-changes");
+let receivedSnapshot = null;
+
+function resetReceived(message = "No comparison yet.") {
+  receivedSnapshot = null;
+  receivedStatus.textContent = message;
+  receivedChanges.replaceChildren();
+  receivedChanges.hidden = true;
+}
+function invalidateReceivedIfChanged() {
+  if (receivedSnapshot && (receivedSnapshot.source !== source.value || receivedSnapshot.received !== receivedContent.value)) resetReceived("Content changed. Compare again.");
+}
+receivedContent.addEventListener("input", invalidateReceivedIfChanged);
+document.getElementById("received-clear").addEventListener("click", () => {
+  receivedContent.value = "";
+  resetReceived();
+});
+document.getElementById("received-compare").addEventListener("click", () => {
+  resetReceived();
+  const original = source.value;
+  const received = receivedContent.value;
+  if (!original.trim() || !received.trim()) {
+    receivedStatus.textContent = "Enter both source and received HTML first.";
+    return;
+  }
+  if ([original, received].some((value) => value.length > 250000)) {
+    receivedStatus.textContent = "Limit: 250,000 characters per source.";
+    return;
+  }
+  try {
+    const changes = compareSourceAndReceived(original, received);
+    receivedSnapshot = { source: original, received };
+    receivedStatus.textContent = changes.length
+      ? `${changes.length} source change(s) or issue(s) to review.${changes.length > 100 ? " First 100 shown." : ""}`
+      : "No differences identified by these static checks. Actual delivery and client rendering are not verified.";
+    receivedChanges.replaceChildren(...changes.slice(0, 100).map((change) => {
+      const item = document.createElement("li");
+      const label = document.createElement("strong");
+      label.textContent = `${change.kind}: `;
+      item.append(label, document.createTextNode(change.message.slice(0, 1000)));
+      return item;
+    }));
+    receivedChanges.hidden = !changes.length;
+  } catch {
+    receivedStatus.textContent = "Could not compare the content. Try a smaller source.";
   }
 });
 

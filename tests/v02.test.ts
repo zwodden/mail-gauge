@@ -28,6 +28,19 @@ describe("0.2 review features", () => {
     expect(changes.some((change) => change.message.includes("lead.FirstName"))).toBe(true);
   });
 
+  it("does not infer a source link rewrite from unrelated received URLs", () => {
+    const original = '<a href="https://example.com/offer">Offer</a><style>.x{color:red}</style>';
+    const received = '<!-- <a href="https://example.com/offer">Fake</a>{{lead.Hidden}} --><a href="https://other.example/link">Other</a><a href="https://click.example/?url=https%3A%2F%2Fexample.com%2Foffer-extra">Wrong wrapper</a><style>.x{color:blue}</style>';
+    const changes = compareSourceAndReceived(original, received);
+    expect(changes.some((item) => item.message.includes("Source link is missing"))).toBe(true);
+    expect(changes.some((item) => item.message.includes("Possible wrapped link"))).toBe(false);
+    expect(changes.some((item) => item.message.includes("Received-only link"))).toBe(true);
+    expect(changes.some((item) => item.kind === "css")).toBe(true);
+    expect(changes.some((item) => item.message.includes("lead.Hidden"))).toBe(false);
+    const exact = compareSourceAndReceived(original, '<a href="https://click.example/?url=https%3A%2F%2Fexample.com%2Foffer">Wrapper</a>');
+    expect(exact.some((item) => item.message.includes("Possible wrapped link"))).toBe(true);
+  });
+
   it("audits locale variants for leftover source copy and direction", () => {
     const issues = auditLocales([
       { file: "en.html", html: '<html lang="en"><body><p>Your October tasting box is reserved for $48.</p><a href="https://harborpine.example/notes">Notes</a></body></html>' },
