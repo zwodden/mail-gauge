@@ -62,6 +62,29 @@ const previewProfileNote = document.getElementById("preview-profile-note");
 const remember = document.getElementById("remember");
 const shareSummary = document.getElementById("share-summary");
 const workspace = document.querySelector(".workspace");
+const manualReview = document.getElementById("manual-review");
+const manualItems = document.getElementById("manual-items");
+const manualChecks = [
+  ["audience", "Audience and exclusion logic"],
+  ["schedule", "Send time, timezone and frequency"],
+  ["client-render", "Actual email-client rendering"],
+  ["personalization", "ESP test data and dynamic content"],
+  ["destination", "Destination and tracked link verification"],
+  ["localization", "Localized copy, dates and offers"],
+  ["consent", "Consent, unsubscribe and applicable policy"],
+  ["approval", "Final stakeholder approval"],
+];
+const manualStates = [["not-reviewed", "Not reviewed"], ["confirmed", "Confirmed by reviewer"], ["needs-attention", "Needs attention"], ["not-applicable", "Not applicable"]];
+for (const [id, label] of manualChecks) {
+  const row = document.createElement("label");
+  row.textContent = label;
+  const select = document.createElement("select");
+  select.id = `manual-${id}`;
+  for (const [value, name] of manualStates) select.add(new Option(name, value));
+  row.append(select);
+  manualItems.append(row);
+}
+
 const catalog = new Map(ruleCatalog().map((rule) => [rule.id, rule]));
 const STORE_KEY = "mail-gauge-playground";
 
@@ -456,8 +479,43 @@ function setExportsEnabled(enabled) {
   }
 }
 
+function manualSnapshot() {
+  return manualChecks.map(([id]) => ({ id, state: document.getElementById(`manual-${id}`).value }));
+}
+
+function renderManualStatus() {
+  const items = manualSnapshot();
+  const reviewed = items.filter((item) => item.state !== "not-reviewed").length;
+  const attention = items.filter((item) => item.state === "needs-attention").length;
+  document.getElementById("manual-count").textContent = `${reviewed} of ${items.length} reviewed`;
+  document.getElementById("manual-status").textContent = attention
+    ? `${attention} item(s) need attention`
+    : reviewed === items.length ? "Review recorded; not a send approval" : "Review incomplete";
+}
+
+function resetManualReview() {
+  for (const [id] of manualChecks) document.getElementById(`manual-${id}`).value = "not-reviewed";
+  manualReview.hidden = true;
+  manualReview.open = false;
+  renderManualStatus();
+}
+
+manualItems.addEventListener("change", renderManualStatus);
+document.getElementById("manual-export").addEventListener("click", () => {
+  if (!lastResult) return;
+  const payload = {
+    schema: "premailcheck-manual-review/v1",
+    recordedAt: new Date().toISOString(),
+    automatedFindings: { errors: lastResult.summary.errors, warnings: lastResult.summary.warnings, infos: lastResult.summary.infos },
+    items: manualSnapshot(),
+    note: "Reviewer declarations only; no send approval, authenticity, legal compliance or email-client result is certified.",
+  };
+  download("premailcheck-manual-review.json", new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+});
+
 function invalidateScan() {
   invalidateAbIfChanged();
+  resetManualReview();
   const hadResult = lastResult !== null || document.getElementById("run").disabled;
   scanGeneration += 1;
   lastResult = null;
@@ -650,6 +708,7 @@ async function run() {
     lastInventory = collectInventory(html, { subject: options.subject, preheader: options.preheader });
     renderSource(html);
     renderReport(result);
+    manualReview.hidden = false;
     renderInventory(lastInventory, result);
     previewTokenScan = tokenScan?.tokens.some(isPersonalizationField) ? tokenScan : null;
     previewProfile.disabled = !previewTokenScan;

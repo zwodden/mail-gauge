@@ -328,6 +328,47 @@ describe("playground e2e", () => {
     }
   });
 
+  it("records manual preflight states separately from automated scoring and resets after edits", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    try {
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      expect(await page.locator("#manual-review").isVisible()).toBe(false);
+      await page.locator("#source").fill(realistic);
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.getByRole("button", { name: "Skip animation" }).click();
+      const score = await page.locator("#score").innerText();
+      await page.locator("#manual-review summary").click();
+      await page.locator("#manual-audience").selectOption("confirmed");
+      await page.locator("#manual-consent").selectOption("needs-attention");
+      expect(await page.locator("#manual-count").innerText()).toBe("2 of 8 reviewed");
+      expect(await page.locator("#manual-status").innerText()).toContain("1 item(s) need attention");
+      expect(await page.locator("#score").innerText()).toBe(score);
+      const downloadPromise = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Export checklist JSON" }).click();
+      const download = await downloadPromise;
+      const raw = readFileSync((await download.path())!, "utf8");
+      const data = JSON.parse(raw);
+      expect(data.schema).toBe("premailcheck-manual-review/v1");
+      expect(data.items).toHaveLength(8);
+      expect(data.items.find((item: { id: string }) => item.id === "audience").state).toBe("confirmed");
+      expect(raw).not.toContain("harborpine.example");
+      await page.locator("#subject").fill("Edited");
+      expect(await page.locator("#manual-review").isVisible()).toBe(false);
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.locator("#manual-review summary").click();
+      expect(await page.locator("#manual-audience").inputValue()).toBe("not-reviewed");
+      expect(await page.locator("#manual-count").innerText()).toBe("0 of 8 reviewed");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

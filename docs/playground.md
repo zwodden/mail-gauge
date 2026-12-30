@@ -47,6 +47,10 @@ Open **Team policy** to enter approved hostnames, required footer URLs, forbidde
 
 Enable **Personalization test** in Campaign setup to run the existing empty, long and special-character scenario checks. The optional browser simulation is bounded to 250,000 source characters and 250 detected template tokens; turn it off for larger templates. After checking an email with supported variables, select a synthetic profile in Preview to inspect the isolated substitution. No ESP code, actual recipient data or template branches are executed. The simulation does not know account-level defaults or client rendering; confirm with the sending platform. Changing the option invalidates the report.
 
+### Manual preflight checklist
+
+After a scan, open **Manual preflight checklist** in Report for reusable human-review steps: audience/exclusions, send schedule, actual rendering, personalization, destinations, localization, consent and stakeholder approval. Set each item's status to Not reviewed, Confirmed by reviewer, Needs attention or Not applicable. These declarations are separate from automated findings and do not certify the email or approve a send. A new scan or change to the current email resets the checklist. Export its own source-free JSON summary (status, automated finding counts and timestamp), with no email source or filename. Checklist responses are not remembered.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.

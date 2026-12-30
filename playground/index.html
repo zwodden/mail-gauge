@@ -180,6 +180,12 @@
           <button id="export-html" type="button" disabled>Export HTML</button>
         </div>
         <div id="summary-bar" class="summary-bar" hidden></div>
+        <details id="manual-review" class="manual-review brief-tool" hidden>
+          <summary>Manual preflight checklist <span id="manual-count" class="muted" role="status">0 of 8 reviewed</span></summary>
+          <p class="muted brief-help">Record checks requiring human judgment or the sending platform. These declarations do not change the automated score or certify a campaign. A new scan resets the checklist.</p>
+          <div id="manual-items" class="manual-items"></div>
+          <div class="brief-actions"><span id="manual-status" class="muted" role="status">Not reviewed</span><button id="manual-export" type="button">Export checklist JSON</button></div>
+        </details>
         <div id="report" aria-live="polite">
           <div class="empty-report"><strong>No report yet</strong><p>Run an email check to see your campaign score, prioritized fixes and individual checks.</p></div>
         </div>
