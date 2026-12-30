@@ -97,3 +97,25 @@ jobs:
         run: |
           npm run build:playground
           npx vitest run tests/playground.e2e.test.ts
+
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Report runtime dependency advisories
+        run: npm audit --omit=dev --audit-level=none
+      - name: Report development and runtime advisories
+        run: npm audit --audit-level=none
+      - name: Review compatible lockfile remediation in an isolated copy
+        run: |
+          audit_dir=$(mktemp -d)
+          cp package.json package-lock.json "$audit_dir/"
+          (cd "$audit_dir" && npm audit fix --package-lock-only --ignore-scripts --audit-level=none)
+          git diff --no-index -- package-lock.json "$audit_dir/package-lock.json" || test "$?" = 1
