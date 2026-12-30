@@ -5,16 +5,16 @@ import type { Rule } from "../types.js";
 export const GMAIL_CLIP_BYTES = 102400;
 export const GMAIL_WARN_BYTES = 90 * 1024;
 
-function clipLine(source: string, limit: number): number {
-  const encoder = new TextEncoder();
+function clipOffset(source: string, limit: number): number {
   let bytes = 0;
-  for (let i = 0; i < source.length; i += 1) {
-    bytes += encoder.encode(source[i] ?? "").length;
-    if (bytes > limit) {
-      return locationAt(source, i).line;
-    }
+  let offset = 0;
+  for (const character of source) {
+    const code = character.codePointAt(0) ?? 0;
+    bytes += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
+    if (bytes > limit) return offset;
+    offset += character.length;
   }
-  return locationAt(source, source.length).line;
+  return offset;
 }
 
 export const gmailRules: Rule[] = [
@@ -31,11 +31,10 @@ export const gmailRules: Rule[] = [
     },
     (ctx) => {
       if (ctx.htmlBytes <= GMAIL_CLIP_BYTES) return [];
-      const line = clipLine(ctx.source, GMAIL_CLIP_BYTES);
+      const offset = clipOffset(ctx.source, GMAIL_CLIP_BYTES);
+      const line = locationAt(ctx.source, offset).line;
       return [
-        draftFromOffset(ctx, 0, `HTML is ${ctx.htmlBytes} bytes, above the ~102 KB Gmail clipping threshold. Clipping would start near line ${line}.`, {
-          line,
-        }),
+        draftFromOffset(ctx, offset, `HTML is ${ctx.htmlBytes} bytes, above the ~102 KB Gmail clipping threshold. Clipping could start near line ${line}.`),
       ];
     },
   ),
@@ -61,7 +60,7 @@ export const gmailRules: Rule[] = [
       severity: "warning",
       title: "Selectors Gmail commonly drops",
       summary: "Gmail keeps element, class, ID, and combinator selectors, but drops most attribute selectors and pseudo-classes.",
-      rationale: "Google documents that Gmail supports only [class~=\"value\"] among attribute selectors, and only :hover among pseudo-classes. :is(), :where(), and :not(.a, .b) can discard the entire style block.",
+      rationale: "Google documents that Gmail supports only [class~=\"value\"] among attribute selectors, and only :hover among pseudo-classes (web and Android, not iOS). :is(), :where(), and :not(.a, .b) can discard the entire style block.",
       fix: "Inline critical styles. Prefer class selectors. If you use [class~=\"value\"], also reference .value in the stylesheet.",
       limitations: "Gmail mobile apps for non-Google accounts ignore <style> blocks entirely. Combinators such as > and + are allowed. :root is allowed because templates use it to declare color-scheme, and Gmail dropping that rule does not remove the rest of the stylesheet. Outlook.com dark-mode hooks [data-ogsc] and [data-ogsb] are ignored here because Gmail drops them without affecting the rest of the email.",
     },
@@ -70,12 +69,15 @@ export const gmailRules: Rule[] = [
       for (const rule of ctx.parsed.css.rules) {
         if (rule.source !== "style") continue;
         for (const selector of rule.selectors) {
-          const unsafeAttr =
-            /\[[^\]]+\]/.test(selector) &&
-            !/\[class~=(["']?)[^"'\\\]]+\1\]/i.test(selector) &&
-            !/\[data-ogs[cb]\]/i.test(selector);
-          const unsafePseudo = /:(?!hover\b|root\b)[a-z-]+/i.test(selector) || /::[a-z-]+/i.test(selector);
-          const blockKiller = /:is\(|:where\(|:not\([^)]*,/.test(selector);
+          const attrs = selector.match(/\[[^\]]+\]/g) ?? [];
+          const unsafeAttr = attrs.some((attr) =>
+            !/^\[\s*class\s*~=\s*(?:"[^"]+"|'[^']+'|[^\s"'\]]+)\s*\]$/i.test(attr) &&
+            !/^\[data-ogs[cb]\]$/i.test(attr),
+          );
+          const pseudoSelector = selector.replace(/\[[^\]]+\]/g, "");
+          const unsafePseudo = /:(?!hover\b|root\b)[a-z-]+/i.test(pseudoSelector) || /::[a-z-]+/i.test(pseudoSelector);
+          const blockKiller = /:is\(|:where\(|:not\([^)]*,/i.test(pseudoSelector) ||
+            attrs.some((attr) => /\bclass\s*~=.*\s+[is]\s*\]$/i.test(attr));
           if (unsafeAttr || unsafePseudo || blockKiller) {
             const offset = Math.max(0, ctx.source.indexOf(selector));
             findings.push(

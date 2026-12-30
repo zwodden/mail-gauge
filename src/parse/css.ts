@@ -47,6 +47,36 @@ export function parseDeclarations(style: string): CssDeclaration[] {
   return declarations;
 }
 
+function splitSelectors(list: string): string[] {
+  const selectors: string[] = [];
+  let start = 0;
+  let depth = 0;
+  let quote = "";
+  for (let i = 0; i < list.length; i += 1) {
+    const char = list[i] ?? "";
+    if (char === "\\") {
+      i += 1;
+      continue;
+    }
+    if (quote) {
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === "(" || char === "[") {
+      depth += 1;
+    } else if (char === ")" || char === "]") {
+      depth = Math.max(0, depth - 1);
+    } else if (char === "," && depth === 0) {
+      selectors.push(list.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  selectors.push(list.slice(start).trim());
+  return selectors.filter(Boolean);
+}
+
 export function parseStylesheet(css: string, source: "style" | "inline" = "style"): CssScan {
   const cleaned = stripComments(css);
   const rules: CssRule[] = [];
@@ -116,11 +146,7 @@ export function parseStylesheet(css: string, source: "style" | "inline" = "style
       unbalanced = true;
       break;
     }
-    const selectors = cleaned
-      .slice(selectorStart, i)
-      .split(",")
-      .map((selector) => selector.trim())
-      .filter(Boolean);
+    const selectors = splitSelectors(cleaned.slice(selectorStart, i));
     i += 1;
     const bodyStart = i;
     let depth = 1;
