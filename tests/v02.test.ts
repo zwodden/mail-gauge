@@ -60,6 +60,12 @@ describe("0.2 review features", () => {
     }
   });
 
+  it("skips synthetic profile checks for system-only tokens", async () => {
+    const result = await checkHtml('<a href="{{system.unsubscribeLink}}">Opt out</a>', { scenarios: true });
+    expect(result.coverage.rulesRun.some((id) => id.startsWith("template-scenario-"))).toBe(false);
+    expect(result.coverage.rulesSkipped.filter((item) => item.id.startsWith("template-scenario-"))).toHaveLength(3);
+  });
+
   it("ships a playground bundle that does not upload HTML", () => {
     const page = readFileSync("playground/index.html", "utf8");
     const bundle = readFileSync("playground/mail-gauge.js", "utf8");

@@ -136,6 +136,12 @@
         <div class="brief-actions"><span id="policy-count" class="muted" role="status">No policy requirements added</span><button id="policy-clear" type="button">Clear policy</button></div>
         <p class="muted brief-help">UTM policy compares existing parameter values, not missing parameters; general tracking checks still apply. Hostname checks include subdomains. This is not a legal or live-link verification. Detailed reports may include policy values.</p>
       </details>
+      <details class="brief-tool" id="scenario-tool">
+        <summary>Personalization test <span class="muted">Synthetic profiles</span></summary>
+        <p class="muted brief-help">Check common risks with empty, long and special-character profile values. This is local token substitution, not execution of ESP templates, conditional branches or account-level defaults.</p>
+        <label class="scenario-opt"><input id="scenario-enabled" type="checkbox"> Include synthetic personalization checks in the next email check</label>
+        <p class="muted brief-help">After a check, use the Preview tab to inspect each synthetic profile. The preview remains isolated and blocks remote assets. No real recipient data is needed.</p>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser
@@ -193,6 +199,15 @@
           <button id="preview-light" type="button" aria-pressed="true">Light</button>
           <button id="preview-dark" type="button" aria-pressed="false">Dark</button>
         </div>
+        <label class="scenario-preview-label">Preview profile
+          <select id="preview-profile" disabled>
+            <option value="original">Original source</option>
+            <option value="empty">Missing values</option>
+            <option value="long">Long values</option>
+            <option value="special">Special characters</option>
+          </select>
+        </label>
+        <p id="preview-profile-note" class="muted preview-note" hidden>Profile preview is a synthetic substitution; conditional content and server-side defaults may differ.</p>
         <div class="preview-frame" id="preview-frame">
           <iframe id="preview" sandbox="" referrerpolicy="no-referrer" title="Email preview"></iframe>
         </div>

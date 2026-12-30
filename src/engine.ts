@@ -5,7 +5,7 @@ import { MAX_FINDINGS_PER_RULE, MAX_HTML_BYTES, MAX_TEXT_BYTES, assertInputSize,
 import { parseHtml } from "./parse/html.js";
 import { maskMsoOnly, scanMso } from "./parse/mso.js";
 import { builtinRules } from "./rules/registry.js";
-import { maskTemplates, scanTemplates } from "./templating/scan.js";
+import { isPersonalizationField, maskTemplates, scanTemplates } from "./templating/scan.js";
 import type { CheckOptions, CheckResult, CoverageManifest, Finding, Rule, Severity } from "./types.js";
 import { NOT_COVERED } from "./types.js";
 import { snippetAt } from "./locations.js";
@@ -113,7 +113,7 @@ async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): P
 function missingEvidence(id: string, ctx: CheckContext, options: CheckOptions): string | undefined {
   if (id.startsWith("plaintext-") && id !== "plaintext-missing" && ctx.text === undefined) return "plain text was not supplied";
   if ((id === "content-subject" || id === "spam-all-caps-subject") && ctx.subject === undefined) return "subject was not supplied";
-  if (id.startsWith("template-scenario-") && !ctx.templates.tokens.some((token) => token.kind === "variable")) return "no merge variables to simulate";
+  if (id.startsWith("template-scenario-") && !ctx.templates.tokens.some(isPersonalizationField)) return "no supported personalization variables to simulate";
   if (id.startsWith("eml-") && !ctx.headers) return "message headers were not supplied";
   if (id === "eml-one-click" && !ctx.headers?.["list-unsubscribe"]) return "List-Unsubscribe is absent, see eml-list-unsubscribe";
   if (id === "auth-results") {

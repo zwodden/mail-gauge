@@ -635,3 +635,7 @@ textarea#source, .source-view {
 .ab-differences strong { display: block; font-size: .75rem; margin-bottom: .25rem; }
 .ab-differences code { white-space: pre-wrap; font-size: .78rem; }
 @media screen and (max-width: 600px) { .ab-grid { grid-template-columns: minmax(0,1fr); } }
+
+.scenario-opt { display: flex; align-items: start; gap: .5rem; margin: .65rem 0; }
+.scenario-opt input { width: auto; margin-top: .2rem; }
+.scenario-preview-label { margin: .6rem 0; max-width: 18rem; }
