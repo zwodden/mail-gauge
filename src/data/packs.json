@@ -1,0 +1,20 @@
+{
+  "packs": [
+    {"id": "financial-services", "name": "Financial services and banking", "required": [], "banned": ["guaranteed return", "risk-free investment"], "notes": "Add approved disclosure text in config. Mail Gauge does not invent financial disclosures."},
+    {"id": "insurance", "name": "Insurance", "required": [], "banned": ["guaranteed approval"], "notes": "Supply required policy disclosures in config."},
+    {"id": "healthcare", "name": "Healthcare", "required": [], "banned": ["cure", "miracle"], "phi": true, "notes": "Flags PHI/PII leakage signals. Not a HIPAA determination."},
+    {"id": "pharma", "name": "Pharma", "required": ["Important Safety Information"], "banned": ["no side effects"], "notes": "Checks for an ISI marker. Fair balance still needs human review."},
+    {"id": "crypto", "name": "Crypto", "required": [], "banned": ["guaranteed profit"], "notes": "Supply jurisdiction-specific risk wording in config."},
+    {"id": "gambling", "name": "Gambling", "required": [], "banned": ["guaranteed win"], "notes": "Age and licence disclosures must be supplied in config."},
+    {"id": "alcohol", "name": "Alcohol", "required": [], "banned": ["drink more"], "notes": "Age-gate wording must be supplied in config."},
+    {"id": "education", "name": "Education", "required": [], "banned": ["guaranteed admission"], "notes": "Supply programme disclosures in config."},
+    {"id": "ecommerce", "name": "Ecommerce and retail", "required": [], "banned": [], "notes": "Use the campaign brief for price and offer checks."},
+    {"id": "travel", "name": "Travel", "required": [], "banned": [], "notes": "Supply fare and tax disclosures in config."},
+    {"id": "real-estate", "name": "Real estate", "required": [], "banned": ["guaranteed appreciation"], "notes": "Supply licence disclosures in config."},
+    {"id": "recruitment", "name": "Recruitment", "required": [], "banned": ["guaranteed job"], "notes": "Supply equal-opportunity wording in config."},
+    {"id": "nonprofit", "name": "Nonprofit", "required": [], "banned": [], "notes": "Supply tax-deductibility wording in config when it applies."},
+    {"id": "government", "name": "Government", "required": [], "banned": [], "notes": "Supply required public-notice wording in config."},
+    {"id": "b2b-saas", "name": "B2B SaaS", "required": [], "banned": [], "notes": "Use team policy for approved domains and footer links."},
+    {"id": "events", "name": "Events", "required": [], "banned": [], "calendar": true, "notes": "Calendar links should match the stated time and timezone."}
+  ]
+}

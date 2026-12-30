@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-30
+
+- Platform migration inventory and leftover source-syntax detection
+- A/B variant comparison with warnings for undeclared changes
+- Reading-order output and images-off preview
+- Size budget and Gmail clipping suggestions
+- Inbox preview truncation for sender, subject, and preheader
+- Localhost SMTP test-send catcher
+- Template health history and shared-module finding counts
+- Regulatory coverage matrix with automated, configurable, and manual items
+- Data-driven industry packs
+
 ## 0.3.0 — 2026-12-30
 
 - Audience impact from a local CSV or JSON export, without echoing personal data by default

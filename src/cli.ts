@@ -128,6 +128,16 @@ async function main(): Promise<number> {
       reviewer: { type: "string" },
       region: { type: "string" },
       ai: { type: "boolean", default: false },
+      from: { type: "string" },
+      to: { type: "string" },
+      variable: { type: "string", multiple: true },
+      port: { type: "string" },
+      history: { type: "string" },
+      jurisdiction: { type: "string", multiple: true },
+      "message-type": { type: "string" },
+      disclosure: { type: "string", multiple: true },
+      pack: { type: "string", multiple: true },
+      sender: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
       version: { type: "boolean", short: "v", default: false },
     },
@@ -138,7 +148,7 @@ async function main(): Promise<number> {
     return 0;
   }
   if (values.version) {
-    process.stdout.write("mail-gauge 0.3.0\n");
+    process.stdout.write("mail-gauge 0.4.0\n");
     return 0;
   }
 
@@ -164,7 +174,17 @@ async function main(): Promise<number> {
     positionals[0] === "audit-platform" ||
     positionals[0] === "ai-review" ||
     positionals[0] === "signoff" ||
-    positionals[0] === "mcp"
+    positionals[0] === "mcp" ||
+    positionals[0] === "migrate" ||
+    positionals[0] === "ab" ||
+    positionals[0] === "reading-order" ||
+    positionals[0] === "images-off" ||
+    positionals[0] === "size" ||
+    positionals[0] === "inbox" ||
+    positionals[0] === "catch" ||
+    positionals[0] === "health" ||
+    positionals[0] === "compliance" ||
+    positionals[0] === "pack"
       ? positionals[0]
       : "check";
   const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
@@ -289,6 +309,125 @@ async function main(): Promise<number> {
     );
     process.stdout.write("Wrote mail-gauge.config.json\n");
     return 0;
+  }
+
+  if (command === "migrate") {
+    const file = rest[0];
+    if (!file || !values.from || !values.to) {
+      process.stderr.write("migrate requires an email, --from, and --to.\n");
+      return 2;
+    }
+    const { checkMigration, formatMigration } = await import("./migrate/check.js");
+    const report = checkMigration(loadInput(file).html, values.from as never, values.to as never);
+    process.stdout.write(formatMigration(report));
+    return report.leftovers.length > 0 ? 1 : 0;
+  }
+
+  if (command === "ab") {
+    if (rest.length < 2) {
+      process.stderr.write("ab requires two variant files.\n");
+      return 2;
+    }
+    const { compareVariants, formatAb } = await import("./ab/compare.js");
+    const report = compareVariants(loadInput(rest[0]!).html, loadInput(rest[1]!).html, values.variable ?? []);
+    process.stdout.write(formatAb(report));
+    return report.undeclared.length > 0 ? 1 : 0;
+  }
+
+  if (command === "reading-order" || command === "images-off") {
+    const file = rest[0];
+    if (!file) {
+      process.stderr.write(`${command} requires an email.\n`);
+      return 2;
+    }
+    const preview = await import("./preview/reading.js");
+    const html = loadInput(file).html;
+    if (command === "reading-order") {
+      process.stdout.write(`${preview.readingOrder(html).map((item, index) => `${index + 1}. ${item}`).join("\n")}\n`);
+    } else {
+      process.stdout.write(preview.imagesOffPreview(html));
+    }
+    return 0;
+  }
+
+  if (command === "size") {
+    const file = rest[0];
+    if (!file) {
+      process.stderr.write("size requires an email.\n");
+      return 2;
+    }
+    const { measureSizeBudget, formatSizeBudget } = await import("./size/budget.js");
+    const report = measureSizeBudget(loadInput(file).html);
+    process.stdout.write(formatSizeBudget(report));
+    return report.clippingRisk ? 1 : 0;
+  }
+
+  if (command === "inbox") {
+    const { previewInbox, formatInboxPreview } = await import("./inbox/preview.js");
+    process.stdout.write(formatInboxPreview(previewInbox({
+      sender: values.sender,
+      subject: values.subject,
+      preheader: values.preheader,
+    })));
+    return 0;
+  }
+
+  if (command === "catch") {
+    const { startCatcher } = await import("./catcher/smtp.js");
+    const port = values.port ? Number(values.port) : 2525;
+    await startCatcher({
+      port,
+      onMessage: (summary) => process.stdout.write(`${summary}\n`),
+    });
+    process.stdout.write(`Catcher listening on 127.0.0.1:${port}\n`);
+    return await new Promise(() => undefined);
+  }
+
+  if (command === "health") {
+    const files = expandInputs(rest);
+    if (files.length === 0) {
+      process.stderr.write("health requires files or a directory.\n");
+      return 2;
+    }
+    const { measureHealth, formatHealth } = await import("./health/history.js");
+    const previous = values.history && existsSync(values.history) ? JSON.parse(readFileSync(values.history, "utf8")) : undefined;
+    const report = await measureHealth(files.map((file) => ({ file, html: loadInput(file).html })), previous);
+    process.stdout.write(formatHealth(report));
+    if (values.history) writeFileSync(values.history, `${JSON.stringify(report.current, null, 2)}\n`);
+    return 0;
+  }
+
+  if (command === "compliance") {
+    const file = rest[0];
+    if (!file || !values.jurisdiction?.length) {
+      process.stderr.write("compliance requires an email and --jurisdiction.\n");
+      return 2;
+    }
+    const { runCompliance } = await import("./compliance/engine.js");
+    const loaded = loadInput(file);
+    const result = runCompliance(loaded.html, {
+      jurisdictions: values.jurisdiction,
+      messageType: values["message-type"] === "transactional" ? "transactional" : "marketing",
+      disclosures: values.disclosure,
+    }, loaded.headers);
+    process.stdout.write(result.matrix);
+    for (const finding of result.findings) {
+      process.stdout.write(`${finding.status}: ${finding.regulation}/${finding.requirement}: ${finding.message}\n`);
+    }
+    return result.findings.some((finding) => finding.status === "signal" || finding.status === "missing") ? 1 : 0;
+  }
+
+  if (command === "pack") {
+    const file = rest[0];
+    if (!file || !values.pack?.length) {
+      process.stderr.write("pack requires an email and --pack.\n");
+      return 2;
+    }
+    const { runPacks } = await import("./packs/engine.js");
+    const findings = runPacks(loadInput(file).html, values.pack, values.disclosure ?? []);
+    for (const finding of findings) process.stdout.write(`${finding.pack}: ${finding.message}\n`);
+    if (findings.length === 0) process.stdout.write("Pack checks passed.\n");
+    return findings.length === 0 ? 0 : 1;
   }
 
   if (command === "mcp") {

@@ -205,6 +205,22 @@ Findings whose quoted evidence is not in the email are dropped. Email content is
 
 `mail-gauge-mcp` exposes `check_email` and `list_rules` over stdio. The VS Code extension in `editors/vscode` shows the same findings as diagnostics. Neither is published.
 
+## 0.4 review commands
+
+```bash
+node dist/cli.js migrate examples/migrate/eloqua.html --from eloqua --to marketo
+node dist/cli.js ab examples/ab/variant-a.html examples/ab/variant-b.html --variable "October tasting box"
+node dist/cli.js reading-order examples/clean/welcome.html
+node dist/cli.js images-off examples/clean/welcome.html
+node dist/cli.js size examples/clean/welcome.html
+node dist/cli.js inbox --sender "Harbor and Pine" --subject "Your October tasting box is reserved" --preheader "See the roast notes"
+node dist/cli.js health examples/clean --history /tmp/mail-gauge-health.json
+node dist/cli.js compliance examples/compliance/marketing.html --jurisdiction can-spam --message-type marketing --disclosure "You are receiving this advertisement from Harbor and Pine."
+node dist/cli.js pack examples/packs/pharma.html --pack pharma
+```
+
+`mail-gauge catch` listens on localhost and checks messages as they arrive. Details are in [`docs/review-04.md`](docs/review-04.md), [`docs/compliance.md`](docs/compliance.md), and [`docs/packs.md`](docs/packs.md). Compliance output is not legal advice, and a pass is not proof of compliance.
+
 ## Playground
 
 `npm run build:playground` writes a browser bundle. Open `playground/index.html` from a static server. The page checks pasted or dropped HTML locally and shows the email in a sandboxed frame with the findings. See [`docs/playground.md`](docs/playground.md). GitHub Pages is not enabled.
