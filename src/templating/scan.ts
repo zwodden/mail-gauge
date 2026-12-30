@@ -260,10 +260,15 @@ export function scanTemplates(source: string): TemplateScan {
     });
   }
 
-  const braceOpen = (source.match(/\{\{/g) ?? []).length;
-  const braceClose = (source.match(/\}\}/g) ?? []).length;
+  // Adjacent CSS closing braces (for example a minified @media block) are
+  // not merge delimiters. Mask style contents without moving source offsets.
+  const braceSource = source.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, (style) =>
+    style.replace(/[^\n]/g, " "),
+  );
+  const braceOpen = (braceSource.match(/\{\{/g) ?? []).length;
+  const braceClose = (braceSource.match(/\}\}/g) ?? []).length;
   if (braceOpen !== braceClose) {
-    const offset = source.indexOf("{{") >= 0 ? source.indexOf("{{") : source.indexOf("}}");
+    const offset = braceSource.indexOf("{{") >= 0 ? braceSource.indexOf("{{") : braceSource.indexOf("}}");
     const loc = locationAt(source, Math.max(0, offset));
     unbalanced.push({
       message: `Curly merge tags are unbalanced (${braceOpen} opening, ${braceClose} closing).`,
