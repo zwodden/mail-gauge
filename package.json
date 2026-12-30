@@ -1,7 +1,7 @@
 {
   "name": "mail-gauge",
   "version": "0.5.2",
-  "description": "PreMailCheck: privacy-first pre-send checker for HTML email templates, formerly Mail Gauge.",
+  "description": "PreMailCheck: privacy-first pre-send checker for HTML email templates.",
   "keywords": [
     "email",
     "html-email",
@@ -13,13 +13,13 @@
     "outlook",
     "gmail"
   ],
-  "homepage": "https://github.com/zwodden/mail-gauge#readme",
+  "homepage": "https://github.com/zwodden/premailcheck#readme",
   "bugs": {
-    "url": "https://github.com/zwodden/mail-gauge/issues"
+    "url": "https://github.com/zwodden/premailcheck/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zwodden/mail-gauge.git"
+    "url": "git+https://github.com/zwodden/premailcheck.git"
   },
   "license": "MIT",
   "author": "Dineshkumar Manoharan",

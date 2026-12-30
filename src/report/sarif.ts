@@ -22,7 +22,7 @@ export function formatSarif(results: CheckResult[]): string {
         tool: {
           driver: {
             name: "Mail Gauge",
-            informationUri: "https://github.com/zwodden/mail-gauge",
+            informationUri: "https://github.com/zwodden/premailcheck",
             version: MAIL_GAUGE_VERSION,
             rules,
           },

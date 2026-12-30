@@ -20,6 +20,6 @@ body:
   - type: input
     id: version
     attributes:
-      label: Mail Gauge version or commit
+      label: PreMailCheck version or commit
     validations:
       required: true

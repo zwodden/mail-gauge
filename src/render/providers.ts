@@ -40,7 +40,7 @@ export async function requestEmailOnAcid(
       authorization: `Basic ${Buffer.from(`${apiKey}:`).toString("base64")}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify({ subject: "Mail Gauge render", html }),
+    body: JSON.stringify({ subject: "PreMailCheck render", html }),
   });
   if (!response.ok) throw new Error(`Email on Acid returned HTTP ${response.status}.`);
   const payload = (await response.json()) as { id?: string };

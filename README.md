@@ -2,16 +2,16 @@
 
 **Every campaign deserves a preflight.**
 
-Formerly Mail Gauge. The existing repository, package, CLI commands, configuration, rule IDs and machine-readable report identifiers remain compatible. [Brand guidelines](docs/brand.md). The standalone website and checker can be built with `npm run build:site` for local review or approved static hosting; output is `site-dist/`.
+PreMailCheck retains backwards compatibility with existing CLI, configuration, rule IDs and machine-readable report identifiers. [Brand guidelines](docs/brand.md). The standalone website and checker can be built with `npm run build:site` for local review or approved static hosting; output is `site-dist/`.
 
-[![CI](https://github.com/zwodden/mail-gauge/actions/workflows/ci.yml/badge.svg)](https://github.com/zwodden/mail-gauge/actions/workflows/ci.yml)
+[![CI](https://github.com/zwodden/premailcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/zwodden/premailcheck/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 PreMailCheck is a pre-send checker for HTML email. It reads the template you are about to send and reports client, accessibility, link, image, templating, compliance, and security problems. Each finding has a rule id, a location, an explanation, and a suggested fix.
 
 Maintainer: Dineshkumar Manoharan ([zwodden](https://github.com/zwodden)).
 
-Repository: [https://github.com/zwodden/mail-gauge](https://github.com/zwodden/mail-gauge)
+Repository: [https://github.com/zwodden/premailcheck](https://github.com/zwodden/premailcheck)
 
 A pass means the enabled rules found no blocking issues. It does not mean the email will render perfectly, reach the inbox, or satisfy every legal requirement.
 
@@ -54,14 +54,14 @@ PreMailCheck needs Node.js 22 or newer. It is not published to npm.
 Install a tagged release from GitHub:
 
 ```bash
-npm install github:zwodden/mail-gauge#v0.5.0
+npm install github:zwodden/premailcheck#v0.5.0
 npx mail-gauge --version
 ```
 
 Global install:
 
 ```bash
-npm install -g github:zwodden/mail-gauge#v0.5.0
+npm install -g github:zwodden/premailcheck#v0.5.0
 mail-gauge --version
 ```
 
@@ -70,8 +70,8 @@ mail-gauge --version
 From a clone:
 
 ```bash
-git clone https://github.com/zwodden/mail-gauge.git
-cd mail-gauge
+git clone https://github.com/zwodden/premailcheck.git
+cd premailcheck
 npm install
 npm run build
 node dist/cli.js --version
@@ -402,13 +402,13 @@ Exit codes:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: zwodden/mail-gauge@v0.5.0
+- uses: zwodden/premailcheck@v0.5.0
   with:
     files: examples/clean/welcome.html
     preset: marketing
 ```
 
-`zwodden/mail-gauge@v0` follows the 0.x line. The action builds PreMailCheck from the action path, then checks the files in the caller workspace. Inputs are `files`, `preset`, and `fail-on`.
+`zwodden/premailcheck@v0` follows the 0.x line. The action builds PreMailCheck from the action path, then checks the files in the caller workspace. Inputs are `files`, `preset`, and `fail-on`.
 
 Render workflow templates are examples. They are not enabled by default:
 
@@ -421,7 +421,7 @@ The macOS Apple Mail job stays manual because a trial run on a GitHub-hosted run
 
 ## Playground
 
-The intended public URL is [https://zwodden.github.io/mail-gauge/](https://zwodden.github.io/mail-gauge/). That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow builds `playground/` and deploys that folder.
+Use [PreMailCheck](https://zwodden.github.io/premailcheck/) directly. The `Playground Pages` workflow deploys the single-page website and checker to the repository Pages root.
 
 To run it locally:
 

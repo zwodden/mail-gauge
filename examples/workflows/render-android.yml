@@ -1,7 +1,7 @@
 # Example only. This file is not an enabled GitHub Actions workflow.
 # An Android emulator job needs a runner that can start an emulator and adb.
 # The Gmail app should use the local IMAP mailbox, not a Google account.
-name: Mail Gauge render on Ubuntu with an Android emulator
+name: PreMailCheck render on Ubuntu with an Android emulator
 
 on:
   workflow_dispatch:

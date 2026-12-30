@@ -90,7 +90,7 @@ function requestPinned(
         method,
         headers: {
           host: target.url.host,
-          "user-agent": "mail-gauge/0.1 (+https://github.com/zwodden/mail-gauge)",
+          "user-agent": "mail-gauge/0.1 (+https://github.com/zwodden/premailcheck)",
           accept: "*/*",
         },
         signal,

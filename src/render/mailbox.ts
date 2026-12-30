@@ -88,7 +88,7 @@ function imapLiteral(raw: string): string {
 function attachImap(socket: net.Socket, account: MailboxAccount, store: StoredMessage[]): void {
   let buffer = "";
   let authed = false;
-  socket.write("* OK Mail Gauge IMAP ready\r\n");
+  socket.write("* OK PreMailCheck IMAP ready\r\n");
   socket.on("data", (chunk) => {
     if (socket.bytesRead > 128000) { socket.destroy(); return; }
     buffer += String(chunk);

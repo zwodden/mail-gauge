@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/zwodden/mail-gauge/docs/mail-gauge.config.schema.json",
-  "title": "Mail Gauge configuration",
+  "title": "PreMailCheck configuration",
   "type": "object",
   "additionalProperties": true,
   "properties": {

@@ -1,7 +1,7 @@
 # Example only. This file is not an enabled GitHub Actions workflow.
 # A trial Apple Mail job on a GitHub-hosted macOS runner hung during Mail automation,
 # so this stays workflow_dispatch.
-name: Mail Gauge render on macOS
+name: PreMailCheck render on macOS
 
 on:
   workflow_dispatch:

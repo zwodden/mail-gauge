@@ -5,7 +5,9 @@
 **Founder:** Dineshkumar Manoharan (Dinesh / zwodden)  
 **Domain:** `premailcheck.com`  
 **Tagline:** *Every campaign deserves a preflight.*  
-**Legacy Engine / Repo:** Mail Gauge (`github.com/zwodden/mail-gauge`)
+**Repository:** `github.com/zwodden/premailcheck`
+
+**Public website:** `https://zwodden.github.io/premailcheck/`
 
 ---
 
@@ -190,4 +192,4 @@ Every PreMailCheck SOP should follow this exact 7-part minimal structure:
 
 ## Implementation and licensing
 
-The public brand is PreMailCheck. Keep the legacy Mail Gauge package, repository, command names, configuration keys, rule IDs, JSON/SARIF identifiers, and storage keys stable until an approved migration. Self-host the licensed Geist and Geist Mono fonts. No external font requests or analytics are required. For standalone HTML reports, use installed Geist and system fallbacks. The legacy PDF writer uses built-in Helvetica pending a Unicode-capable export update.
+The public brand is PreMailCheck. Keep the legacy package and command names, configuration keys, rule IDs, JSON/SARIF identifiers, and storage keys stable until an approved migration. Self-host the licensed Geist and Geist Mono fonts. No external font requests or analytics are required. For standalone HTML reports, use installed Geist and system fallbacks. The legacy PDF writer uses built-in Helvetica pending a Unicode-capable export update.

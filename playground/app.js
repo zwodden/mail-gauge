@@ -194,7 +194,7 @@ function renderSummary(result, scored) {
     <div class="score-row">
       <div><b id="score">${scored.score}</b> <span class="grade" id="grade">${scored.grade}</span></div>
       <div class="muted"><strong>${result.summary.passed ? "No blocking findings" : "Blocking findings — review before sending"}</strong> · ${result.summary.errors} error findings, ${result.summary.warnings} warnings, ${result.summary.infos} info. The score is a heuristic, not proof of rendering, delivery, or compliance. Info does not reduce the score.</div>
-      <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/playground.md#score">How the score is calculated</a>
+      <a href="https://github.com/zwodden/premailcheck/blob/main/docs/playground.md#score">How the score is calculated</a>
     </div>
     <div class="bars" id="category-bars">
       ${scored.categories
@@ -316,7 +316,7 @@ function renderReport(result) {
           <p class="why">Why it matters: ${escapeHtml(meta?.rationale ?? rule.findings[0].message)}</p>
           <p class="fix">How to fix: ${escapeHtml(rule.findings[0].fix)}</p>
           <button class="copy-fix" type="button" data-copy="${escapeHtml(rule.findings[0].fix)}">Copy fix</button>
-          <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/rules/${encodeURIComponent(rule.ruleId)}.md" target="_blank" rel="noreferrer">Rule doc</a>
+          <a href="https://github.com/zwodden/premailcheck/blob/main/docs/rules/${encodeURIComponent(rule.ruleId)}.md" target="_blank" rel="noreferrer">Rule doc</a>
           ${partialHtml}
           <details${open}>
             <summary>${rule.findings.length} occurrence${rule.findings.length === 1 ? "" : "s"}</summary>
