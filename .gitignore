@@ -12,3 +12,6 @@ mail-gauge-private/
 .env
 .env.local
 playground/mail-gauge.generated.js
+
+site-dist/
+pages-dist/

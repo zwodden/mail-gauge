@@ -58,6 +58,7 @@
     "docs:rules": "node scripts/generate-rule-docs.mjs",
     "refresh-compat": "npm run build && node scripts/refresh-caniemail.mjs",
     "build:playground": "npm run build && node scripts/build-playground.mjs",
+    "build:site": "npm run build:playground && node scripts/build-site.mjs",
     "check": "npm run lint && npm run build && npm test",
     "prepare": "npm run build",
     "prepack": "npm run build:playground"

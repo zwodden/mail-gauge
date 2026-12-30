@@ -2,7 +2,7 @@
 
 **Every campaign deserves a preflight.**
 
-Formerly Mail Gauge. The existing repository, package, CLI commands, configuration, rule IDs and machine-readable report identifiers remain compatible. [Brand guidelines](docs/brand.md).
+Formerly Mail Gauge. The existing repository, package, CLI commands, configuration, rule IDs and machine-readable report identifiers remain compatible. [Brand guidelines](docs/brand.md). The standalone website and checker can be built with `npm run build:site` for local review or approved static hosting; output is `site-dist/`.
 
 [![CI](https://github.com/zwodden/mail-gauge/actions/workflows/ci.yml/badge.svg)](https://github.com/zwodden/mail-gauge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

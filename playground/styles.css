@@ -519,3 +519,5 @@ textarea#source, .source-view {
 .export-privacy { display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem; }
 .export-privacy input { width: auto; }
 .export-privacy-note { font-size: .8rem; margin: 0 0 .65rem; }
+
+.release-notice{background:var(--surface-alt);border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}.release-notice-inner{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;padding-block:12px}.release-label{color:var(--brand);font-weight:650;white-space:nowrap}.release-notice a{color:var(--brand);font-weight:600}

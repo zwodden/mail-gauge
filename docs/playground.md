@@ -15,9 +15,13 @@ Open `playground/index.html` through a local static server, because the page loa
 npx --yes serve playground
 ```
 
+## Standalone website build
+
+Use `npm run build:site` to build the branded landing page with the full checker at `site-dist/check/`. Serve `site-dist/` locally for review. This build is intended for approved static hosting (including Hostinger); running the command locally does not alter DNS or publish a site. All fonts are self-hosted.
+
 ## GitHub Pages
 
-The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow builds `playground/` and deploys that folder. The published page must keep `index.html`, `mail-gauge.js` and `mail-gauge.generated.js` together. The generated module is rebuilt from locked dependencies for Pages and package builds. A fresh checkout needs the build step. Do not point Pages at the repository root.
+The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow preserves the legacy checker at the repository Pages root and includes the branded landing page under `site/`, with its checker at `site/check/`. The same standalone build can be deployed at the custom domain root after hosting is configured. The published page must keep `index.html`, `mail-gauge.js` and `mail-gauge.generated.js` together. The generated module is rebuilt from locked dependencies for Pages and package builds. A fresh checkout needs the build step. Do not point Pages at the repository root.
 
 ## Preview isolation
 
