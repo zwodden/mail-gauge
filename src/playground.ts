@@ -1,3 +1,4 @@
+export { compareSourceAndReceived } from "./compare/received.js";
 export { auditLocales } from "./locale/audit.js";
 export { compareLandingContent } from "./landing/facts.js";
 export { scanTemplates, isPersonalizationField } from "./templating/scan.js";

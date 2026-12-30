@@ -441,6 +441,42 @@ describe("playground e2e", () => {
     }
   });
 
+  it("compares received HTML without loading URLs and distinguishes missing from wrapped links", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    const outside: string[] = [];
+    try {
+      await page.route("**/*", (route) => {
+        if (route.request().url().startsWith(server.url)) return route.continue();
+        outside.push(route.request().url());
+        return route.abort();
+      });
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill('<style>.x{color:red}</style><a href="https://example.com/offer">Offer</a><a href="https://example.com/preferences">Preferences</a>');
+      await page.locator("#received-tool summary").click();
+      await page.locator("#received-content").fill('<a href="https://click.example/?url=https%3A%2F%2Fexample.com%2Foffer">Offer</a><a href="https://other.example/else">Else</a><img src="https://seed.example/received-only"><p>{{lead.FirstName}}</p>');
+      await page.locator("#remember").check();
+      await page.locator("#received-compare").click();
+      const findings = await page.locator("#received-changes").innerText();
+      expect(findings).toContain("Possible wrapped link");
+      expect(findings).toContain("Source link is missing");
+      expect(findings).toContain("Received-only link");
+      expect(findings).toContain("Token-like text remains");
+      expect(outside).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("received-only");
+      await page.locator("#received-content").fill("<p>Updated.</p>");
+      expect(await page.locator("#received-status").innerText()).toContain("Compare again");
+      expect(await page.locator("#received-changes").isVisible()).toBe(false);
+      await page.locator("#received-clear").click();
+      expect(await page.locator("#received-content").inputValue()).toBe("");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

@@ -161,6 +161,15 @@
         <ul id="locale-issues" class="landing-facts" hidden></ul>
         <p class="muted brief-help">Differences may be intentional localization (including currencies and URLs). This is not translation quality, actual client rendering or legal verification. Nothing is uploaded, remembered or exported.</p>
       </details>
+      <details class="brief-tool" id="received-tool">
+        <summary>Source vs. received HTML <span class="muted">Review platform changes</span></summary>
+        <p class="muted brief-help">Paste the HTML body from your authorized test message. The current email source is the reference. Review changed URLs, removed tags, styles, possible unresolved tokens and size growth. This accepts HTML, not complete EML files.</p>
+        <label>Received email HTML<textarea id="received-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste received HTML body…"></textarea></label>
+        <div class="brief-actions"><button id="received-compare" type="button">Compare received HTML</button><button id="received-clear" type="button">Clear comparison</button></div>
+        <p id="received-status" class="muted" role="status">No comparison yet.</p>
+        <ul id="received-changes" class="landing-facts" hidden></ul>
+        <p class="muted brief-help">Only static source differences; possible wrappers are based on exact query values, not verified redirects. This does not check delivery, authentication or actual client rendering. Redact personal data before use. No received content is uploaded, remembered or exported.</p>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser
