@@ -38,6 +38,8 @@ Usage:
   mail-gauge mcp
   mail-gauge render <file> --client fake-webmail
   mail-gauge inventory <file>
+  mail-gauge received <message.eml> [--receiver <authserv-id>] [--placement inbox|spam|other|unknown]
+                      [--expect-id <Message-ID>] [--capture <png> --client <label> --scheme light|dark]
 
 Options:
   --text <file>           Plain-text part for cross-checks
@@ -148,6 +150,10 @@ async function main(): Promise<number> {
       sender: { type: "string" },
       scheme: { type: "string" },
       send: { type: "boolean", default: false },
+      receiver: { type: "string" },
+      placement: { type: "string" },
+      "expect-id": { type: "string" },
+      capture: { type: "string" },
       "local-mail": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
       version: { type: "boolean", short: "v", default: false },
@@ -197,10 +203,39 @@ async function main(): Promise<number> {
     positionals[0] === "compliance" ||
     positionals[0] === "pack" ||
     positionals[0] === "render" ||
+    positionals[0] === "received" ||
     positionals[0] === "inventory"
       ? positionals[0]
       : "check";
   const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
+
+  if (command === "received") {
+    const file = rest[0];
+    if (!file || rest.length !== 1 || !/\.eml$/i.test(file)) throw new Error("received requires one original .eml file.");
+    if (values.send || values.provider || values.auth || values.live || values.ai || values["local-mail"]) {
+      throw new Error("received is offline. Use check separately for live checks.");
+    }
+    if (!["terminal", "html", "json"].includes(values.format)) throw new Error("received supports terminal, html or json.");
+    if (!values.capture && (values.client || values.scheme)) throw new Error("Use --client and --scheme with --capture.");
+    const { inspectReceived, formatReceipt, formatReceiptHtml, MAX_CAPTURE_BYTES } = await import("./received/inspect.js");
+    const { MAX_EML_BYTES } = await import("./limits.js");
+    const { statSync } = await import("node:fs");
+    const readBounded = (path: string, limit: number) => {
+      const stat = statSync(path);
+      if (!stat.isFile() || stat.size > limit) throw new Error("Input must be a regular file within the size limit.");
+      return readFileSync(path);
+    };
+    const png = values.capture ? readBounded(values.capture, MAX_CAPTURE_BYTES) : undefined;
+    const result = inspectReceived(readBounded(file, MAX_EML_BYTES), {
+      receiver: values.receiver, placement: values.placement, expectedMessageId: values["expect-id"],
+      client: values.client, scheme: values.scheme, capture: png,
+    });
+    const output = values.format === "json" ? JSON.stringify(result, null, 2) + "\n"
+      : values.format === "html" ? formatReceiptHtml(result, png) : formatReceipt(result);
+    if (values.output) writeFileSync(values.output, output, { flag: "wx", mode: 0o600 });
+    else process.stdout.write(output);
+    return 0;
+  }
 
   if (command === "rules") {
     const counts = ruleCountsByCategory();
