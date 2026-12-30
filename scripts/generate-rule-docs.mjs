@@ -9,9 +9,9 @@ mkdirSync(docsDir, { recursive: true });
 
 const counts = ruleCountsByCategory();
 const index = [
-  "# Mail Gauge rules",
+  "# PreMailCheck rules",
   "",
-  `Mail Gauge ships ${builtinRules.length} rules. Each rule has a stable id, a default severity, and a suggested fix.`,
+  `PreMailCheck ships ${builtinRules.length} rules. Each rule has a stable id, a default severity, and a suggested fix.`,
   "",
   "A pass means the enabled rules found no blocking issues. No checker catches every client, data condition, or legal requirement.",
   "",

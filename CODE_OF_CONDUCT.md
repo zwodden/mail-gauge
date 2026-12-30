@@ -2,7 +2,7 @@
 
 ## Our pledge
 
-We want Mail Gauge to be a careful, useful project. Everyone who participates — maintainers, contributors, and people filing issues — is expected to treat others with respect.
+We want PreMailCheck to be a careful, useful project. Everyone who participates — maintainers, contributors, and people filing issues — is expected to treat others with respect.
 
 ## Expected behaviour
 

@@ -7,7 +7,7 @@ describe("playground assets", () => {
     const page = readFileSync("playground/index.html", "utf8");
     const app = readFileSync("playground/app.js", "utf8");
     const css = readFileSync("playground/styles.css", "utf8");
-    expect(page).toContain("Mail Gauge");
+    expect(page).toContain("PreMailCheck");
     expect(page).toContain("Export PDF");
     expect(page).toContain("Export JSON");
     expect(page).toContain("Export HTML");
@@ -57,7 +57,7 @@ describe("playground assets", () => {
     });
     const text = await blob.text();
     expect(text.startsWith("%PDF-1.4")).toBe(true);
-    expect(text).toContain("Mail Gauge");
+    expect(text).toContain("PreMailCheck");
     expect(text).toContain("welcome.html");
     expect(text).toContain("img-src-unencoded");
     expect(text).toContain("Inventory");

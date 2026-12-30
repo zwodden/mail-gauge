@@ -145,7 +145,7 @@ describe("render adapters", () => {
       expect(["captured", "failed"]).toContain(fake?.status);
     }
     expect(formatRenderJson(report)).toContain("fake-webmail");
-    expect(formatRenderHtml(report)).toContain("Mail Gauge render report");
+    expect(formatRenderHtml(report)).toContain("PreMailCheck render report");
     if (fake?.path && fake.status === "captured") {
       expect(readFileSync(fake.path).length).toBeGreaterThan(100);
     }

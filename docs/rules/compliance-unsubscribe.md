@@ -17,4 +17,4 @@ Add the ESP unsubscribe merge tag and visible unsubscribe text in the footer.
 
 ## Limitations
 
-This looks for unsubscribe language and known merge tags. It cannot confirm the ESP will inject a working List-Unsubscribe header.
+This detects likely unsubscribe destinations and known ESP link tags. It cannot confirm visibility in every client, reply-based opt-outs, ESP-injected footers, or whether a destination actually honors requests.

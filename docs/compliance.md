@@ -2,7 +2,7 @@
 
 This is not legal advice. A pass is not proof of compliance.
 
-`mail-gauge compliance email.html --jurisdiction can-spam --message-type marketing --disclosure "Team-approved disclosure"` checks selected jurisdictions. Marketing and transactional messages are distinguished. Required disclosure wording is supplied by the team. Mail Gauge does not invent legal wording.
+`mail-gauge compliance email.html --jurisdiction can-spam --message-type marketing --disclosure "Team-approved disclosure"` checks selected jurisdictions. Marketing and transactional messages are distinguished. Required disclosure wording is supplied by the team. PreMailCheck does not invent legal wording.
 
 Each requirement is one of:
 

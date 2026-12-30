@@ -36,7 +36,7 @@ async function handle(request: RpcRequest): Promise<void> {
         tools: [
           {
             name: "check_email",
-            description: "Run Mail Gauge checks on HTML email.",
+            description: "Run PreMailCheck checks on HTML email.",
             inputSchema: {
               type: "object",
               properties: { html: { type: "string" }, preset: { type: "string" } },
@@ -45,7 +45,7 @@ async function handle(request: RpcRequest): Promise<void> {
           },
           {
             name: "list_rules",
-            description: "List Mail Gauge rule ids.",
+            description: "List PreMailCheck rule ids.",
             inputSchema: { type: "object", properties: {} },
           },
         ],

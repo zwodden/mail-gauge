@@ -30,9 +30,9 @@ export function formatRenderHtml(report: RenderReport): string {
     .join("\n");
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Mail Gauge render report</title></head>
+<head><meta charset="utf-8"><title>PreMailCheck render report</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px/1.6 Geist,"Segoe UI",system-ui,sans-serif;background:#FAF9F6;color:#111827;max-width:70rem;margin:auto;padding:1rem}article{background:#FFFFFF;border:1px solid #E5E5E0;border-radius:10px;padding:1rem;margin:1rem 0}img{max-width:100%;height:auto}h1,h2{font-weight:600;letter-spacing:-.02em}</style></head>
 <body>
-  <h1>Mail Gauge render report</h1>
+  <h1>PreMailCheck render report</h1>
   <p>${escapeHtml(report.disclaimer)}</p>
   <p>${escapeHtml(report.file)}</p>
   ${cards}

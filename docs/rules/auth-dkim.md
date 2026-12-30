@@ -9,7 +9,7 @@ With --auth, received .eml files are checked for a passing DKIM signature.
 
 ## Why it matters
 
-A missing or broken DKIM signature fails DMARC alignment and weakens inbox placement.
+DKIM helps authenticate the message. DMARC can also pass through aligned SPF.
 
 ## Suggested fix
 

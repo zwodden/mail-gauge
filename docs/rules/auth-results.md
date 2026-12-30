@@ -5,7 +5,7 @@
 - Category: authentication
 - Default severity: warning
 
-When an .eml includes Authentication-Results, Mail Gauge reports failing DKIM, SPF, or DMARC results.
+When an .eml includes Authentication-Results, PreMailCheck reports failing DKIM, SPF, or DMARC results.
 
 ## Why it matters
 

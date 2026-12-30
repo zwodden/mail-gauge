@@ -1,9 +1,13 @@
-# Mail Gauge
+# PreMailCheck
+
+**Every campaign deserves a preflight.**
+
+Formerly Mail Gauge. The existing repository, package, CLI commands, configuration, rule IDs and machine-readable report identifiers remain compatible. [Brand guidelines](docs/brand.md).
 
 [![CI](https://github.com/zwodden/mail-gauge/actions/workflows/ci.yml/badge.svg)](https://github.com/zwodden/mail-gauge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Mail Gauge is a pre-send checker for HTML email. It reads the template you are about to send and reports client, accessibility, link, image, templating, compliance, and security problems. Each finding has a rule id, a location, an explanation, and a suggested fix.
+PreMailCheck is a pre-send checker for HTML email. It reads the template you are about to send and reports client, accessibility, link, image, templating, compliance, and security problems. Each finding has a rule id, a location, an explanation, and a suggested fix.
 
 Maintainer: Dineshkumar Manoharan ([zwodden](https://github.com/zwodden)).
 
@@ -32,7 +36,7 @@ A pass means the enabled rules found no blocking issues. It does not mean the em
 
 ## What it is
 
-Mail Gauge is aimed at send-time failures that a CSS support table does not catch:
+PreMailCheck is aimed at send-time failures that a CSS support table does not catch:
 
 - A personalisation token with no fallback becomes `Hello ,` for some recipients.
 - The HTML has an unsubscribe link, but the plain-text part does not.
@@ -45,7 +49,7 @@ The default `check` run stays offline. Network, DNS, browser, and rendering feat
 
 ## Requirements and install
 
-Mail Gauge needs Node.js 22 or newer. It is not published to npm.
+PreMailCheck needs Node.js 22 or newer. It is not published to npm.
 
 Install a tagged release from GitHub:
 
@@ -162,7 +166,7 @@ mail-gauge check examples/privacy/eu.html --region eu
 
 `--scenario-data` works only when the file contains Liquid, Handlebars, or the documented Velocity subset. A Marketo-only template exits with an error.
 
-Without `--text`, Mail Gauge warns that the plain-text part was not supplied. An `.eml` file supplies HTML, text, subject, and headers.
+Without `--text`, PreMailCheck warns that the plain-text part was not supplied. An `.eml` file supplies HTML, text, subject, and headers.
 
 ### rules and explain
 
@@ -203,7 +207,7 @@ mail-gauge locale examples/locale/en.html examples/locale/fr.html examples/local
 mail-gauge check examples/brief/october.html --brief examples/brief/october.json --now 2026-10-10
 ```
 
-Without a brief, Mail Gauge still flags a weekday that does not match its date, an expired offer, and a copyright year earlier than the current year.
+Without a brief, PreMailCheck still flags a weekday that does not match its date, an expired offer, and a copyright year earlier than the current year.
 
 ### compliance
 
@@ -336,7 +340,7 @@ mail-gauge check message.eml --auth --client-ip 203.0.113.10
 
 ## Configuration
 
-Mail Gauge looks for `mail-gauge.config.json`, `mail-gauge.config.js`, `mail-gauge.config.mjs`, `.mail-gaugerc.json`, and `.mail-gaugerc`. It also reads `MAIL_GAUGE_CONFIG`, `MAIL_GAUGE_PRESET`, and `MAIL_GAUGE_FAIL_ON`.
+PreMailCheck looks for `mail-gauge.config.json`, `mail-gauge.config.js`, `mail-gauge.config.mjs`, `.mail-gaugerc.json`, and `.mail-gaugerc`. It also reads `MAIL_GAUGE_CONFIG`, `MAIL_GAUGE_PRESET`, and `MAIL_GAUGE_FAIL_ON`.
 
 ```json
 {
@@ -404,7 +408,7 @@ Exit codes:
     preset: marketing
 ```
 
-`zwodden/mail-gauge@v0` follows the 0.x line. The action builds Mail Gauge from the action path, then checks the files in the caller workspace. Inputs are `files`, `preset`, and `fail-on`.
+`zwodden/mail-gauge@v0` follows the 0.x line. The action builds PreMailCheck from the action path, then checks the files in the caller workspace. Inputs are `files`, `preset`, and `fail-on`.
 
 Render workflow templates are examples. They are not enabled by default:
 
@@ -451,7 +455,7 @@ From a clone, `mail-gauge mcp` starts the same server. Example client config:
 
 The VS Code extension is not published to the Visual Studio Marketplace. Install the CLI, then load the unpacked extension:
 
-1. Install Mail Gauge from GitHub.
+1. Install PreMailCheck from GitHub.
 2. In VS Code, run **Extensions: Install from Location** and choose `editors/vscode`.
 3. If the `mail-gauge` binary is not on `PATH`, set `MAIL_GAUGE_CLI` to its path.
 
@@ -496,7 +500,7 @@ The playground, the localhost catcher, and `--local-mail` stay on the machine. C
 
 - Client simulation, inbox truncation, reading order, and the byte-difference score are approximations.
 - `--browser` is not Outlook desktop rendering.
-- Self-hosted screenshots need the matching machine, session, or device. Mail Gauge does not operate a client farm.
+- Self-hosted screenshots need the matching machine, session, or device. PreMailCheck does not operate a client farm.
 - Gmail web, Outlook.com, and Yahoo web are experimental and unverified.
 - Litmus and Email on Acid helpers were mock-tested only.
 - Compliance and pack output are signals and checklists, not legal advice.
@@ -508,7 +512,7 @@ The playground, the localhost catcher, and `--local-mail` stay on the machine. C
 
 **`mail-gauge` is not found.** Use `npx mail-gauge` after a local install, or `node dist/cli.js` from a clone.
 
-**Playwright or Chromium is missing.** `--browser` and webmail rendering need Playwright and Chromium. Install them next to Mail Gauge:
+**Playwright or Chromium is missing.** `--browser` and webmail rendering need Playwright and Chromium. Install them next to PreMailCheck:
 
 ```bash
 npm install -g playwright

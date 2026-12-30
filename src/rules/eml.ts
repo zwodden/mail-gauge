@@ -75,7 +75,7 @@ export const emlRules: Rule[] = [
       summary: "RFC 8058 one-click unsubscribe needs List-Unsubscribe-Post: List-Unsubscribe=One-Click and an https URI.",
       rationale: "Gmail and Yahoo bulk-sender rules expect one-click unsubscribe on marketing mail.",
       fix: "Add List-Unsubscribe with an https URI and List-Unsubscribe-Post: List-Unsubscribe=One-Click. Cover both headers with DKIM.",
-      limitations: "Mail Gauge checks header presence and syntax. It cannot verify the DKIM signature or the POST endpoint.",
+      limitations: "PreMailCheck checks header presence and syntax. It cannot verify the DKIM signature or the POST endpoint.",
     },
     (ctx) => {
       if (!requireEml(ctx)) return [];

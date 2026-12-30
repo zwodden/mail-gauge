@@ -43,7 +43,7 @@ describe("engine samples", () => {
   it("emits json, html, sarif, and github reports", async () => {
     const result = await checkHtml(brokenHtml, { file: "broken.html", preset: "marketing" });
     expect(JSON.parse(formatJson([result])).tool).toBe("mail-gauge");
-    expect(formatHtml([result])).toContain("Mail Gauge");
+    expect(formatHtml([result])).toContain("PreMailCheck");
     expect(JSON.parse(formatSarif([result])).version).toBe("2.1.0");
     expect(formatGithub([result])).toContain("::error");
   });

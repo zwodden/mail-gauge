@@ -12,6 +12,6 @@ export function utf8Bytes(source: string): number {
 export function assertInputSize(source: string, limit: number, label: string): void {
   const bytes = utf8Bytes(source);
   if (bytes > limit) {
-    throw new Error(`${label} is ${bytes} bytes, above the ${limit}-byte Mail Gauge limit.`);
+    throw new Error(`${label} is ${bytes} bytes, above the ${limit}-byte PreMailCheck limit.`);
   }
 }

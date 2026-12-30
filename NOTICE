@@ -1,4 +1,4 @@
-Mail Gauge
+PreMailCheck (legacy engine: Mail Gauge)
 Copyright (c) 2026 Dineshkumar Manoharan
 
 This product includes email-client compatibility data derived from Can I email
@@ -31,3 +31,6 @@ SOFTWARE.
 The snapshot bundled in src/data/caniemail.json was reduced to the latest
 tested result per client platform. Feature pages remain the authoritative
 source: https://www.caniemail.com/features/
+
+Geist and Geist Mono, distributed as unmodified WOFF2 assets from geist@1.10.0,
+are licensed under the SIL Open Font License 1.1. See playground/brand/OFL.txt.

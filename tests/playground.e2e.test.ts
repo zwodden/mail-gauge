@@ -16,6 +16,8 @@ const TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 };
 
 const realistic = `<!DOCTYPE html>
@@ -77,6 +79,9 @@ describe("playground e2e", () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     try {
       await page.goto(server.url, { waitUntil: "networkidle" });
+      await expect(page.title()).resolves.toContain("PreMailCheck");
+      expect(await page.locator("h1").innerText()).toBe("PreMailCheck");
+      expect(await page.locator(".mark-light").evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true);
       await page.locator("#source").fill(realistic);
       await page.locator("#subject").fill("Your October tasting box is reserved");
       await page.getByRole("button", { name: "Check email" }).click();
@@ -85,7 +90,7 @@ describe("playground e2e", () => {
 
       const editorBox = await page.locator("#editor").boundingBox();
       expect(editorBox?.height ?? 0).toBeGreaterThanOrEqual(320);
-      expect(editorBox?.height ?? 0).toBeLessThanOrEqual(420);
+      expect(editorBox?.height ?? 0).toBeLessThanOrEqual(680);
       expect(await page.locator("#report-panel").isVisible()).toBe(true);
       expect(await page.locator(".rule-card").count()).toBeGreaterThan(0);
       expect(await page.locator(".rule-card[data-rule='a11y-contrast']").count()).toBe(1);

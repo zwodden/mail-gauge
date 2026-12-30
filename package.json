@@ -1,7 +1,7 @@
 {
   "name": "mail-gauge",
   "version": "0.5.2",
-  "description": "Deep pre-send checker for HTML email templates: clients, accessibility, templating, compliance, and more.",
+  "description": "PreMailCheck: privacy-first pre-send checker for HTML email templates, formerly Mail Gauge.",
   "keywords": [
     "email",
     "html-email",

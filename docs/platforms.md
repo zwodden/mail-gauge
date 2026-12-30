@@ -1,6 +1,6 @@
 # Platform support matrix
 
-Mail Gauge checks only syntax and platform rules that official documentation supports. Depth is the set of checks that run when the platform is detected or selected with `--esp`.
+PreMailCheck checks only syntax and platform rules that official documentation supports. Depth is the set of checks that run when the platform is detected or selected with `--esp`.
 
 | Platform | Detection | What is checked | Official source |
 | --- | --- | --- | --- |
@@ -17,4 +17,4 @@ These checks do not render the platform, call its API, or prove that a send-time
 
 ## Rendering adapters
 
-Self-hosted screenshot adapters and what was actually verified are listed in [`render.md`](render.md). Native clients can use the local IMAP mailbox. Gmail web, Outlook.com, and Yahoo web are experimental and unverified. Mail Gauge does not claim a Litmus-equivalent client farm.
+Self-hosted screenshot adapters and what was actually verified are listed in [`render.md`](render.md). Native clients can use the local IMAP mailbox. Gmail web, Outlook.com, and Yahoo web are experimental and unverified. PreMailCheck does not claim a Litmus-equivalent client farm.

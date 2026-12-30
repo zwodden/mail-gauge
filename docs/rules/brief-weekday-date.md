@@ -17,4 +17,4 @@ Correct the weekday or the date. Pass --now so the year is unambiguous in tests.
 
 ## Limitations
 
-When the year is omitted, Mail Gauge uses the year of --now or the current year.
+When the year is omitted, PreMailCheck uses the year of --now or the current year.

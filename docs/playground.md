@@ -1,6 +1,6 @@
 # Playground
 
-The playground is a static page in [`playground/`](../playground/). It runs the Mail Gauge checker in the browser. HTML stays on the device. The page does not upload the template.
+The playground is a static page in [`playground/`](../playground/). It runs the PreMailCheck checker in the browser. HTML stays on the device. The page does not upload the template.
 
 Build the browser bundle from the repository root:
 

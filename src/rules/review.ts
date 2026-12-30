@@ -40,7 +40,7 @@ export const reviewRules: Rule[] = [
       summary: "A named weekday must match the calendar date beside it.",
       rationale: "Friday, October 16 is wrong when that date is a Thursday, and recipients notice.",
       fix: "Correct the weekday or the date. Pass --now so the year is unambiguous in tests.",
-      limitations: "When the year is omitted, Mail Gauge uses the year of --now or the current year.",
+      limitations: "When the year is omitted, PreMailCheck uses the year of --now or the current year.",
     },
     (ctx) =>
       weekdayMismatches(`${ctx.subject ?? ""}\n${ctx.source}`, ctx.now).map((mention) =>
@@ -83,7 +83,7 @@ export const reviewRules: Rule[] = [
       category: "templating",
       severity: "warning",
       title: "Conditional branch was not exercised",
-      summary: "With --branches, Mail Gauge generates scenarios for Liquid, Handlebars, and the Velocity subset and reports uncovered branches.",
+      summary: "With --branches, PreMailCheck generates scenarios for Liquid, Handlebars, and the Velocity subset and reports uncovered branches.",
       rationale: "A branch that never renders in review can ship a broken else path.",
       fix: "Add a scenario that takes the uncovered branch, or simplify the condition.",
       limitations: "Coverage follows the documented Liquid, Handlebars, and Velocity subset. It does not execute every ESP dialect.",

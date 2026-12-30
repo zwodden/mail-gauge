@@ -30,7 +30,8 @@ export function buildPdf(report) {
   };
   const gap = () => lines.push({ text: "", size: 7 });
 
-  push("Mail Gauge", 18);
+  push("PreMailCheck", 18);
+  push("Every campaign deserves a preflight.", 10);
   push("Pre-send summary", 12);
   gap();
   push(`File: ${report.fileName || "playground.html"}`);
@@ -100,7 +101,7 @@ export function buildPdf(report) {
   const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   const pageIds = [];
   for (const page of pages) {
-    const commands = ["BT"];
+    const commands = ["BT", "0.067 0.094 0.153 rg"];
     for (const line of page) {
       commands.push(`/F1 ${line.size} Tf`);
       commands.push(`1 0 0 1 46 ${line.y} Tm`);

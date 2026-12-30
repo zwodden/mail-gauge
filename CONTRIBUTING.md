@@ -1,4 +1,4 @@
-# Contributing to Mail Gauge
+# Contributing to PreMailCheck
 
 Thank you for helping make pre-send checks more accurate and less noisy.
 

@@ -5,7 +5,7 @@
 - Category: authentication
 - Default severity: info
 
-With --auth, Mail Gauge reports BIMI record status.
+With --auth, PreMailCheck reports BIMI record status.
 
 ## Why it matters
 

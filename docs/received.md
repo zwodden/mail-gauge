@@ -35,7 +35,7 @@ The report includes a SHA-256 fingerprint, Received header count, selected Authe
 
 Open the **same message** on a test device. Match the Message-ID or unique visible run marker. Record app, version, OS, viewport, image-loading setting and theme. Capture the message content only. Review the screenshot for addresses, notifications, account information, personal content and metadata before importing it. Repeat in light and dark mode with different output names. The optional PNG must have a recognizable PNG header and trailer, fit within 16 MiB and have no more than 50 million pixels. These are basic bounds checks. Use trusted screenshots.
 
-HTML embeds the PNG, including any metadata. JSON contains image dimensions and fingerprints only. The operator is responsible for confirming that the image matches the EML, theme and client. An imported image provides a record of what a person saw. Mail Gauge cannot programmatically prove its origin. Use the test matrix in [render.md](render.md).
+HTML embeds the PNG, including any metadata. JSON contains image dimensions and fingerprints only. The operator is responsible for confirming that the image matches the EML, theme and client. An imported image provides a record of what a person saw. PreMailCheck cannot programmatically prove its origin. Use the test matrix in [render.md](render.md).
 
 ## Read a known test message through a mailbox API
 
