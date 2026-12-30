@@ -31,7 +31,8 @@ export function formatHtml(results: CheckResult[]): string {
         </table>
         <details>
           <summary>Coverage manifest</summary>
-          <p>Rules run: ${result.coverage.rulesRun.length}. Skipped: ${result.coverage.rulesSkipped.map((item) => escapeHtml(item.id)).join(", ") || "none"}.</p>
+          <p>Rules run: ${result.coverage.rulesRun.length}. Skipped: ${result.coverage.rulesSkipped.length}.</p>
+          <ul>${result.coverage.rulesSkipped.map((item) => `<li><code>${escapeHtml(item.id)}</code> — ${escapeHtml(item.reason)}</li>`).join("")}</ul>
           <p>Not covered: ${result.coverage.notCovered.map(escapeHtml).join("; ")}</p>
         </details>
       </section>`;

@@ -2,6 +2,18 @@
 
 Use a dedicated test mailbox and original synthetic content. Start with one test per sending system and destination. Send through the normal campaign workflow so the ESP applies its production template, redirects, footer and signing. Record the unique Message-ID from the send log when available. An ESP campaign ID and a provider's internal message key are different identifiers.
 
+## Try the example without an account
+
+From the project root on the PR branch with Node 22 or later, run the following.
+
+```sh
+npm ci
+npm run build
+node dist/cli.js received examples/eml/seed-observation.eml --receiver mx.seed.example --expect-id '<test-77@sender.example>'
+```
+
+The file is original synthetic data. Its header claims are invented. The output should show three reported passes and an unknown folder. This file has never been sent. No account or external message request is needed for the inspection.
+
 ## Inspect an original message offline
 
 Export the original received message as EML before forwarding or editing it. In Gmail, open the message, open More and choose [Download message](https://support.google.com/mail/answer/9261412?hl=en). Keep the receipt and screenshots in a private directory outside the repository. Run these commands from a build of the branch.

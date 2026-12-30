@@ -1,0 +1,32 @@
+From: Field notes <notes@sender.example>
+To: Test mailbox <inbox@seed.example>
+Subject: Synthetic test message for a seed mailbox
+Date: Wed, 30 Dec 2026 08:00:00 +0000
+Message-ID: <test-77@sender.example>
+Received: from relay.sender.example by mx.seed.example; Wed, 30 Dec 2026 08:00:10 +0000
+Authentication-Results: mx.seed.example;
+ spf=pass smtp.mailfrom=sender.example;
+ dkim=pass header.d=sender.example;
+ dmarc=pass header.from=sender.example
+List-Unsubscribe: <https://sender.example/leave>, <mailto:leave@sender.example>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="field-notes-77"
+
+--field-notes-77
+Content-Type: text/plain; charset=utf-8
+
+This synthetic message has never been sent. All example header results are invented.
+Unsubscribe: https://sender.example/leave
+
+--field-notes-77
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!doctype html>
+<html lang=3D"en"><head><title>Field notes</title></head><body>
+<h1>Field notes =F0=9F=8C=B1</h1>
+<p>This synthetic message has never been sent. All example header results are invented.</p>
+<p><a href=3D"https://sender.example/leave">Unsubscribe</a></p>
+</body></html>
+--field-notes-77--
