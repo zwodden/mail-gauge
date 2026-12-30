@@ -194,7 +194,7 @@ function renderSummary(result, scored) {
   summaryBar.innerHTML = `
     <div class="score-row">
       <div><b id="score">${scored.score}</b> <span class="grade" id="grade">${scored.grade}</span></div>
-      <div class="muted">${result.summary.errors} error findings, ${result.summary.warnings} warnings, ${result.summary.infos} info. Info does not reduce the score.</div>
+      <div class="muted"><strong>${result.summary.passed ? "No blocking findings" : "Blocking findings — review before sending"}</strong> · ${result.summary.errors} error findings, ${result.summary.warnings} warnings, ${result.summary.infos} info. The score is a heuristic, not proof of rendering, delivery, or compliance. Info does not reduce the score.</div>
       <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/playground.md#score">How the score is calculated</a>
     </div>
     <div class="bars" id="category-bars">
