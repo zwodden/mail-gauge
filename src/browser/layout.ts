@@ -55,7 +55,10 @@ export function analyzeLayout(boxes: Box[], viewportWidth: number, scrollWidth: 
 
 async function importPlaywright(): Promise<unknown> {
   const attempts: Array<() => Promise<unknown>> = [
-    () => import("playwright"),
+    () => {
+      const specifier = "playwright";
+      return import(specifier);
+    },
     async () => {
       const { createRequire } = await import("node:module");
       const { pathToFileURL } = await import("node:url");
