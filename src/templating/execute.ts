@@ -1,5 +1,5 @@
 import { Worker } from "node:worker_threads";
-import { renderVelocitySubset } from "./velocity.js";
+import { assertInputSize, MAX_HTML_BYTES } from "../limits.js";
 
 export interface ScenarioVariant {
   name: string;
@@ -30,45 +30,41 @@ export function parseScenarioData(raw: unknown): ScenarioVariant[] {
   }));
 }
 
-function assertOutput(html: string, limits: RenderLimits): string {
-  if (new TextEncoder().encode(html).length > limits.maxOutputBytes) {
-    throw new Error(`Rendered template exceeded the ${limits.maxOutputBytes}-byte output limit.`);
-  }
-  return html;
-}
-
 function renderInWorker(
-  engine: "liquid" | "handlebars",
+  engine: "liquid" | "handlebars" | "velocity",
   source: string,
   data: Record<string, unknown>,
   limits: RenderLimits,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
+    assertInputSize(source, MAX_HTML_BYTES, "Template");
+    if (!Number.isSafeInteger(limits.timeoutMs) || limits.timeoutMs <= 0 || limits.timeoutMs > 2_147_483_647 ||
+        !Number.isSafeInteger(limits.maxOutputBytes) || limits.maxOutputBytes <= 0) {
+      throw new Error("Template limits must be positive, finite integers within timer range.");
+    }
     const workerUrl = new URL(import.meta.url.endsWith(".ts") ? "./render-worker.ts" : "./render-worker.js", import.meta.url);
     const worker = new Worker(workerUrl, {
+      resourceLimits: { maxOldGenerationSizeMb: 96, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 },
       workerData: { engine, source, data, timeoutMs: limits.timeoutMs, maxOutputBytes: limits.maxOutputBytes },
       execArgv: import.meta.url.endsWith(".ts") ? ["--import", "tsx"] : [],
     });
-    let timer: NodeJS.Timeout | undefined;
-    worker.once("online", () => {
-      timer = setTimeout(() => {
-        void worker.terminate();
-        reject(new Error(`Template render exceeded ${limits.timeoutMs}ms.`));
-      }, limits.timeoutMs);
-    });
-    worker.once("message", (message: { html?: string; error?: string }) => {
-      if (timer) clearTimeout(timer);
+    let finished = false;
+    const finish = (error?: Error, html?: string) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
       void worker.terminate();
-      if (message.error) {
-        reject(new Error(message.error));
-        return;
-      }
-      resolve(message.html ?? "");
+      if (error) reject(error);
+      else resolve(html ?? "");
+    };
+    // Include worker startup in the wall-clock budget.
+    const timer = setTimeout(() => finish(new Error(`Template render exceeded ${limits.timeoutMs}ms.`)), limits.timeoutMs);
+    worker.once("message", (message: { html?: string; error?: string }) => {
+      if (typeof message.html === "string") finish(undefined, message.html);
+      else finish(new Error(message.error || "Template worker returned no output."));
     });
-    worker.once("error", (error) => {
-      if (timer) clearTimeout(timer);
-      reject(error);
-    });
+    worker.once("error", (error: Error) => finish(error));
+    worker.once("exit", (code) => finish(new Error(`Template worker exited without a result (code ${code}).`)));
   });
 }
 
@@ -86,9 +82,7 @@ export async function renderTemplateVariant(
   data: Record<string, unknown>,
   limits: RenderLimits = DEFAULT_LIMITS,
 ): Promise<string> {
-  if (engine === "liquid") return renderLiquid(source, data, limits);
-  if (engine === "handlebars") return renderHandlebars(source, data, limits);
-  return assertOutput(renderVelocitySubset(source, data), limits);
+  return renderInWorker(engine, source, data, limits);
 }
 
 export function detectExecutableEngine(source: string): "liquid" | "handlebars" | "velocity" | undefined {

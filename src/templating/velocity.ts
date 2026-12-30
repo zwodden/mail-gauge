@@ -11,7 +11,7 @@ function lookup(scope: Scope, path: string): unknown {
   let current: unknown = scope;
   for (const part of parts) {
     if (!part) continue;
-    if (!current || typeof current !== "object" || !(part in (current as Scope))) {
+    if (!current || typeof current !== "object" || !Object.hasOwn(current, part)) {
       return undefined;
     }
     current = (current as Scope)[part];
