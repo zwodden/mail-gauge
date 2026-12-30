@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formatAudienceImpact, measureAudienceImpact, parseAudience, renderAudienceRow } from "../src/audience/impact.js";
+import { compareAudienceLists } from "../src/audience/overlap.js";
 import { matchLandingPage } from "../src/landing/match.js";
 import { compareLandingContent } from "../src/landing/facts.js";
 import { simulateClient } from "../src/simulate/client.js";
@@ -25,6 +26,45 @@ describe("0.3 advanced features", () => {
     expect(text).not.toContain("ada@example.com");
     expect(text).not.toContain("blank@example.com");
     expect(report.issues.some((issue) => issue.affected === 1 || issue.affected === 2)).toBe(true);
+  });
+
+  it("parses quoted CSV and rejects malformed or silently truncated audiences", () => {
+    const rows = parseAudience('first_name,company\r\n"Ada, A.","Co ""quoted"""\r\n"Sample\nName",Company', "audience.csv");
+    expect(rows[0]?.values).toEqual({ first_name: "Ada, A.", company: 'Co "quoted"' });
+    expect(rows[1]?.values.first_name).toBe("Sample\nName");
+    expect(parseAudience('first_name\n""', "audience.csv")[0]?.values.first_name).toBe("");
+    expect(() => parseAudience('a,a\n1,2', "audience.csv")).toThrow("unique");
+    expect(() => parseAudience('a,b\n1', "audience.csv")).toThrow("columns");
+    expect(() => parseAudience('[{"name":{"private":"value"}}]', "audience.json")).toThrow("scalar");
+    expect(() => parseAudience(JSON.stringify(Array.from({length:501},()=>({name:"sample"}))), "audience.json")).toThrow("500-row limit");
+  });
+
+  it("uses literal fallbacks, protects system tokens and escapes attribute values", () => {
+    const html = '<p>{{lead.First Name:default=friend}}</p><p>{{ first_name | default: "guest" }}</p><a title="{{ first_name }}" href="{{system.unsubscribeLink}}">Opt out</a>';
+    const output = renderAudienceRow(html, { index: 1, values: { first_name: 'A" <&>' } });
+    expect(output).toContain("<p>friend</p>");
+    expect(output).toContain('title="A&quot; &lt;&amp;&gt;"');
+    expect(output).toContain("{{system.unsubscribeLink}}");
+    expect(renderAudienceRow('<p>{{ first_name | default: "guest" }}</p>', {index:1,values:{first_name:""}})).toBe("<p>guest</p>");
+  });
+
+  it("aggregates by known rule rather than disclosing profile-specific messages", async () => {
+    const rows = parseAudience('[{"url":"http://first-private.example/recipient-one"},{"url":"http://second-private.example/recipient-two"}]', "audience.json");
+    const result = await measureAudienceImpact('<a href="{{url}}">Offer</a>', rows, { liveLinks: true, auth: true, browser: true, branches: true });
+    const serialized = JSON.stringify(result);
+    expect(result.recipients).toBe(2);
+    expect(result.issues.length).toBeGreaterThan(0);
+    expect(result.issues.some((item) => item.affected === 2)).toBe(true);
+    expect(new Set(result.issues.map((item) => item.ruleId)).size).toBe(result.issues.length);
+    expect(serialized).not.toContain("first-private");
+    expect(serialized).not.toContain("second-private");
+    expect(formatAudienceImpact(result)).not.toContain("recipient-one");
+  });
+
+  it("counts exact target exclusions and duplicate IDs without returning identifiers", () => {
+    const result = compareAudienceLists("opaqueA\nopaqueA\nopaqueB\nopaqueC", "opaqueB\nopaqueB\nother", "opaqueA\nopaqueB\nopaquec");
+    expect(result).toMatchObject({targetRows:4,uniqueTarget:3,duplicateTarget:1,uniqueExcluded:2,duplicateExcluded:1,excludedFromTarget:1,remainingTarget:2,overlappingSecondary:2,eligibleOverlap:1});
+    expect(JSON.stringify(result)).not.toContain("opaque");
   });
 
   it("flags a soft 404 and a missing offer on a landing page", async () => {

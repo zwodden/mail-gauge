@@ -170,6 +170,27 @@
         <ul id="received-changes" class="landing-facts" hidden></ul>
         <p class="muted brief-help">Only static source differences; possible wrappers are based on exact query values, not verified redirects. This does not check delivery, authentication or actual client rendering. Redact personal data before use. No received content is uploaded, remembered or exported.</p>
       </details>
+      <details class="brief-tool" id="audience-tool">
+        <summary>Audience safety <span class="muted">Exclusions &amp; sample impact</span></summary>
+        <h3>Overlap and exclusions</h3>
+        <p class="muted brief-help">Compare opaque, case-sensitive IDs, one per line. Blank lines are ignored; duplicates and excluded target counts are reported. Only counts are displayed. Do not paste customer email addresses or other direct identifiers.</p>
+        <div class="brief-grid">
+          <label>Target IDs<textarea id="audience-target" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-001&#10;sample-002"></textarea></label>
+          <label>Excluded IDs<textarea id="audience-excluded" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-002"></textarea></label>
+          <label>Second audience IDs (optional)<textarea id="audience-secondary" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-001"></textarea></label>
+        </div>
+        <div class="brief-actions"><button id="audience-overlap" type="button">Check audience lists</button><button id="audience-overlap-clear" type="button">Clear lists</button></div>
+        <p id="audience-overlap-status" class="muted" role="status">No audience comparison yet.</p>
+        <dl id="audience-overlap-results" class="audience-metrics" hidden></dl>
+        <p class="muted brief-help">Counts show exact local set matches, not consent, live segment logic, actual recipients or send eligibility.</p>
+        <h3>Synthetic profile impact</h3>
+        <p class="muted brief-help">Provide up to 20 fictional profile rows as CSV or JSON. The current source is checked after simple placeholder substitutions. Results contain aggregate rule IDs and counts only; no real recipient data is needed.</p>
+        <label>Synthetic profiles<textarea id="audience-profiles" rows="5" maxlength="15000" spellcheck="false" placeholder='[{"first_name":"Sample"},{"first_name":""}]'></textarea></label>
+        <div class="brief-actions"><button id="audience-impact" type="button">Check sample impact</button><button id="audience-impact-clear" type="button">Clear profiles</button></div>
+        <p id="audience-impact-status" class="muted" role="status">No sample impact check yet.</p>
+        <ul id="audience-impact-results" class="landing-facts" hidden></ul>
+        <p class="muted brief-help">Limits: 60,000 source characters, 100 detected tokens, 20 synthetic rows. Simple supported variable substitutions only, not actual ESP execution. Neither inputs nor results are uploaded, remembered or exported.</p>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser

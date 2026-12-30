@@ -1,3 +1,5 @@
+export { parseAudience, measureAudienceImpact } from "./audience/impact.js";
+export { compareAudienceLists } from "./audience/overlap.js";
 export { compareSourceAndReceived } from "./compare/received.js";
 export { auditLocales } from "./locale/audit.js";
 export { compareLandingContent } from "./landing/facts.js";

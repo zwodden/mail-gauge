@@ -6,6 +6,9 @@ import {
   compareLandingContent,
   auditLocales,
   compareSourceAndReceived,
+  parseAudience,
+  measureAudienceImpact,
+  compareAudienceLists,
   scanTemplates,
   isPersonalizationField,
   applyScenario,
@@ -521,6 +524,7 @@ function invalidateScan() {
   invalidateLandingIfChanged();
   invalidateLocaleIfChanged();
   invalidateReceivedIfChanged();
+  resetAudienceImpactIfChanged();
   resetManualReview();
   const hadResult = lastResult !== null || document.getElementById("run").disabled;
   scanGeneration += 1;
@@ -828,6 +832,112 @@ document.getElementById("received-compare").addEventListener("click", () => {
     receivedChanges.hidden = !changes.length;
   } catch {
     receivedStatus.textContent = "Could not compare the content. Try a smaller source.";
+  }
+});
+
+const audienceLists = ["audience-target", "audience-excluded", "audience-secondary"].map((id) => document.getElementById(id));
+const overlapStatus = document.getElementById("audience-overlap-status");
+const overlapResults = document.getElementById("audience-overlap-results");
+function resetOverlap(message = "No audience comparison yet.") {
+  overlapStatus.textContent = message;
+  overlapResults.replaceChildren();
+  overlapResults.hidden = true;
+}
+for (const field of audienceLists) field.addEventListener("input", () => resetOverlap("Lists changed. Check again."));
+document.getElementById("audience-overlap-clear").addEventListener("click", () => {
+  for (const field of audienceLists) field.value = "";
+  resetOverlap();
+});
+document.getElementById("audience-overlap").addEventListener("click", () => {
+  resetOverlap();
+  try {
+    const report = compareAudienceLists(...audienceLists.map((field) => field.value));
+    if (!report.uniqueTarget) { overlapStatus.textContent = "Enter at least one target ID."; return; }
+    const metrics = [
+      ["Target rows", report.targetRows], ["Unique targets", report.uniqueTarget], ["Duplicate target entries", report.duplicateTarget],
+      ["Unique excluded IDs", report.uniqueExcluded], ["Duplicate excluded entries", report.duplicateExcluded], ["Excluded targets", report.excludedFromTarget],
+      ["Targets after exclusions", report.remainingTarget], ["Unique second audience IDs", report.uniqueSecondary], ["Duplicate second-audience entries", report.duplicateSecondary],
+      ["Target / second audience overlap", report.overlappingSecondary], ["Overlap after exclusions", report.eligibleOverlap],
+    ];
+    for (const [label,value] of metrics) {
+      const box = document.createElement("div");
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const count = document.createElement("dd");
+      count.textContent = String(value);
+      box.append(term, count);
+      overlapResults.append(box);
+    }
+    overlapResults.hidden = false;
+    overlapStatus.textContent = report.excludedFromTarget ? "Excluded IDs overlap the target audience. Review before sending." : "No exact excluded ID matches in target list.";
+  } catch { overlapStatus.textContent = "List limit: 20,000 entries and 500,000 characters each."; }
+});
+
+const audienceProfiles = document.getElementById("audience-profiles");
+const impactStatus = document.getElementById("audience-impact-status");
+const impactResults = document.getElementById("audience-impact-results");
+const impactButton = document.getElementById("audience-impact");
+let impactGeneration = 0;
+let impactSnapshot = null;
+
+function resetImpact(message = "No sample impact check yet.") {
+  impactGeneration += 1;
+  impactSnapshot = null;
+  impactButton.disabled = false;
+  impactStatus.textContent = message;
+  impactResults.replaceChildren();
+  impactResults.hidden = true;
+}
+function resetAudienceImpactIfChanged() {
+  if (impactSnapshot && (impactSnapshot.source !== source.value || impactSnapshot.profiles !== audienceProfiles.value)) resetImpact("Source or profiles changed. Check again.");
+}
+audienceProfiles.addEventListener("input", resetAudienceImpactIfChanged);
+document.getElementById("audience-impact-clear").addEventListener("click", () => {
+  audienceProfiles.value = "";
+  resetImpact();
+});
+impactButton.addEventListener("click", async () => {
+  resetImpact();
+  const original = source.value;
+  const profiles = audienceProfiles.value;
+  if (!original.trim() || !profiles.trim()) {
+    impactStatus.textContent = "Enter email source and synthetic profiles first.";
+    return;
+  }
+  if (original.length > 60000 || profiles.length > 15000 || scanTemplates(original).tokens.length > 100) {
+    impactStatus.textContent = "Limit: 60,000 source characters, 15,000 profile characters and 100 tokens.";
+    return;
+  }
+  let rows;
+  try { rows = parseAudience(profiles, "synthetic.csv"); }
+  catch { impactStatus.textContent = "Invalid profile CSV or JSON. Use a header row or an array of scalar objects."; return; }
+  if (!rows.length || rows.length > 20) {
+    impactStatus.textContent = "Enter 1 to 20 synthetic profile rows.";
+    return;
+  }
+  const generation = impactGeneration;
+  impactSnapshot = { source: original, profiles };
+  impactButton.disabled = true;
+  impactStatus.textContent = "Checking synthetic rows locally…";
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const report = await measureAudienceImpact(original, rows);
+    if (generation !== impactGeneration) return;
+    impactStatus.textContent = report.issues.length
+      ? `${report.issues.length} rule group(s) across ${report.recipients} synthetic profiles.`
+      : `No findings in ${report.recipients} synthetic profiles using these static checks.`;
+    impactResults.replaceChildren(...report.issues.map((issue) => {
+      const item = document.createElement("li");
+      const label = document.createElement("strong");
+      label.textContent = `${issue.affected}/${report.recipients} profiles · `;
+      item.append(label, document.createTextNode(`${issue.ruleId}: ${issue.message}`));
+      return item;
+    }));
+    impactResults.hidden = !report.issues.length;
+  } catch {
+    if (generation === impactGeneration) impactStatus.textContent = "Could not check the synthetic profiles. Try a smaller input.";
+  } finally {
+    if (generation === impactGeneration) impactButton.disabled = false;
   }
 });
 
