@@ -13,6 +13,43 @@ Maintainer: Dineshkumar Manoharan ([zwodden](https://github.com/zwodden)), Adobe
 
 Repository: [https://github.com/zwodden/mail-gauge](https://github.com/zwodden/mail-gauge)
 
+## Quick start
+
+Mail Gauge is not published to npm. Install it from GitHub. Node.js 22 or newer is required.
+
+```bash
+npm install github:zwodden/mail-gauge#v0.5.0
+npx mail-gauge check welcome.html --preset marketing
+npx mail-gauge render welcome.html --client apple-mail --local-mail --output mail-gauge-render
+npx mail-gauge compliance welcome.html --jurisdiction can-spam --message-type marketing
+npx mail-gauge check welcome.html --brief campaign-brief.json
+npx mail-gauge pack welcome.html --pack pharma
+```
+
+`--local-mail` starts a localhost IMAP and SMTP mailbox. Native clients do not need a Google, Microsoft, or Yahoo account for that path. Outlook desktop still needs your own Microsoft 365 licence.
+
+GitHub Action, after the `v0.5.0` tag exists:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: zwodden/mail-gauge@v0.5.0
+  with:
+    files: welcome.html
+    preset: marketing
+```
+
+`zwodden/mail-gauge@v0` follows the 0.x line.
+
+Playground: after GitHub Pages is enabled, open the published playground URL from the repository Pages settings. Locally, run `npm run build:playground` and serve `playground/`.
+
+MCP:
+
+```bash
+npx mail-gauge-mcp
+```
+
+VS Code: install Mail Gauge from GitHub, then load the unpacked extension in `editors/vscode`. The extension is not published to the Visual Studio Marketplace.
+
 ## Why this exists
 
 Most open-source email linters focus on Can I email CSS support, a short list of HTML hygiene checks, or Gmail clipping. Those checks matter, and Mail Gauge includes them. The failures that still ship are often elsewhere:
@@ -112,7 +149,126 @@ examples/broken/campaign.html
 | Authentication | Offline `Authentication-Results` reporting; opt-in DKIM, SPF, DMARC, BIMI, and alignment |
 | Browser | Opt-in Playwright layout checks for overflow, overlap, clipped text, tiny text, tap targets, and dark-mode contrast |
 
-Mail Gauge ships 129 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md). The default run stays offline and does not launch a browser.
+Mail Gauge ships 148 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md). The default run stays offline and does not launch a browser.
+
+## Campaign brief
+
+Pass `--brief examples/brief/october.json` to check expected dates, prices, offer codes, links, and required or forbidden text. `--now 2026-10-10` fixes the current date so weekday, expiry, and copyright checks are reproducible.
+
+```bash
+node dist/cli.js examples/brief/october.html --brief examples/brief/october.json --now 2026-10-10 --preset marketing
+```
+
+Without a brief, Mail Gauge still flags a weekday that does not match its date, an offer end date that is already past, and a copyright year earlier than the current year.
+
+## Branch coverage
+
+`mail-gauge branches template.html` generates the scenarios needed to exercise each Liquid, Handlebars, or Velocity-subset branch, renders them, and reports covered and uncovered branches. `--branches` adds uncovered branches to a normal check.
+
+```bash
+node dist/cli.js branches examples/branches/liquid.html
+```
+
+## Source and received comparison
+
+```bash
+node dist/cli.js compare examples/compare/source.html examples/compare/received.eml
+```
+
+The comparison reports wrapped or rewritten links, stripped tags and CSS, leftover template tokens, added size, and Gmail clipping risk.
+
+## Localisation audit
+
+```bash
+node dist/cli.js locale examples/locale/en.html examples/locale/fr.html examples/locale/ar.html
+```
+
+The first file is the source language. The audit reports missing or extra links, differing prices or numbers, a missing `lang`, a wrong `dir`, and source sentences left untranslated.
+
+## Team policy
+
+Put approved domains, required footer links, UTM patterns, and banned words in config. The JSON schema is [`docs/mail-gauge.config.schema.json`](docs/mail-gauge.config.schema.json).
+
+```bash
+node dist/cli.js examples/clean/welcome.html --config examples/policy/mail-gauge.config.json --preset marketing
+```
+
+## Platform profiles
+
+`--esp` accepts `eloqua`, `ampscript`, `hubspot`, `braze`, `klaviyo`, `iterable`, and `pardot`, as well as the earlier platforms. The support matrix and official sources are in [`docs/platforms.md`](docs/platforms.md).
+
+```bash
+node dist/cli.js examples/platforms/braze.html --esp braze
+```
+
+## 0.3 review commands
+
+These commands stay off the default check unless noted.
+
+```bash
+node dist/cli.js audience examples/audience/welcome.html --audience examples/audience/recipients.csv --preset marketing
+node dist/cli.js landing examples/brief/october.html --url https://harborpine.example/reserve --brief examples/brief/october.json
+node dist/cli.js simulate examples/clean/welcome.html --client outlook.windows --output /tmp/outlook-approx.html
+node dist/cli.js fix examples/fix/missing-head.html
+node dist/cli.js journey --journey examples/journey/journey.json
+node dist/cli.js baseline save examples/clean/welcome.html --baseline /tmp/welcome.baseline.json
+node dist/cli.js baseline check examples/clean/welcome.html --baseline /tmp/welcome.baseline.json
+node dist/cli.js examples/privacy/eu.html --region eu
+node dist/cli.js signoff examples/clean/welcome.html --reviewer "Ada Reviewer"
+```
+
+`fix` prints a diff and does not overwrite unless `--write` is set. `landing` uses the SSRF-safe fetcher and is opt-in. `simulate` is an approximation, not a real client render. Privacy output is a signal, not legal advice.
+
+Platform audits read credentials from the environment and only call read endpoints:
+
+```bash
+# MARKETO_BASE_URL, MARKETO_CLIENT_ID, MARKETO_CLIENT_SECRET
+node dist/cli.js audit-platform marketo --folder 12
+# KLAVIYO_API_KEY
+node dist/cli.js audit-platform klaviyo
+# HUBSPOT_TOKEN
+node dist/cli.js audit-platform hubspot
+```
+
+These connectors were tested with mocked APIs, not live accounts.
+
+Optional AI review is off by default. Set `MAIL_GAUGE_AI_KEY` or `OPENAI_API_KEY`, and optionally `MAIL_GAUGE_AI_BASE_URL` for an OpenAI-compatible endpoint:
+
+```bash
+node dist/cli.js ai-review examples/clean/welcome.html
+```
+
+Findings whose quoted evidence is not in the email are dropped. Email content is treated as untrusted input.
+
+`mail-gauge-mcp` exposes `check_email` and `list_rules` over stdio. The VS Code extension in `editors/vscode` shows the same findings as diagnostics. Neither is published.
+
+## 0.4 review commands
+
+```bash
+node dist/cli.js migrate examples/migrate/eloqua.html --from eloqua --to marketo
+node dist/cli.js ab examples/ab/variant-a.html examples/ab/variant-b.html --variable "October tasting box"
+node dist/cli.js reading-order examples/clean/welcome.html
+node dist/cli.js images-off examples/clean/welcome.html
+node dist/cli.js size examples/clean/welcome.html
+node dist/cli.js inbox --sender "Harbor and Pine" --subject "Your October tasting box is reserved" --preheader "See the roast notes"
+node dist/cli.js health examples/clean --history /tmp/mail-gauge-health.json
+node dist/cli.js compliance examples/compliance/marketing.html --jurisdiction can-spam --message-type marketing --disclosure "You are receiving this advertisement from Harbor and Pine."
+node dist/cli.js pack examples/packs/pharma.html --pack pharma
+```
+
+`mail-gauge catch` listens on localhost and checks messages as they arrive. Details are in [`docs/review-04.md`](docs/review-04.md), [`docs/compliance.md`](docs/compliance.md), and [`docs/packs.md`](docs/packs.md). Compliance output is not legal advice, and a pass is not proof of compliance.
+
+## 0.5 rendering
+
+```bash
+node dist/cli.js render examples/render/fake.html --client fake-webmail --scheme both --output mail-gauge-render
+```
+
+Rendering can start a localhost IMAP and SMTP mailbox with `--local-mail`, deliver the test email into it, and point Apple Mail, Outlook desktop, and Android Gmail at that mailbox. No Google, Microsoft, or Yahoo account is required for that native path. Outlook desktop still needs the user's own Microsoft 365 licence. Gmail web, Outlook.com, and Yahoo web are experimental and unverified. They need a throwaway test account the user owns, never a personal account. iPhone Mail is unsupported without a real device. Litmus and Email on Acid helpers use your API key and were tested with mocks only. See [`docs/render.md`](docs/render.md).
+
+## Playground
+
+`npm run build:playground` writes a browser bundle. Open `playground/index.html` from a static server. The page checks pasted or dropped HTML locally and shows the email in a sandboxed frame with the findings. See [`docs/playground.md`](docs/playground.md).
 
 ## Personalisation and scenarios
 
@@ -209,17 +365,17 @@ Default `failOn` is `error`. The `strict` preset fails on warnings.
 
 ### GitHub Action
 
-Until a tagged release exists, use the action from a checkout of this repository:
+Pin a release tag:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: ./
+- uses: zwodden/mail-gauge@v0.5.0
   with:
     files: examples/clean/welcome.html
     preset: marketing
 ```
 
-The action builds Mail Gauge from the action path, then checks the files in the caller workspace. After a tagged release, consumers will be able to pin `zwodden/mail-gauge@v0.1.0`. That tag does not exist yet.
+The action builds Mail Gauge from the action path, then checks the files in the caller workspace. `zwodden/mail-gauge@v0` follows the 0.x line.
 
 ## Configuration
 
@@ -294,7 +450,7 @@ Until the package is on npm, import from the GitHub install or from `./dist/inde
 
 ## What Mail Gauge does not cover
 
-- Pixel-perfect rendering or screenshots in real clients
+- A hosted client farm. Self-hosted screenshots need your accounts, sessions, and devices.
 - Inbox placement, spam-folder delivery, or sender reputation
 - BIMI, DKIM, SPF, and DMARC unless `--auth` is set
 - Outlook desktop rendering, even when `--browser` is set

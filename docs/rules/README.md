@@ -1,6 +1,6 @@
 # Mail Gauge rules
 
-Mail Gauge ships 129 rules. Each rule has a stable id, a default severity, and a suggested fix.
+Mail Gauge ships 148 rules. Each rule has a stable id, a default severity, and a suggested fix.
 
 A pass means the enabled rules found no blocking issues. No checker catches every client, data condition, or legal requirement.
 
@@ -19,7 +19,7 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - tracking: 4
 - images: 10
 - compliance: 2
-- templating: 10
+- templating: 11
 - content: 6
 - spam: 4
 - plaintext: 5
@@ -28,6 +28,10 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - headers: 4
 - authentication: 6
 - browser: 6
+- brief: 4
+- policy: 4
+- platform: 7
+- privacy: 3
 
 ## Rule index
 
@@ -160,3 +164,22 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - [`browser-tiny-text`](./browser-tiny-text.md) — Tiny rendered text
 - [`browser-tap-target`](./browser-tap-target.md) — Small tap target
 - [`browser-dark-contrast`](./browser-dark-contrast.md) — Dark-mode contrast in a browser engine
+- [`brief-match`](./brief-match.md) — Campaign brief mismatch
+- [`brief-weekday-date`](./brief-weekday-date.md) — Weekday does not match the date
+- [`brief-expired-offer`](./brief-expired-offer.md) — Expired offer date
+- [`brief-copyright-year`](./brief-copyright-year.md) — Stale copyright year
+- [`template-branch-coverage`](./template-branch-coverage.md) — Conditional branch was not exercised
+- [`policy-approved-domain`](./policy-approved-domain.md) — Link host is outside the approved domains
+- [`policy-footer-link`](./policy-footer-link.md) — Required footer link is missing
+- [`policy-utm`](./policy-utm.md) — UTM value does not match the naming pattern
+- [`policy-banned-word`](./policy-banned-word.md) — Banned word
+- [`platform-eloqua-syntax`](./platform-eloqua-syntax.md) — Eloqua field merge syntax
+- [`platform-sfmc-footer`](./platform-sfmc-footer.md) — Marketing Cloud unsubscribe string
+- [`platform-hubspot-required`](./platform-hubspot-required.md) — HubSpot required email variables
+- [`platform-braze-syntax`](./platform-braze-syntax.md) — Braze Liquid personalization syntax
+- [`platform-klaviyo-unsubscribe`](./platform-klaviyo-unsubscribe.md) — Klaviyo unsubscribe tag
+- [`platform-iterable-unsubscribe`](./platform-iterable-unsubscribe.md) — Iterable unsubscribe merge tag
+- [`platform-pardot-hml`](./platform-pardot-hml.md) — Account Engagement HML syntax
+- [`privacy-tracking-pixel`](./privacy-tracking-pixel.md) — Tracking pixel signal
+- [`privacy-prefilled-link`](./privacy-prefilled-link.md) — Prefilled personal data in a link
+- [`privacy-region-note`](./privacy-region-note.md) — Privacy region profile

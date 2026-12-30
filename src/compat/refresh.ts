@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caniemailSnapshotPath, clearCaniemailCache, type CaniemailFeature, type CaniemailSnapshot } from "./data.js";
+import { clearCaniemailCache, type CaniemailFeature, type CaniemailSnapshot } from "./data.js";
+import { caniemailSnapshotPath } from "./data-node.js";
 
 const SOURCE = "https://www.caniemail.com/api/data.json";
 

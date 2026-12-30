@@ -1,0 +1,16 @@
+{
+  "steps": [
+    {
+      "file": "examples/journey/step-1.html",
+      "subject": "Your tasting box is reserved",
+      "links": ["https://harborpine.example/reserve"],
+      "offer": "TASTING48"
+    },
+    {
+      "file": "examples/journey/step-2.html",
+      "subject": "Roast notes for your tasting box",
+      "links": ["https://harborpine.example/notes"],
+      "offer": "TASTING48"
+    }
+  ]
+}

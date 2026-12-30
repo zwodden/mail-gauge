@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/zwodden/mail-gauge/docs/mail-gauge.config.schema.json",
+  "title": "Mail Gauge configuration",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "preset": { "enum": ["standard", "marketing", "transactional", "strict"] },
+    "esp": { "type": "string" },
+    "failOn": { "enum": ["error", "warning", "info", "none"] },
+    "now": { "type": "string", "description": "Fixed current date for reproducible brief checks." },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "approvedDomains": { "type": "array", "items": { "type": "string" } },
+        "requiredFooterLinks": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "utm": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": { "type": "string" },
+            "medium": { "type": "string" },
+            "campaign": { "type": "string" },
+            "content": { "type": "string" },
+            "term": { "type": "string" }
+          }
+        },
+        "bannedWords": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

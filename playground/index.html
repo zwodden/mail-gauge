@@ -5,19 +5,78 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mail Gauge playground</title>
   <style>
-    body { font-family: Georgia, serif; margin: 2rem auto; max-width: 52rem; color: #1f1a17; background: #f7f4ee; }
-    code, pre { font-family: ui-monospace, monospace; }
-    pre { background: #fff; padding: 1rem; overflow: auto; border: 1px solid #d7d0c4; }
+    :root { color: #1f1a17; background: #f7f4ee; font-family: Georgia, serif; }
+    body { margin: 0; }
+    header, main { max-width: 1200px; margin: 0 auto; padding: 1.25rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    textarea { width: 100%; min-height: 280px; font-family: ui-monospace, monospace; }
+    iframe { width: 100%; min-height: 640px; background: white; border: 1px solid #d7d0c4; }
+    .drop { border: 1px dashed #8a8175; padding: 0.75rem; margin-bottom: 0.75rem; }
+    .finding { border-left: 4px solid #8a8175; padding: 0.4rem 0.6rem; margin: 0.4rem 0; background: #fff; }
+    .error { border-color: #8c2f2f; }
+    .warning { border-color: #8a5a12; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <h1>Mail Gauge</h1>
-  <p>This page is a local orientation aid. The checker itself runs in Node, so the playground does not pretend to lint in the browser.</p>
-  <p>From the repository root:</p>
-  <pre>npm install
-npm run build
-node dist/cli.js examples/clean/welcome.html --text examples/clean/welcome.txt --preset marketing --format html --output mail-gauge-report.html</pre>
-  <p>Open <code>mail-gauge-report.html</code> to read the standalone report. A browser playground that runs the same engine is on the roadmap.</p>
-  <p><a href="https://github.com/zwodden/mail-gauge">github.com/zwodden/mail-gauge</a></p>
+  <header>
+    <h1>Mail Gauge playground</h1>
+    <p>Paste or drop HTML. The checker runs in this browser. Nothing is uploaded.</p>
+  </header>
+  <main class="grid">
+    <section>
+      <div class="drop" id="drop">Drop an HTML file here, or paste the template below.</div>
+      <textarea id="source" spellcheck="false"></textarea>
+      <p><button id="run" type="button">Check email</button></p>
+      <div id="report"></div>
+    </section>
+    <section>
+      <h2>Preview</h2>
+      <iframe id="preview" sandbox="allow-same-origin" title="Email preview"></iframe>
+    </section>
+  </main>
+  <script type="module">
+    import { checkHtml } from "./mail-gauge.js";
+
+    const source = document.getElementById("source");
+    const report = document.getElementById("report");
+    const preview = document.getElementById("preview");
+    const drop = document.getElementById("drop");
+
+    function escapeHtml(value) {
+      return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function previewDocument(html, findings) {
+      const notes = findings.slice(0, 4).map((finding) => `<li><strong>${escapeHtml(finding.ruleId)}</strong> line ${finding.line}: ${escapeHtml(finding.message)}</li>`).join("");
+      const extra = findings.length > 4 ? `<li>${findings.length - 4} more findings are listed beside the preview.</li>` : "";
+      const banner = findings.length
+        ? `<div style="font:14px/1.4 sans-serif;background:#fff4d6;border-bottom:2px solid #8a5a12;padding:8px 12px;"><strong>Mail Gauge issues</strong><ul>${notes}${extra}</ul></div>`
+        : `<div style="font:14px/1.4 sans-serif;background:#e5f2e9;padding:8px 12px;">No findings.</div>`;
+      const guarded = html.replace(/<head([^>]*)>/i, `<head$1><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:;">`);
+      if (/<body[\s>]/i.test(guarded)) {
+        return guarded.replace(/<body([^>]*)>/i, `<body$1>${banner}`);
+      }
+      return `${banner}${guarded}`;
+    }
+
+    async function run() {
+      const html = source.value;
+      const result = await checkHtml(html, { file: "playground.html", scenarios: false });
+      report.innerHTML = `<p>${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.infos} info.</p>` +
+        result.findings.map((finding) => `<div class="finding ${finding.severity}"><strong>${escapeHtml(finding.ruleId)}</strong> line ${finding.line}: ${escapeHtml(finding.message)}</div>`).join("");
+      preview.srcdoc = previewDocument(html, result.findings);
+    }
+
+    document.getElementById("run").addEventListener("click", () => { void run(); });
+    drop.addEventListener("dragover", (event) => event.preventDefault());
+    drop.addEventListener("drop", async (event) => {
+      event.preventDefault();
+      const file = event.dataTransfer?.files?.[0];
+      if (!file) return;
+      source.value = await file.text();
+      await run();
+    });
+  </script>
 </body>
 </html>

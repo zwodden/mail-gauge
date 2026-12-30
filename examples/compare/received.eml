@@ -1,0 +1,19 @@
+From: Harbor and Pine <news@harborpine.example>
+To: reader@example.com
+Subject: Harbor and Pine notes
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Harbor and Pine notes</title>
+</head>
+<body>
+  <p class="card">Read the roast notes.</p>
+  <p><a href="https://click.harborpine.example/?url=https%3A%2F%2Fharborpine.example%2Fnotes">Read the roast notes</a></p>
+  <p><a href="https://harborpine.example/unsubscribe">Unsubscribe</a></p>
+  <p>{{ lead.FirstName }}</p>
+</body>
+</html>

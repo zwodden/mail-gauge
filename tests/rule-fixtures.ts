@@ -598,4 +598,124 @@ export const fixtures: Record<string, RuleFixture> = {
     pass: { html: base },
     fail: { html: base, options: { browser: true, browserIssues: [{ ruleId: "browser-dark-contrast", message: "mobile dark mode contrast 2.10:1." }] } },
   },
+  "brief-match": {
+    pass: {
+      html: shell(`${okLink}<p>Ships Friday, October 16, 2026. Price $48. Code TASTING48.</p>`),
+      options: {
+        brief: {
+          dates: ["Friday, October 16, 2026"],
+          prices: ["$48"],
+          offerCodes: ["TASTING48"],
+          links: ["https://harborpine.example/unsubscribe"],
+          requiredText: ["Unsubscribe"],
+          forbiddenText: ["lorem ipsum"],
+        },
+      },
+    },
+    fail: {
+      html: base,
+      options: { brief: { prices: ["$48"], requiredText: ["Reserve the tasting box"] } },
+    },
+  },
+  "brief-weekday-date": {
+    pass: { html: shell(`${okLink}<p>Ships Friday, October 16, 2026.</p>`), options: { now: "2026-10-01" } },
+    fail: { html: shell(`${okLink}<p>Ships Friday, October 15, 2026.</p>`), options: { now: "2026-10-01" } },
+  },
+  "brief-expired-offer": {
+    pass: { html: shell(`${okLink}<p>Offer ends December 31, 2026.</p>`), options: { now: "2026-10-01" } },
+    fail: { html: shell(`${okLink}<p>Offer ends October 1, 2025.</p>`), options: { now: "2026-10-01" } },
+  },
+  "brief-copyright-year": {
+    pass: { html: shell(`${okLink}<p>© 2026 Harbor and Pine</p>`), options: { now: "2026-10-01" } },
+    fail: { html: shell(`${okLink}<p>© 2024 Harbor and Pine</p>`), options: { now: "2026-10-01" } },
+  },
+  "template-branch-coverage": {
+    pass: {
+      html: shell(`${okLink}<p>{% if vip %}VIP tasting{% else %}Standard tasting{% endif %}</p>`),
+      options: {
+        branches: true,
+        branchCoverage: {
+          engine: "liquid",
+          scenarios: [],
+          branches: [{ id: "if-1-then", label: "if vip", covered: true }],
+        },
+      },
+    },
+    fail: {
+      html: shell(`${okLink}<p>{% if vip %}VIP tasting{% endif %}</p>`),
+      options: {
+        branches: true,
+        branchCoverage: {
+          engine: "liquid",
+          scenarios: [],
+          branches: [{ id: "if-1-then", label: "if vip", covered: false }],
+        },
+      },
+    },
+  },
+  "policy-approved-domain": {
+    pass: { html: base, options: { policy: { approvedDomains: ["harborpine.example"] } } },
+    fail: {
+      html: shell(`<a href="https://offers.example.net/deal">Deal</a>${okLink}`),
+      options: { policy: { approvedDomains: ["harborpine.example"] } },
+    },
+  },
+  "policy-footer-link": {
+    pass: { html: base, options: { policy: { requiredFooterLinks: ["https://harborpine.example/unsubscribe"] } } },
+    fail: { html: base, options: { policy: { requiredFooterLinks: ["https://harborpine.example/preferences"] } } },
+  },
+  "policy-utm": {
+    pass: { html: base, options: { policy: { utm: { medium: "^email$" } } } },
+    fail: {
+      html: shell(`<a href="https://harborpine.example/notes?utm_source=newsletter&amp;utm_medium=social&amp;utm_campaign=october">Read the roast notes</a><p>Harbor and Pine, 48 Harbor Lane, Portland, OR 97201</p><a href="https://harborpine.example/unsubscribe">Unsubscribe</a>`),
+      options: { policy: { utm: { medium: "^email$" } } },
+    },
+  },
+  "policy-banned-word": {
+    pass: { html: base, options: { policy: { bannedWords: ["guarantee"] } } },
+    fail: { html: shell(`${okLink}<p>Results guarantee a perfect cup.</p>`), options: { policy: { bannedWords: ["guarantee"] } } },
+  },
+  "platform-eloqua-syntax": {
+    pass: { html: shell(`${okLink}<p><span class="eloquaemail">FirstName</span></p><a href="https://harborpine.example/?id=~~eloqua..type--emailfield..syntax--[ContactID]~~">Open</a>`), options: { esp: "eloqua" } },
+    fail: { html: shell(`${okLink}<p><span class="eloquaemail"></span></p>`), options: { esp: "eloqua" } },
+  },
+  "platform-sfmc-footer": {
+    pass: { html: shell(`${okLink}<p>%%firstname%%</p><a href="%%unsub_center_url%%">Unsubscribe from this list</a>`), options: { esp: "ampscript" } },
+    fail: { html: shell(`${okLink}<p>%%firstname%%</p>`), options: { esp: "ampscript" } },
+  },
+  "platform-hubspot-required": {
+    pass: {
+      html: shell(`${okLink}<p>{{ contact.firstname }}</p><p>{{ site_settings.company_name }} {{ site_settings.company_street_address_1 }} {{ site_settings.company_city }} {{ site_settings.company_state }}</p><a href="{{ unsubscribe_link }}">Unsubscribe from HubSpot</a>`),
+      options: { esp: "hubspot" },
+    },
+    fail: { html: shell(`${okLink}<p>{{ contact.firstname }}</p>`), options: { esp: "hubspot" } },
+  },
+  "platform-braze-syntax": {
+    pass: { html: shell(`${okLink}<p>{{$\{first_name}}}</p><a href="{{$\{set_user_to_unsubscribed_url}}}">Leave this list</a>`), options: { esp: "braze" } },
+    fail: { html: shell(`${okLink}<p>{{first_name}}</p>`), options: { esp: "braze" } },
+  },
+  "platform-klaviyo-unsubscribe": {
+    pass: { html: shell(`${okLink}<p>{{ first_name }}</p><a href="{% unsubscribe_link %}">Leave this list</a>`), options: { esp: "klaviyo" } },
+    fail: { html: shell(`${okLink}<a href="{% unsubscribe %}">Leave this list</a>`), options: { esp: "klaviyo" } },
+  },
+  "platform-iterable-unsubscribe": {
+    pass: { html: shell(`${okLink}<p>{{firstName}}</p><a href="{{unsubscribeUrl}}">Leave this list</a>`), options: { esp: "iterable" } },
+    fail: { html: shell(`${okLink}<p>{{firstName}}</p>`), options: { esp: "iterable" } },
+  },
+  "privacy-tracking-pixel": {
+    pass: { html: base, options: { region: "eu" } },
+    fail: { html: shell(`${okLink}<img src="https://harborpine.example/open/pixel.gif" width="1" height="1" alt="">`), options: { region: "eu" } },
+  },
+  "privacy-prefilled-link": {
+    pass: { html: base, options: { region: "eu" } },
+    fail: { html: shell(`${okLink}<a href="https://harborpine.example/account?email=reader@example.com">Account</a>`), options: { region: "eu" } },
+  },
+  "privacy-region-note": {
+    pass: { html: base },
+    fail: { html: base, options: { region: "us" } },
+  },
+  "platform-pardot-hml": {
+    pass: { html: shell(`${okLink}<p>{{#if Recipient.FirstName}}Hi {{Recipient.FirstName}}{{else}}Hello{{/if}}</p>`), options: { esp: "pardot" } },
+    fail: { html: shell(`${okLink}<p>{{Recipient.FirstName}} %%first_name%%</p>`), options: { esp: "pardot" } },
+  },
 };

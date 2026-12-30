@@ -22,3 +22,7 @@ Authentication checks are off unless `--auth` is set. `mailauth` verifies DKIM a
 `--browser` launches optional Playwright checks. Network requests are aborted unless a future flag allows them. The result approximates browser-engine clients, not Outlook desktop.
 
 Compatibility checks use a reduced Can I email snapshot in `src/data/caniemail.json`. `mail-gauge refresh-compat` and the scheduled workflow update that snapshot.
+
+`--brief` compares the email with a campaign brief. `--now` fixes the date used by weekday, expiry, and copyright checks. `mail-gauge branches` generates scenarios for conditional branches. `mail-gauge compare` diffs source HTML against a received message. `mail-gauge locale` compares language variants. Team policy lives in config and is described by `docs/mail-gauge.config.schema.json`.
+
+The playground bundle is built from `src/playground.ts` and runs the offline checker in the browser. Live links, DNS authentication, and Playwright checks stay in the Node CLI.

@@ -2,6 +2,57 @@
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-30
+
+- `mail-gauge render` sends through the user's SMTP or ESP API and captures screenshots through pluggable adapters
+- Bundled localhost IMAP and SMTP mailbox for `mail-gauge render --local-mail`
+- Apple Mail, Outlook desktop, and Android Gmail adapters point at that local mailbox instead of a provider account
+- Gmail web, Outlook.com, and Yahoo web are experimental and unverified, and need a throwaway test account
+- Local fake webmail adapter, with Gmail, Outlook.com, Yahoo, Apple Mail, Outlook desktop, Android Gmail, and an unsupported iPhone Mail interface
+- Optional Litmus and Email on Acid helpers, tested with mocks only
+- Personalisation, language-file, and light/dark variants
+- HTML and JSON render reports with findings and screenshot byte differences
+- Example workflow files that are not enabled by default
+- Apple Mail capture on hosted macOS runners stayed manual after a trial CI job hung
+
+## 0.4.0 — 2026-12-30
+
+- Platform migration inventory and leftover source-syntax detection
+- A/B variant comparison with warnings for undeclared changes
+- Reading-order output and images-off preview
+- Size budget and Gmail clipping suggestions
+- Inbox preview truncation for sender, subject, and preheader
+- Localhost SMTP test-send catcher
+- Template health history and shared-module finding counts
+- Regulatory coverage matrix with automated, configurable, and manual items
+- Data-driven industry packs
+
+## 0.3.0 — 2026-12-30
+
+- Audience impact from a local CSV or JSON export, without echoing personal data by default
+- Opt-in landing page match for soft 404s and missing offer, price, or date
+- Labelled client simulation using the compatibility snapshot
+- Safe auto-fix with a dry-run diff, and `--write` required to overwrite
+- Journey checks for repeated subjects, wrong-step links, and inconsistent offers
+- Regression baseline for structure, links, and an optional visual hash
+- Read-only Marketo, Klaviyo, and HubSpot audits with mocked API tests
+- Privacy and consent signals with region profiles, labelled as signals rather than legal advice
+- Optional AI review with an OpenAI-compatible endpoint and grounded evidence
+- MCP server, VS Code diagnostics extension, and QA sign-off report
+
+## 0.2.0 — 2026-12-30
+
+Pre-send QA for marketing operations.
+
+- Campaign brief checks for dates, prices, offer codes, links, and required or forbidden text
+- Standalone weekday/date, expired-offer, and copyright-year checks, with `--now` for a fixed date
+- Generated branch coverage for Liquid, Handlebars, and the Velocity subset
+- Source versus received comparison for rewritten links, stripped markup, leftover tokens, and size growth
+- Localisation audit for links, prices, `lang`, `dir`, and untranslated leftovers
+- Declarative team policy for approved domains, footer links, UTM patterns, and banned words
+- Platform rules for Eloqua, Marketing Cloud, HubSpot, Braze, Klaviyo, Iterable, and Account Engagement, with a support matrix
+- Client-side playground that checks HTML locally and previews it in a sandboxed frame
+
 ## 0.1.0 — 2026-12-29
 
 First public version of Mail Gauge.

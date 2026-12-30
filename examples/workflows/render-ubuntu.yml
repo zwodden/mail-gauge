@@ -1,0 +1,21 @@
+# Example only. This file is not an enabled GitHub Actions workflow.
+# Copy it to .github/workflows/ only if you want to run it.
+# This example uses the local mailbox and fake webmail. It does not need a Gmail account.
+name: Mail Gauge render on Ubuntu
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Local mailbox and fake webmail
+        run: node dist/cli.js render examples/clean/welcome.html --client fake-webmail --local-mail --output mail-gauge-render

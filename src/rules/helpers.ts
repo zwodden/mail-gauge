@@ -62,15 +62,12 @@ export function allHrefs(ctx: CheckContext): Array<{ element: HtmlElement; href:
     .filter((element) => element.tagName === "a" || element.tagName === "area")
     .map((element) => {
       const parsed = getAttr(element, "href") ?? "";
-      if (/^x+$/i.test(parsed.trim())) {
-        return { element, href: (originalAttr(ctx, element, "href") ?? parsed).replace(/&amp;/g, "&") };
-      }
-      return { element, href: parsed };
+      return { element, href: (originalAttr(ctx, element, "href") ?? parsed).replace(/&amp;/g, "&") };
     });
 }
 
 export function isUnsubscribe(value: string): boolean {
-  return /unsub|opt[-_ ]?out|email[-_ ]?preferences|manage[-_ ]?preferences|subscription[-_ ]center|list-unsubscribe|\{\{\s*system\.unsubscribelink|\{\{\s*unsubscribe_link|\*\|unsub\|\*|\*|update_profile\|\*|%%unsub|%%subscription_center|%%profile_center/i.test(
+  return /unsub|opt[-_ ]?out|email[-_ ]?preferences|manage[-_ ]?preferences|subscription[-_ ]center|list-unsubscribe|\{\{\s*system\.unsubscribelink|\{\{\s*unsubscribe_link|\*\|unsub\|\*|\*|update_profile\|\*|%%unsub|%%subscription_center|%%profile_center|unsubscribe_link|unsubscribeUrl|hostedUnsubscribeUrl|set_user_to_unsubscribed_url/i.test(
     value,
   );
 }

@@ -1,6 +1,4 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import bundledSnapshot from "../data/caniemail.json" with { type: "json" };
 
 export interface CaniemailFeature {
   slug: string;
@@ -23,26 +21,15 @@ export interface CaniemailSnapshot {
 }
 
 let cached: CaniemailSnapshot | undefined;
+let snapshotReader: (() => CaniemailSnapshot) | undefined;
+
+export function setCaniemailReader(reader: () => CaniemailSnapshot): void {
+  snapshotReader = reader;
+  cached = undefined;
+}
 
 export function caniemailSnapshotPath(): string {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    process.env.MAIL_GAUGE_CANIEMAIL,
-    join(process.cwd(), "src", "data", "caniemail.json"),
-    join(here, "..", "data", "caniemail.json"),
-    join(here, "data", "caniemail.json"),
-    join(here, "..", "..", "src", "data", "caniemail.json"),
-    join(process.cwd(), "dist", "data", "caniemail.json"),
-  ].filter((path): path is string => Boolean(path));
-  for (const path of candidates) {
-    try {
-      readFileSync(path);
-      return path;
-    } catch {
-      // try next candidate
-    }
-  }
-  throw new Error("Unable to load bundled Can I email compatibility data.");
+  throw new Error("Snapshot paths are resolved by the Node compatibility loader.");
 }
 
 export function clearCaniemailCache(): void {
@@ -53,7 +40,7 @@ export function loadCaniemail(): CaniemailSnapshot {
   if (cached) {
     return cached;
   }
-  cached = JSON.parse(readFileSync(caniemailSnapshotPath(), "utf8")) as CaniemailSnapshot;
+  cached = snapshotReader ? snapshotReader() : (bundledSnapshot as unknown as CaniemailSnapshot);
   return cached;
 }
 

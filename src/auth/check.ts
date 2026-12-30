@@ -1,18 +1,13 @@
 import { resolveTxt } from "node:dns/promises";
 import { authenticate } from "mailauth";
 
-export type DnsResolver = (name: string, rrtype: string) => Promise<string[][] | string[]>;
+import type { AuthSummary } from "./results.js";
+import { parseAuthenticationResults } from "./results.js";
 
-export interface AuthSummary {
-  mode: "message" | "dns";
-  domain?: string;
-  dkim: Array<{ result: string; domain?: string; selector?: string; aligned?: boolean; comment?: string }>;
-  spf?: { result: string; domain?: string; aligned?: boolean; comment?: string };
-  dmarc?: { result: string; policy?: string; aligned?: boolean; comment?: string };
-  bimi?: { result: string; comment?: string; location?: string };
-  authenticationResults: string[];
-  notes: string[];
-}
+export type { AuthSummary };
+export { parseAuthenticationResults };
+
+export type DnsResolver = (name: string, rrtype: string) => Promise<string[][] | string[]>;
 
 export const liveResolver: DnsResolver = async (name, rrtype) => {
   if (rrtype.toUpperCase() !== "TXT") {
@@ -38,14 +33,6 @@ export function memoryResolver(records: Record<string, string[] | string[][]>): 
 
 function flattenTxt(value: string[][] | string[]): string[] {
   return value.map((entry) => (Array.isArray(entry) ? entry.join("") : entry));
-}
-
-export function parseAuthenticationResults(headers: Record<string, string> | undefined): string[] {
-  const raw = headers?.["authentication-results"];
-  if (!raw) {
-    return [];
-  }
-  return raw.split(/,(?=\s*[a-z0-9.-]+\s*;)/i).map((part) => part.trim()).filter(Boolean);
 }
 
 export function domainFromAddress(value: string | undefined): string | undefined {

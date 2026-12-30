@@ -1,0 +1,183 @@
+{
+  "checked": "2026-12-30",
+  "disclaimer": "This is not legal advice. A pass is not proof of compliance.",
+  "regulations": [
+    {
+      "id": "gdpr-eprivacy",
+      "name": "GDPR and ePrivacy",
+      "source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "sourceSecondary": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32002L0058",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Marketing email should offer a way to object to further marketing."},
+        {"id": "tracking", "mode": "automated", "appliesTo": "marketing", "check": "tracking", "text": "Open tracking is a privacy signal under the ePrivacy consent expectation."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Required sender identity and privacy notice text must be supplied by the team."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent or legitimate-interest records. Mail Gauge cannot see them."},
+        {"id": "lawful-basis", "mode": "manual", "appliesTo": "both", "text": "Record the lawful basis for the send."},
+        {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour objections without undue delay."}
+      ]
+    },
+    {
+      "id": "uk-gdpr-pecr",
+      "name": "UK GDPR and PECR",
+      "source": "https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Marketing email should include an unsubscribe method."},
+        {"id": "tracking", "mode": "automated", "appliesTo": "marketing", "check": "tracking", "text": "Tracking pixels are a PECR consent signal."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Team-supplied identity and privacy wording must appear."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent records for electronic marketing."},
+        {"id": "soft-opt-in", "mode": "manual", "appliesTo": "marketing", "text": "Confirm any soft opt-in claim against the actual customer relationship."}
+      ]
+    },
+    {
+      "id": "can-spam",
+      "name": "CAN-SPAM",
+      "source": "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business",
+      "requirements": [
+        {"id": "address", "mode": "automated", "appliesTo": "marketing", "check": "address", "text": "Commercial email must include a valid physical postal address."},
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Commercial email must explain how to opt out."},
+        {"id": "subject", "mode": "manual", "appliesTo": "marketing", "text": "The subject line must not be deceptive."},
+        {"id": "headers", "mode": "manual", "appliesTo": "both", "text": "From, Reply-To, and routing information must be accurate."},
+        {"id": "ad-identification", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "If the team requires advertisement identification wording, that wording must appear."},
+        {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour opt-outs within 10 business days and keep the mechanism working for 30 days."}
+      ]
+    },
+    {
+      "id": "casl",
+      "name": "CASL",
+      "source": "https://ised-isde.canada.ca/site/canada-anti-spam-legislation/en",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Commercial electronic messages need an unsubscribe mechanism."},
+        {"id": "address", "mode": "automated", "appliesTo": "marketing", "check": "address", "text": "Sender mailing address should be present."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Team-supplied sender identification must appear."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep proof of express or implied consent."},
+        {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour unsubscribes within 10 business days."}
+      ]
+    },
+    {
+      "id": "australia-spam",
+      "name": "Australia Spam Act",
+      "source": "https://www.acma.gov.au/spam",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Commercial electronic messages need a functional unsubscribe."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Team-supplied sender identification must appear."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent records."},
+        {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour unsubscribes within 5 business days."}
+      ]
+    },
+    {
+      "id": "india-dpdp",
+      "name": "India DPDP",
+      "source": "https://www.meity.gov.in/data-protection-framework",
+      "requirements": [
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "both", "check": "disclosure", "text": "Team-supplied notice text must appear when the pack requires it."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent records for personal data processing."},
+        {"id": "rights", "mode": "manual", "appliesTo": "both", "text": "Provide a path for access, correction, and erasure requests."}
+      ]
+    },
+    {
+      "id": "brazil-lgpd",
+      "name": "Brazil LGPD",
+      "source": "https://www.gov.br/anpd/pt-br",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Marketing email should offer an opt-out path."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "both", "check": "disclosure", "text": "Team-supplied controller and privacy notice text must appear."},
+        {"id": "lawful-basis", "mode": "manual", "appliesTo": "both", "text": "Record the LGPD legal basis."},
+        {"id": "rights", "mode": "manual", "appliesTo": "both", "text": "Honour data-subject requests."}
+      ]
+    },
+    {
+      "id": "singapore-pdpa-spam",
+      "name": "Singapore PDPA and Spam Control Act",
+      "source": "https://www.pdpc.gov.sg/overview-of-pdpa/the-legislation/personal-data-protection-act",
+      "sourceSecondary": "https://sso.agc.gov.sg/Act/SCA2007",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Commercial email should include an unsubscribe facility."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Team-supplied sender identification must appear."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent or deemed-consent records."}
+      ]
+    },
+    {
+      "id": "japan-anti-spam",
+      "name": "Japan specified electronic mail rules",
+      "source": "https://www.soumu.go.jp/main_sosiki/joho_tsusin/d_syohi/m_mail.html",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Advertising email should include an opt-out method."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Team-supplied sender name and contact text must appear."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Confirm the recipient opted in, unless an exception applies."}
+      ]
+    },
+    {
+      "id": "korea-network-act",
+      "name": "South Korea advertising email rules",
+      "source": "https://www.law.go.kr",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Advertising email should include an easy refusal method."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Team-supplied advertisement labelling must appear."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep prior-consent records where consent is required."}
+      ]
+    },
+    {
+      "id": "south-africa-popia",
+      "name": "South Africa POPIA",
+      "source": "https://www.justice.gov.za/inforeg/",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Direct marketing email should offer an opt-out."},
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "both", "check": "disclosure", "text": "Team-supplied responsible-party notice text must appear."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent records for unsolicited electronic marketing."}
+      ]
+    },
+    {
+      "id": "ccpa-cpra",
+      "name": "CCPA/CPRA",
+      "source": "https://oag.ca.gov/privacy/ccpa",
+      "requirements": [
+        {"id": "disclosure", "mode": "configurable", "appliesTo": "both", "check": "disclosure", "text": "Team-supplied privacy notice link or text must appear when required."},
+        {"id": "sale-share", "mode": "manual", "appliesTo": "both", "text": "Confirm whether the send involves sale or sharing and honour opt-out rights."},
+        {"id": "requests", "mode": "manual", "appliesTo": "both", "text": "Honour consumer privacy requests."}
+      ]
+    },
+    {
+      "id": "eaa",
+      "name": "European Accessibility Act",
+      "source": "https://eur-lex.europa.eu/eli/dir/2019/882/oj",
+      "requirements": [
+        {"id": "lang", "mode": "automated", "appliesTo": "both", "check": "lang", "text": "The email should declare a language."},
+        {"id": "alt", "mode": "automated", "appliesTo": "both", "check": "alt", "text": "Images should have alt text."},
+        {"id": "assistive", "mode": "manual", "appliesTo": "both", "text": "Test the email with assistive technology. Automated checks are not a conformance claim."}
+      ]
+    },
+    {
+      "id": "gmail-bulk",
+      "name": "Gmail bulk sender requirements",
+      "source": "https://support.google.com/mail/answer/81126",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Marketing messages need a visible unsubscribe link."},
+        {"id": "one-click", "mode": "automated", "appliesTo": "marketing", "check": "one-click", "text": "Bulk marketing mail should include one-click unsubscribe headers when the input is an .eml file."},
+        {"id": "auth", "mode": "manual", "appliesTo": "both", "text": "SPF, DKIM, DMARC, PTR, and TLS are sending-infrastructure checks. Use --auth for DNS signals."},
+        {"id": "spam-rate", "mode": "manual", "appliesTo": "both", "text": "Keep the Postmaster Tools spam rate below 0.3%."},
+        {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour unsubscribes within 48 hours."}
+      ]
+    },
+    {
+      "id": "yahoo-bulk",
+      "name": "Yahoo sender requirements",
+      "source": "https://senders.yahooinc.com/best-practices/",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Marketing messages need a visible unsubscribe link."},
+        {"id": "one-click", "mode": "automated", "appliesTo": "marketing", "check": "one-click", "text": "Bulk marketing mail should include List-Unsubscribe when the input is an .eml file."},
+        {"id": "auth", "mode": "manual", "appliesTo": "both", "text": "SPF, DKIM, and DMARC are infrastructure checks."},
+        {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour unsubscribes within 2 days."}
+      ]
+    },
+    {
+      "id": "microsoft-bulk",
+      "name": "Microsoft high-volume sender requirements",
+      "source": "https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com",
+      "requirements": [
+        {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Marketing mail should include a visible unsubscribe path."},
+        {"id": "auth", "mode": "manual", "appliesTo": "both", "text": "High-volume Outlook.com senders need SPF, DKIM, and DMARC."},
+        {"id": "from-alignment", "mode": "manual", "appliesTo": "both", "text": "The From domain must align with SPF or DKIM."}
+      ]
+    }
+  ]
+}

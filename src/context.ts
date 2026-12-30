@@ -3,8 +3,9 @@ import type { ParsedHtml } from "./parse/html.js";
 import type { MsoScan } from "./parse/mso.js";
 import type { TemplateScan } from "./templating/scan.js";
 import type { DisableState } from "./disable.js";
-import type { AuthSummary } from "./auth/check.js";
+import type { AuthSummary } from "./auth/results.js";
 import type { LayoutIssue } from "./browser/layout.js";
+import type { BranchCoverage, CampaignBrief, TeamPolicy } from "./types.js";
 
 export interface CheckContext {
   source: string;
@@ -24,6 +25,9 @@ export interface CheckContext {
   rawEml?: string;
   auth?: AuthSummary;
   browserIssues?: LayoutIssue[];
+  now: Date;
+  brief?: CampaignBrief;
+  branchCoverage?: BranchCoverage;
 }
 
 export interface ResolvedConfig {
@@ -45,4 +49,9 @@ export interface ResolvedConfig {
   browser: boolean;
   screenshotsDir?: string;
   dnsRecords?: Record<string, string[]>;
+  now?: string;
+  brief?: CampaignBrief;
+  policy?: TeamPolicy;
+  branches: boolean;
+  region?: string;
 }

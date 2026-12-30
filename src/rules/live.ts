@@ -1,6 +1,5 @@
 import { allHrefs, defineRule } from "./helpers.js";
 import { getAttr } from "../parse/html.js";
-import { checkLiveUrl } from "../live/check.js";
 import { MAX_LIVE_URLS } from "../limits.js";
 import type { Rule } from "../types.js";
 
@@ -26,6 +25,7 @@ export const liveRules: Rule[] = [
         const src = getAttr(image, "src") ?? "";
         if (/^https?:\/\//i.test(src)) urls.add(src);
       }
+      const { checkLiveUrl } = await import("../live/check.js");
       const findings = [];
       for (const url of [...urls].slice(0, MAX_LIVE_URLS)) {
         const result = await checkLiveUrl(url);

@@ -16,6 +16,9 @@ export { renderTemplateVariant, parseScenarioData } from "./templating/execute.j
 export { authenticateDomain, authenticateMessage } from "./auth/check.js";
 export { refreshCaniemail } from "./compat/refresh.js";
 export { detectPostalAddress } from "./compliance/address.js";
+export { renderEmail } from "./render/run.js";
+export { builtinAdapters } from "./render/adapters/registry.js";
+export { startLocalMailbox } from "./render/mailbox.js";
 export type {
   CheckOptions,
   CheckResult,
