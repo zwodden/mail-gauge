@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -20,6 +21,9 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # Each attempt gets a distinct name so a retry cannot select a stale artifact.
+      PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +35,29 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ env.PAGES_ARTIFACT }}
           path: site-dist
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for attempt in {1..8}; do
+            if count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f name="$PAGES_ARTIFACT" --jq '.artifacts | map(select(.expired == false)) | length'); then
+              if [[ "$count" == "1" ]]; then
+                echo "Pages artifact is available."
+                exit 0
+              elif [[ "$count" =~ ^[0-9]+$ ]] && (( count > 1 )); then
+                echo "::error::Multiple artifacts for the current deployment attempt."
+                exit 1
+              fi
+            fi
+            echo "Waiting for Pages artifact metadata ($attempt/8)."
+            if (( attempt < 8 )); then sleep 10; fi
+          done
+          echo "::error::Pages artifact metadata did not become available."
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
