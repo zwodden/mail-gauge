@@ -28,7 +28,7 @@ Mail Gauge is aimed at those send-time failures.
 
 ## Install
 
-Mail Gauge is not published to npm. Install it from GitHub:
+Mail Gauge requires Node.js 22 or newer. Node.js 20 is end of life. Mail Gauge is not published to npm. Install it from GitHub:
 
 ```bash
 npm install github:zwodden/mail-gauge
@@ -168,12 +168,13 @@ DNS-only checks confirm that records exist. They do not prove alignment. Tests i
 
 ## Browser layout checks
 
-`--browser` runs optional Playwright checks at 375px and 1280px. Network access is blocked by default. `--screenshots <dir>` writes mobile and desktop screenshots. These checks approximate browser-engine clients such as Apple Mail and Gmail web. They are not Outlook desktop rendering. Install Playwright separately if it is not already present:
+`--browser` runs optional Playwright checks at 375px and 1280px. Network access is blocked by default. `--screenshots <dir>` writes mobile and desktop screenshots. These checks approximate browser-engine clients such as Apple Mail and Gmail web. They are not Outlook desktop rendering. Playwright is an optional peer dependency and is not installed with Mail Gauge. Install it next to Mail Gauge, including after a global install:
 
 ```bash
-npm install playwright
+npm install -g github:zwodden/mail-gauge
+npm install -g playwright
 npx playwright install chromium
-node dist/cli.js welcome.html --browser
+mail-gauge welcome.html --browser
 ```
 
 ## Live link checks

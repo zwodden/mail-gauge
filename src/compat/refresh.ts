@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import type { CaniemailFeature, CaniemailSnapshot } from "./data.js";
+import { join } from "node:path";
+import { caniemailSnapshotPath, clearCaniemailCache, type CaniemailFeature, type CaniemailSnapshot } from "./data.js";
 
 const SOURCE = "https://www.caniemail.com/api/data.json";
 
@@ -11,9 +10,25 @@ interface RawFeature {
   category: string;
   url: string;
   keywords?: string;
-  stats: Record<string, Record<string, Array<{ version: string; support: string; note_number?: string | null }> | { version: string; support: string; note: string | null }>>;
+  stats: Record<string, Record<string, Array<{ version: string; support: string; note_number?: string | null }> | Record<string, string> | { version: string; support: string; note: string | null }>>;
   notes?: string | null;
   notes_by_num?: Record<string, string> | null;
+}
+
+function compareVersions(left: string, right: string): number {
+  const a = left.split(/[^0-9]+/).filter(Boolean).map(Number);
+  const b = right.split(/[^0-9]+/).filter(Boolean).map(Number);
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i += 1) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return left.localeCompare(right);
+}
+
+function parseSupport(raw: string): { support: string; note: string | null } {
+  const match = raw.trim().match(/^([a-z])(?:\s+#(\d+))?/i);
+  return { support: match?.[1] ?? "u", note: match?.[2] ?? null };
 }
 
 function latestStat(value: RawFeature["stats"][string][string]): { version: string; support: string; note: string | null } {
@@ -21,7 +36,14 @@ function latestStat(value: RawFeature["stats"][string][string]): { version: stri
     const last = value[value.length - 1];
     return { version: last?.version ?? "", support: last?.support ?? "u", note: last?.note_number ?? null };
   }
-  return value;
+  if (value && typeof value === "object" && "support" in value && "version" in value) {
+    return value as { version: string; support: string; note: string | null };
+  }
+  const versions = Object.keys(value ?? {}).sort(compareVersions);
+  const version = versions[versions.length - 1] ?? "";
+  const raw = version ? String((value as Record<string, string>)[version] ?? "u") : "u";
+  const parsed = parseSupport(raw);
+  return { version, support: parsed.support, note: parsed.note };
 }
 
 export function reduceCaniemail(raw: {
@@ -59,35 +81,28 @@ export function reduceCaniemail(raw: {
   };
 }
 
-function snapshotPath(): string {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    join(here, "..", "..", "src", "data", "caniemail.json"),
-    join(process.cwd(), "src", "data", "caniemail.json"),
-    join(here, "..", "data", "caniemail.json"),
-  ];
-  return candidates.find((path) => {
-    try {
-      readFileSync(path);
-      return true;
-    } catch {
-      return false;
-    }
-  }) ?? candidates[1]!;
-}
-
-export async function refreshCaniemail(fetcher: typeof fetch = fetch): Promise<{ changed: boolean; lastUpdateDate: string }> {
+export async function refreshCaniemail(fetcher: typeof fetch = fetch): Promise<{ changed: boolean; lastUpdateDate: string; path: string }> {
   const response = await fetcher(SOURCE);
   if (!response.ok) {
     throw new Error(`Unable to download Can I email data (${response.status}).`);
   }
   const reduced = reduceCaniemail((await response.json()) as Parameters<typeof reduceCaniemail>[0]);
-  const path = snapshotPath();
+  const path = caniemailSnapshotPath();
   const previous = readFileSync(path, "utf8");
   const next = `${JSON.stringify(reduced)}\n`;
   const changed = previous.trim() !== next.trim();
   if (changed) {
     writeFileSync(path, next);
+    const distCopy = join(process.cwd(), "dist", "data", "caniemail.json");
+    if (distCopy !== path) {
+      try {
+        readFileSync(distCopy);
+        writeFileSync(distCopy, next);
+      } catch {
+        // installed packages only have the bundled dist snapshot
+      }
+    }
+    clearCaniemailCache();
   }
-  return { changed, lastUpdateDate: reduced.last_update_date };
+  return { changed, lastUpdateDate: reduced.last_update_date, path };
 }

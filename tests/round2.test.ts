@@ -60,6 +60,7 @@ describe("round 2 features", () => {
         },
       ],
     });
+    expect(signed.signatures).toMatch(/DKIM-Signature:/i);
     const raw = `${signed.signatures}${message}`;
     const resolver = memoryResolver({
       "s1._domainkey.harborpine.example": [`v=DKIM1; k=rsa; p=${publicDer.toString("base64")}`],
@@ -82,6 +83,21 @@ describe("round 2 features", () => {
     expect(liquid).toContain("Hello Ada");
     const handlebars = await renderHandlebars("<p>Hello {{name}}</p>", { name: "Ada" });
     expect(handlebars).toContain("Hello Ada");
+  });
+
+  it("stops runaway Liquid and Handlebars templates", async () => {
+    const started = Date.now();
+    await expect(
+      renderLiquid("{% for i in (1..100000000) %}xxxxxxxxxxxxxxxx{% endfor %}", {}, { timeoutMs: 300, maxOutputBytes: 1_500_000 }),
+    ).rejects.toThrow(/exceeded|limit|memory/i);
+    expect(Date.now() - started).toBeLessThan(3000);
+
+    const handlebarsStarted = Date.now();
+    const items = Array.from({ length: 4000 }, (_, index) => index);
+    await expect(
+      renderHandlebars("{{#each a}}{{#each ../a}}{{#each ../../a}}x{{/each}}{{/each}}{{/each}}", { a: items }, { timeoutMs: 300, maxOutputBytes: 1_500_000 }),
+    ).rejects.toThrow(/exceeded/i);
+    expect(Date.now() - handlebarsStarted).toBeLessThan(3000);
   });
 
   it("renders the documented Velocity subset and rejects unsafe directives", async () => {
@@ -149,5 +165,19 @@ describe("round 2 features", () => {
     });
     expect(snapshot.features[0]?.stats.outlook?.windows?.version).toBe("2019");
     expect(snapshot.copyright).toContain("Rémi Parmentier");
+
+    const mapped = reduceCaniemail({
+      last_update_date: "2026-09-16",
+      data: [
+        {
+          slug: "css-display-flex",
+          title: "flex",
+          category: "css",
+          url: "https://www.caniemail.com/features/css-display-flex/",
+          stats: { outlook: { windows: { "2016": "n", "2019": "n #2" } } },
+        },
+      ],
+    });
+    expect(mapped.features[0]?.stats.outlook?.windows).toEqual({ version: "2019", support: "n", note: "2" });
   });
 });

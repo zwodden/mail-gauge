@@ -1,5 +1,4 @@
-import { Liquid } from "liquidjs";
-import Handlebars from "handlebars";
+import { Worker } from "node:worker_threads";
 import { renderVelocitySubset } from "./velocity.js";
 
 export interface ScenarioVariant {
@@ -12,22 +11,7 @@ export interface RenderLimits {
   maxOutputBytes: number;
 }
 
-const DEFAULT_LIMITS: RenderLimits = { timeoutMs: 250, maxOutputBytes: 1_500_000 };
-
-function denyFs(): never {
-  throw new Error("Template execution cannot read the filesystem.");
-}
-
-const blockedFs = {
-  sep: "/",
-  dirname: () => ".",
-  resolve: (...parts: string[]) => parts.join("/"),
-  existsSync: () => false,
-  exists: async () => false,
-  readFileSync: denyFs,
-  readFile: async () => denyFs(),
-  contains: async () => false,
-};
+const DEFAULT_LIMITS: RenderLimits = { timeoutMs: 2000, maxOutputBytes: 1_500_000 };
 
 export function parseScenarioData(raw: unknown): ScenarioVariant[] {
   if (!raw || typeof raw !== "object") {
@@ -53,47 +37,47 @@ function assertOutput(html: string, limits: RenderLimits): string {
   return html;
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<T>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error(`Template render exceeded ${timeoutMs}ms.`)), timeoutMs);
-      }),
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+function renderInWorker(
+  engine: "liquid" | "handlebars",
+  source: string,
+  data: Record<string, unknown>,
+  limits: RenderLimits,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const workerUrl = new URL(import.meta.url.endsWith(".ts") ? "./render-worker.ts" : "./render-worker.js", import.meta.url);
+    const worker = new Worker(workerUrl, {
+      workerData: { engine, source, data, timeoutMs: limits.timeoutMs, maxOutputBytes: limits.maxOutputBytes },
+      execArgv: import.meta.url.endsWith(".ts") ? ["--import", "tsx"] : [],
+    });
+    let timer: NodeJS.Timeout | undefined;
+    worker.once("online", () => {
+      timer = setTimeout(() => {
+        void worker.terminate();
+        reject(new Error(`Template render exceeded ${limits.timeoutMs}ms.`));
+      }, limits.timeoutMs);
+    });
+    worker.once("message", (message: { html?: string; error?: string }) => {
+      if (timer) clearTimeout(timer);
+      void worker.terminate();
+      if (message.error) {
+        reject(new Error(message.error));
+        return;
+      }
+      resolve(message.html ?? "");
+    });
+    worker.once("error", (error) => {
+      if (timer) clearTimeout(timer);
+      reject(error);
+    });
+  });
 }
 
 export async function renderLiquid(source: string, data: Record<string, unknown>, limits: RenderLimits = DEFAULT_LIMITS): Promise<string> {
-  const engine = new Liquid({
-    fs: blockedFs as never,
-    root: [],
-    layouts: [],
-    partials: [],
-    relativeReference: false,
-    ownPropertyOnly: true,
-    strictFilters: false,
-    renderLimit: limits.timeoutMs,
-    parseLimit: limits.maxOutputBytes,
-    memoryLimit: 1_000_000,
-  });
-  const html = await withTimeout(engine.parseAndRender(source, data), limits.timeoutMs + 50);
-  return assertOutput(String(html), limits);
+  return renderInWorker("liquid", source, data, limits);
 }
 
 export async function renderHandlebars(source: string, data: Record<string, unknown>, limits: RenderLimits = DEFAULT_LIMITS): Promise<string> {
-  const runtime = Handlebars.create();
-  runtime.registerHelper("helperMissing", () => "");
-  const template = runtime.compile(source, { strict: false, noEscape: false, preventIndent: true });
-  const started = Date.now();
-  const html = template(data);
-  if (Date.now() - started > limits.timeoutMs) {
-    throw new Error(`Template render exceeded ${limits.timeoutMs}ms.`);
-  }
-  return assertOutput(html, limits);
+  return renderInWorker("handlebars", source, data, limits);
 }
 
 export async function renderTemplateVariant(

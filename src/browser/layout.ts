@@ -53,13 +53,41 @@ export function analyzeLayout(boxes: Box[], viewportWidth: number, scrollWidth: 
   return issues.slice(0, 40);
 }
 
+async function importPlaywright(): Promise<unknown> {
+  const attempts: Array<() => Promise<unknown>> = [
+    () => import("playwright"),
+    async () => {
+      const { createRequire } = await import("node:module");
+      const { pathToFileURL } = await import("node:url");
+      const require = createRequire(pathToFileURL(`${process.cwd()}/package.json`));
+      return import(pathToFileURL(require.resolve("playwright")).href);
+    },
+  ];
+  const globalRoot = process.env.npm_config_prefix ? `${process.env.npm_config_prefix}/lib/node_modules/playwright` : undefined;
+  if (globalRoot) {
+    attempts.push(async () => {
+      const { pathToFileURL } = await import("node:url");
+      return import(pathToFileURL(`${globalRoot}/index.js`).href);
+    });
+  }
+  let lastError: unknown;
+  for (const attempt of attempts) {
+    try {
+      return await attempt();
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("playwright is not installed");
+}
+
 export async function loadPlaywright(): Promise<{
   chromium: { launch: (options: { headless: boolean }) => Promise<{ newPage: (options: { viewport: { width: number; height: number } }) => Promise<BrowserPage>; close: () => Promise<void> }> };
 }> {
   try {
-    return (await import("playwright")) as never;
+    return (await importPlaywright()) as never;
   } catch {
-    throw new Error("Browser checks need the optional playwright package. Install it with npm install playwright.");
+    throw new Error("Browser checks need Playwright installed alongside Mail Gauge: npm install playwright && npx playwright install chromium");
   }
 }
 

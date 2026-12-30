@@ -45,7 +45,7 @@ Inline comments can disable a rule while a template is still being authored:
 
 - Describe the failure mode the change catches or the false positive it removes.
 - Include the fixture names or test commands you ran.
-- Update `CHANGELOG.md` under Unreleased.
+- Update `CHANGELOG.md`.
 
 ## Reporting bugs
 
