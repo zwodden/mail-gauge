@@ -1,6 +1,7 @@
 import {
   checkHtml,
   previewDocument as buildPreview,
+  previewInbox,
   formatHtml,
   ruleCatalog,
   MAIL_GAUGE_VERSION,
@@ -810,6 +811,27 @@ for (const field of [source, subject, preheader]) {
   field.addEventListener("input", () => { invalidateScan(); persist(); });
 }
 
+function renderInbox() {
+  const sender = document.getElementById("inbox-sender").value;
+  const result = previewInbox({ sender, subject: subject.value, preheader: preheader.value });
+  document.getElementById("inbox-from-preview").textContent = result.sender || "(No sender)";
+  document.getElementById("inbox-subject-preview").textContent = result.subject || "(No subject)";
+  document.getElementById("inbox-preheader-preview").textContent = result.preheader || "(No preheader)";
+  document.getElementById("inbox-subject-count").textContent = `${subject.value.length} characters`;
+  document.getElementById("inbox-preheader-count").textContent = `${preheader.value.length} characters`;
+  const warnings = document.getElementById("inbox-warnings");
+  warnings.replaceChildren(...result.truncated.map((message) => {
+    const item = document.createElement("li");
+    item.textContent = message;
+    return item;
+  }));
+  warnings.hidden = !result.truncated.length;
+}
+
+for (const field of [subject, preheader, document.getElementById("inbox-sender")]) {
+  field.addEventListener("input", renderInbox);
+}
+
 async function loadSamples() {
   const response = await fetch("./samples/index.json");
   const samples = await response.json();
@@ -825,6 +847,7 @@ async function loadSamples() {
     source.value = html;
     subject.value = sample.subject ?? "";
     preheader.value = sample.preheader ?? "";
+    renderInbox();
     showEditor();
     await run();
   });
@@ -852,4 +875,5 @@ if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
 }
 showTab("source");
 restore();
+renderInbox();
 void loadSamples();
