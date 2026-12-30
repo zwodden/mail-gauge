@@ -5,7 +5,6 @@ import type { CaptureRequest, CaptureResult, ClientAdapter } from "../types.js";
 import {
   configureAndroidGmail,
   configureAppleMail,
-  mailboxAccount,
   missingMailbox,
 } from "./native.js";
 
@@ -76,7 +75,7 @@ export const appleMailAdapter: ClientAdapter = {
       return unsupported(request, "Apple Mail capture needs macOS, osascript, and screencapture.");
     }
     if (process.env.MAIL_GAUGE_ALLOW_DEVICE_CAPTURE !== "1") return unsupported(request, "Device capture requires explicit opt-in on a dedicated test machine.");
-    const account = request.local ?? mailboxAccount();
+    const account = request.local;
     if (!account) return missingMailbox(request, "Apple Mail");
     try {
       await configureAppleMail(account);
@@ -89,13 +88,13 @@ export const appleMailAdapter: ClientAdapter = {
         path: request.outputPath,
         detail: `Captured Apple Mail after configuring local IMAP ${account.host}:${account.imapPort}. This is a screen capture, not a cropped message view.`,
       };
-    } catch (error) {
+    } catch {
       return {
         client: request.client,
         variant: request.variant.name,
         scheme: request.variant.scheme,
         status: "failed",
-        detail: error instanceof Error ? error.message : "Apple Mail capture failed.",
+        detail: "Apple Mail capture failed. Check the dedicated test session.",
       };
     }
   },
@@ -119,15 +118,15 @@ export const androidGmailAdapter: ClientAdapter = {
   platforms: "any",
   async capture(request) {
     if (process.env.MAIL_GAUGE_ALLOW_DEVICE_CAPTURE !== "1") return unsupported(request, "Device capture requires explicit opt-in on a dedicated test device.");
+    const account = request.local;
+    if (!account) return missingMailbox(request, "Android Gmail");
     try {
-      const devices = await execFileAsync("adb", ["devices"]);
+      const devices = await execFileAsync("adb", ["devices"], { timeout: 5000 });
       if (!/\tdevice\b/.test(devices.stdout)) {
         return unsupported(request, "No Android emulator or device is connected over adb.");
       }
-      const account = request.local ?? mailboxAccount();
-      if (!account) return missingMailbox(request, "Android Gmail");
       await configureAndroidGmail(account);
-      const shot = await execFileAsync("adb", ["exec-out", "screencap", "-p"], { encoding: "buffer", maxBuffer: 20_000_000 });
+      const shot = await execFileAsync("adb", ["exec-out", "screencap", "-p"], { encoding: "buffer", timeout: 10000, maxBuffer: 20_000_000 });
       const { writeFileSync } = await import("node:fs");
       writeFileSync(request.outputPath, shot.stdout);
       return {

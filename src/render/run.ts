@@ -20,11 +20,11 @@ export interface RenderOptions {
 }
 
 export async function renderEmail(options: RenderOptions): Promise<RenderReport> {
+  if (options.localMail && options.send) throw new Error("Choose one delivery path: localMail or send.");
   mkdirSync(options.outputDir, { recursive: true });
   let mailbox: LocalMailbox | undefined;
   if (options.localMail) {
     mailbox = await startLocalMailbox();
-
   }
   try {
     return await renderWithMailbox(options, mailbox?.account);

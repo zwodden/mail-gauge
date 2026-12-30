@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { MAX_EML_BYTES } from "../limits.js";
 import net from "node:net";
 
 export interface MailboxAccount {
@@ -42,7 +44,8 @@ function attachSmtp(socket: net.Socket, store: StoredMessage[]): void {
   let message = "";
   socket.write("220 mail-gauge local mailbox ready\r\n");
   socket.on("data", (chunk) => {
-    buffer += chunk.toString("utf8");
+    if (socket.bytesRead > MAX_EML_BYTES + 4096) { socket.destroy(); return; }
+    buffer += String(chunk);
     while (buffer.includes("\n")) {
       const index = buffer.indexOf("\n");
       const line = buffer.slice(0, index).replace(/\r$/, "");
@@ -50,7 +53,11 @@ function attachSmtp(socket: net.Socket, store: StoredMessage[]): void {
       if (dataMode) {
         if (line === ".") {
           dataMode = false;
-          store.push({ uid: store.length + 1, raw: message.replace(/\n\.\./g, "\n.") });
+          if (store.length >= 8 || Buffer.byteLength(message) > MAX_EML_BYTES) {
+            socket.end("552 mailbox limit exceeded\r\n");
+            return;
+          }
+          store.push({ uid: store.length + 1, raw: message.replace(/^\.\./gm, ".") });
           message = "";
           socket.write("250 queued\r\n");
         } else {
@@ -59,8 +66,8 @@ function attachSmtp(socket: net.Socket, store: StoredMessage[]): void {
         continue;
       }
       const command = line.split(" ")[0]?.toUpperCase();
-      if (command === "EHLO" || command === "HELO") socket.write("250-mail-gauge\r\n250 AUTH LOGIN PLAIN\r\n");
-      else if (command === "AUTH") socket.write("235 authenticated\r\n");
+      if (command === "EHLO" || command === "HELO") socket.write("250 mail-gauge\r\n");
+      else if (command === "AUTH") socket.write("502 AUTH unavailable\r\n");
       else if (command === "MAIL" || command === "RCPT") socket.write("250 ok\r\n");
       else if (command === "DATA") {
         dataMode = true;
@@ -83,7 +90,8 @@ function attachImap(socket: net.Socket, account: MailboxAccount, store: StoredMe
   let authed = false;
   socket.write("* OK Mail Gauge IMAP ready\r\n");
   socket.on("data", (chunk) => {
-    buffer += chunk.toString("utf8");
+    if (socket.bytesRead > 128000) { socket.destroy(); return; }
+    buffer += String(chunk);
     while (buffer.includes("\n")) {
       const index = buffer.indexOf("\n");
       const line = buffer.slice(0, index).replace(/\r$/, "");
@@ -156,7 +164,7 @@ export async function startLocalMailbox(options: {
   pass?: string;
   email?: string;
 } = {}): Promise<LocalMailbox> {
-  const host = options.host ?? "127.0.0.1";
+  const host = options.host === "localhost" ? "127.0.0.1" : options.host ?? "127.0.0.1";
   if (host !== "127.0.0.1" && host !== "::1" && host !== "localhost") {
     throw new Error("The local mailbox binds to localhost only.");
   }
@@ -166,49 +174,38 @@ export async function startLocalMailbox(options: {
     smtpPort: options.smtpPort ?? 0,
     imapPort: options.imapPort ?? 0,
     user: options.user ?? "seed",
-    pass: options.pass ?? "mail-gauge-local",
+    pass: options.pass ?? randomBytes(18).toString("hex"),
     email: options.email ?? "seed@localhost",
   };
-  const smtp = net.createServer((socket) => attachSmtp(socket, store));
-  const imap = net.createServer((socket) => attachImap(socket, account, store));
+  const sockets = new Set<net.Socket>();
+  const attach = (socket: net.Socket, protocol: "smtp" | "imap") => {
+    if (sockets.size >= 12) { socket.destroy(); return; }
+    sockets.add(socket);
+    socket.once("close", () => sockets.delete(socket));
+    socket.setEncoding("utf8");
+    socket.setTimeout(30000, () => socket.destroy());
+    socket.on("error", () => socket.destroy());
+    if (protocol === "smtp") attachSmtp(socket, store);
+    else attachImap(socket, account, store);
+  };
+  const smtp = net.createServer((socket) => attach(socket, "smtp"));
+  const imap = net.createServer((socket) => attach(socket, "imap"));
   account.smtpPort = await listen(smtp, host, account.smtpPort);
-  account.imapPort = await listen(imap, host, account.imapPort);
+  try {
+    account.imapPort = await listen(imap, host, account.imapPort);
+  } catch (error) {
+    for (const socket of sockets) socket.destroy();
+    await closeServer(smtp);
+    throw error;
+  }
   return {
     account,
     get messages() {
       return store.map((item) => item.raw);
     },
     close: async () => {
-      await closeServer(smtp);
-      await closeServer(imap);
+      for (const socket of sockets) socket.destroy();
+      await Promise.all([closeServer(smtp), closeServer(imap)]);
     },
-  };
-}
-
-export function applyMailboxEnv(account: MailboxAccount): void {
-  process.env.MAIL_GAUGE_SMTP_HOST = account.host;
-  process.env.MAIL_GAUGE_SMTP_PORT = String(account.smtpPort);
-  process.env.MAIL_GAUGE_SMTP_FROM = process.env.MAIL_GAUGE_SMTP_FROM ?? "news@localhost";
-  process.env.MAIL_GAUGE_SEED_TO = account.email;
-  process.env.MAIL_GAUGE_IMAP_HOST = account.host;
-  process.env.MAIL_GAUGE_IMAP_PORT = String(account.imapPort);
-  process.env.MAIL_GAUGE_IMAP_USER = account.user;
-  process.env.MAIL_GAUGE_IMAP_PASS = account.pass;
-  process.env.MAIL_GAUGE_IMAP_EMAIL = account.email;
-}
-
-export function localMailboxFromEnv(): MailboxAccount | undefined {
-  const host = process.env.MAIL_GAUGE_IMAP_HOST;
-  const port = process.env.MAIL_GAUGE_IMAP_PORT;
-  const user = process.env.MAIL_GAUGE_IMAP_USER;
-  const pass = process.env.MAIL_GAUGE_IMAP_PASS;
-  if (!host || !port || !user || !pass) return undefined;
-  return {
-    host,
-    smtpPort: Number(process.env.MAIL_GAUGE_SMTP_PORT ?? "0"),
-    imapPort: Number(port),
-    user,
-    pass,
-    email: process.env.MAIL_GAUGE_IMAP_EMAIL ?? "seed@localhost",
   };
 }

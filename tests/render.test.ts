@@ -226,3 +226,37 @@ it("rejects unsupported IMAP authentication without authorizing mailbox reads", 
     await mailbox.close();
   }
 });
+
+it("isolates local mailbox credentials per run and closes idle clients", async () => {
+  const { connect } = await import("node:net");
+  const a = await startLocalMailbox();
+  const b = await startLocalMailbox();
+  const socket = connect(a.account.imapPort, a.account.host);
+  await new Promise<void>((resolve, reject) => {
+    socket.once("data", () => resolve());
+    socket.once("error", reject);
+  });
+  try {
+    expect(a.account.pass).not.toEqual(b.account.pass);
+    expect(a.account.pass).toHaveLength(36);
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+    socket.destroy();
+  }
+});
+
+it("requires explicit local delivery for device capture even if unrelated IMAP settings exist", async () => {
+  const { vi } = await import("vitest");
+  vi.stubEnv("MAIL_GAUGE_ALLOW_DEVICE_CAPTURE", "1");
+  vi.stubEnv("MAIL_GAUGE_IMAP_HOST", "seed.example");
+  try {
+    const result = await adapterById("android-gmail")!.capture({
+      client: "android-gmail", variant: { name: "note", html: "Note", scheme: "light" }, outputPath: "unused.png",
+    });
+    expect(result.status).toBe("unsupported");
+    expect(result.detail).toContain("--local-mail");
+    await expect(renderEmail({ file: "note", html: "Note", variants: [], clients: [], outputDir: ".", localMail: true, send: true })).rejects.toThrow(/one delivery path/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
