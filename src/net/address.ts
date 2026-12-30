@@ -1,4 +1,8 @@
-import { isIP } from "node:net";
+function isIP(value: string): 0 | 4 | 6 {
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(value)) return 4;
+  if (value.includes(":")) return 6;
+  return 0;
+}
 
 function stripBrackets(host: string): string {
   return host.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");

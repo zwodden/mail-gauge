@@ -1,5 +1,5 @@
 import type { CheckContext } from "./context.js";
-import type { AuthSummary } from "./auth/check.js";
+import type { AuthSummary } from "./auth/results.js";
 
 export type Severity = "error" | "warning" | "info";
 
@@ -16,7 +16,11 @@ export type EspName =
   | "eloqua"
   | "mailchimp"
   | "hubspot"
-  | "velocity";
+  | "velocity"
+  | "braze"
+  | "klaviyo"
+  | "iterable"
+  | "pardot";
 
 export type ReportFormat = "terminal" | "json" | "html" | "sarif" | "github";
 
@@ -118,6 +122,41 @@ export interface CheckOptions {
   dnsRecords?: Record<string, string[]>;
   browserIssues?: Array<{ ruleId: string; message: string }>;
   authSummary?: AuthSummary;
+  now?: string;
+  brief?: CampaignBrief;
+  policy?: TeamPolicy;
+  branches?: boolean;
+  branchCoverage?: BranchCoverage;
+}
+
+export interface CampaignBrief {
+  now?: string;
+  dates?: Array<string | { text: string; date?: string }>;
+  prices?: string[];
+  offerCodes?: string[];
+  links?: string[];
+  requiredText?: string[];
+  forbiddenText?: string[];
+  offerExpires?: string;
+}
+
+export interface TeamPolicy {
+  approvedDomains?: string[];
+  requiredFooterLinks?: string[];
+  utm?: {
+    source?: string;
+    medium?: string;
+    campaign?: string;
+    content?: string;
+    term?: string;
+  };
+  bannedWords?: string[];
+}
+
+export interface BranchCoverage {
+  engine: "liquid" | "handlebars" | "velocity";
+  scenarios: Array<{ name: string; data: Record<string, unknown> }>;
+  branches: Array<{ id: string; label: string; covered: boolean; scenario?: string }>;
 }
 
 export interface Rule {

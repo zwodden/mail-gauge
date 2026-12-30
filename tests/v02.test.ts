@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { compareSourceAndReceived } from "../src/compare/received.js";
+import { auditLocales } from "../src/locale/audit.js";
+import { coverBranches } from "../src/templating/branches.js";
+import { checkHtml } from "../src/engine.js";
+import { weekdayMismatches } from "../src/brief/check.js";
+
+describe("0.2 review features", () => {
+  it("uses a fixed now for weekday checks", () => {
+    expect(weekdayMismatches("Ships Friday, October 16, 2026", new Date("2026-10-10"))).toEqual([]);
+    expect(weekdayMismatches("Ships Friday, October 15, 2026", new Date("2026-10-10")).length).toBe(1);
+  });
+
+  it("covers Liquid branches with generated scenarios", async () => {
+    const report = await coverBranches("{% if vip %}VIP{% else %}Standard{% endif %}{% for item in items %}{{ item }}{% endfor %}");
+    expect(report.branches.length).toBe(4);
+    expect(report.branches.every((branch) => branch.covered)).toBe(true);
+    expect(report.scenarios.length).toBe(4);
+  });
+
+  it("reports platform changes between source and received HTML", () => {
+    const source = readFileSync("examples/compare/source.html", "utf8");
+    const received = readFileSync("examples/compare/received.eml", "utf8");
+    const changes = compareSourceAndReceived(source, received);
+    expect(changes.some((change) => change.kind === "link")).toBe(true);
+    expect(changes.some((change) => change.kind === "tag")).toBe(true);
+    expect(changes.some((change) => change.message.includes("lead.FirstName"))).toBe(true);
+  });
+
+  it("audits locale variants for leftover source copy and direction", () => {
+    const issues = auditLocales([
+      { file: "en.html", html: '<html lang="en"><body><p>Your October tasting box is reserved for $48.</p><a href="https://harborpine.example/notes">Notes</a></body></html>' },
+      { file: "fr.html", html: '<html lang="fr"><body><p>Your October tasting box is reserved for $48.</p><p>Prix $40.</p><a href="https://harborpine.example/other">Notes</a></body></html>' },
+      { file: "ar.html", html: '<html lang="ar"><body><p>تم الحجز مقابل $48.</p><a href="https://harborpine.example/notes">Notes</a></body></html>' },
+    ], "en.html");
+    expect(issues.some((issue) => issue.message.includes("Untranslated leftover"))).toBe(true);
+    expect(issues.some((issue) => issue.message.includes("Missing link"))).toBe(true);
+    expect(issues.some((issue) => issue.message.includes("differ"))).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('dir="rtl"'))).toBe(true);
+  });
+
+  it("applies a declarative team policy", async () => {
+    const result = await checkHtml('<!DOCTYPE html><html lang="en"><body><p>We guarantee delivery.</p><a href="https://offers.example.net/deal">Deal</a></body></html>', {
+      scenarios: false,
+      policy: { approvedDomains: ["harborpine.example"], bannedWords: ["guarantee"] },
+    });
+    expect(result.findings.some((finding) => finding.ruleId === "policy-approved-domain")).toBe(true);
+    expect(result.findings.some((finding) => finding.ruleId === "policy-banned-word")).toBe(true);
+  });
+
+  it("ships a playground bundle that does not upload HTML", () => {
+    const page = readFileSync("playground/index.html", "utf8");
+    const bundle = readFileSync("playground/mail-gauge.js", "utf8");
+    expect(page).toContain("Nothing is uploaded");
+    expect(page).toContain('sandbox="allow-same-origin"');
+    expect(page).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/);
+    expect(page).toContain("escapeHtml(finding.message)");
+    expect(page).toContain("Content-Security-Policy");
+    expect(bundle).toContain("checkHtml");
+  });
+});

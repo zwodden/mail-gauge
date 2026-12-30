@@ -112,7 +112,61 @@ examples/broken/campaign.html
 | Authentication | Offline `Authentication-Results` reporting; opt-in DKIM, SPF, DMARC, BIMI, and alignment |
 | Browser | Opt-in Playwright layout checks for overflow, overlap, clipped text, tiny text, tap targets, and dark-mode contrast |
 
-Mail Gauge ships 129 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md). The default run stays offline and does not launch a browser.
+Mail Gauge ships 145 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md). The default run stays offline and does not launch a browser.
+
+## Campaign brief
+
+Pass `--brief examples/brief/october.json` to check expected dates, prices, offer codes, links, and required or forbidden text. `--now 2026-10-10` fixes the current date so weekday, expiry, and copyright checks are reproducible.
+
+```bash
+node dist/cli.js examples/brief/october.html --brief examples/brief/october.json --now 2026-10-10 --preset marketing
+```
+
+Without a brief, Mail Gauge still flags a weekday that does not match its date, an offer end date that is already past, and a copyright year earlier than the current year.
+
+## Branch coverage
+
+`mail-gauge branches template.html` generates the scenarios needed to exercise each Liquid, Handlebars, or Velocity-subset branch, renders them, and reports covered and uncovered branches. `--branches` adds uncovered branches to a normal check.
+
+```bash
+node dist/cli.js branches examples/branches/liquid.html
+```
+
+## Source and received comparison
+
+```bash
+node dist/cli.js compare examples/compare/source.html examples/compare/received.eml
+```
+
+The comparison reports wrapped or rewritten links, stripped tags and CSS, leftover template tokens, added size, and Gmail clipping risk.
+
+## Localisation audit
+
+```bash
+node dist/cli.js locale examples/locale/en.html examples/locale/fr.html examples/locale/ar.html
+```
+
+The first file is the source language. The audit reports missing or extra links, differing prices or numbers, a missing `lang`, a wrong `dir`, and source sentences left untranslated.
+
+## Team policy
+
+Put approved domains, required footer links, UTM patterns, and banned words in config. The JSON schema is [`docs/mail-gauge.config.schema.json`](docs/mail-gauge.config.schema.json).
+
+```bash
+node dist/cli.js examples/clean/welcome.html --config examples/policy/mail-gauge.config.json --preset marketing
+```
+
+## Platform profiles
+
+`--esp` accepts `eloqua`, `ampscript`, `hubspot`, `braze`, `klaviyo`, `iterable`, and `pardot`, as well as the earlier platforms. The support matrix and official sources are in [`docs/platforms.md`](docs/platforms.md).
+
+```bash
+node dist/cli.js examples/platforms/braze.html --esp braze
+```
+
+## Playground
+
+`npm run build:playground` writes a browser bundle. Open `playground/index.html` from a static server. The page checks pasted or dropped HTML locally and shows the email in a sandboxed frame with the findings. See [`docs/playground.md`](docs/playground.md). GitHub Pages is not enabled.
 
 ## Personalisation and scenarios
 

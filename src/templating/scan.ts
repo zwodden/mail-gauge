@@ -272,6 +272,27 @@ export function scanTemplates(source: string): TemplateScan {
     });
   }
 
+  if (/\{\{\s*\$\{|custom_attribute\.\$\{/.test(source)) {
+    detected.add("braze");
+    detected.delete("liquid");
+    detected.delete("generic");
+  }
+  if (/\{%\s*unsubscribe(?:_link)?\b|\{\{\s*person\./i.test(source)) {
+    detected.add("klaviyo");
+    detected.delete("liquid");
+    detected.delete("generic");
+  }
+  if (/\{\{\s*(?:unsubscribeUrl|unsubscribeMessageTypeUrl|hostedUnsubscribeUrl)\s*\}\}/.test(source)) {
+    detected.add("iterable");
+    detected.delete("handlebars");
+    detected.delete("generic");
+  }
+  if (/\{\{\s*(?:#if\s+)?Recipient\./.test(source)) {
+    detected.add("pardot");
+    detected.delete("handlebars");
+    detected.delete("generic");
+  }
+
   const families = [...detected].filter((esp) => esp !== "generic" && esp !== "velocity");
   const mixed = families.length > 1;
 

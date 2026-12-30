@@ -1,0 +1,10 @@
+{
+  "now": "2026-10-10",
+  "dates": ["Friday, October 16, 2026"],
+  "prices": ["$48"],
+  "offerCodes": ["TASTING48"],
+  "links": ["https://harborpine.example/reserve"],
+  "requiredText": ["Unsubscribe"],
+  "forbiddenText": ["lorem ipsum"],
+  "offerExpires": "2026-10-31"
+}

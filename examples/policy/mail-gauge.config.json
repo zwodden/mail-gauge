@@ -1,0 +1,16 @@
+{
+  "preset": "marketing",
+  "policy": {
+    "approvedDomains": ["harborpine.example", "cdn.harborpine.example"],
+    "requiredFooterLinks": [
+      "https://harborpine.example/unsubscribe",
+      "https://harborpine.example/preferences"
+    ],
+    "utm": {
+      "source": "^newsletter$",
+      "medium": "^email$",
+      "campaign": "^[a-z0-9-]+$"
+    },
+    "bannedWords": ["guarantee"]
+  }
+}

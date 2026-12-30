@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Branch sample</title></head>
+<body>
+  {% if vip %}
+    <p>VIP tasting notes are ready.</p>
+  {% else %}
+    <p>Your tasting notes are ready.</p>
+  {% endif %}
+  {% for item in items %}
+    <p>{{ item }}</p>
+  {% endfor %}
+</body>
+</html>

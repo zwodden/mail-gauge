@@ -1,4 +1,4 @@
-import { resolveConfig, ruleSeverity, type FileConfig } from "./config.js";
+import { resolveConfig, ruleSeverity, type FileConfig } from "./config-resolve.js";
 import type { CheckContext } from "./context.js";
 import { parseDisableComments, isRuleDisabled } from "./disable.js";
 import { MAX_FINDINGS_PER_RULE, MAX_HTML_BYTES, MAX_TEXT_BYTES, assertInputSize, utf8Bytes } from "./limits.js";
@@ -9,8 +9,7 @@ import { maskTemplates, scanTemplates } from "./templating/scan.js";
 import type { CheckOptions, CheckResult, CoverageManifest, Finding, Rule, Severity } from "./types.js";
 import { NOT_COVERED } from "./types.js";
 import { snippetAt } from "./locations.js";
-import { authenticateDomain, authenticateMessage, memoryResolver, parseAuthenticationResults } from "./auth/check.js";
-import { runBrowserLayout } from "./browser/layout.js";
+import { parseAuthenticationResults } from "./auth/results.js";
 
 function countBytes(source: string): number {
   return utf8Bytes(source);
@@ -54,7 +53,19 @@ export function createContext(html: string, options: CheckOptions = {}, fileConf
     kind: options.kind ?? "html",
     disable: parseDisableComments(html),
     rawEml: options.rawEml,
+    now: parseNow(config.now ?? config.brief?.now),
+    brief: config.brief,
+    branchCoverage: options.branchCoverage,
   };
+}
+
+function parseNow(value: string | undefined): Date {
+  if (!value) return new Date();
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error(`Invalid --now value: ${value}`);
+  }
+  return parsed;
 }
 
 async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): Promise<void> {
@@ -62,15 +73,16 @@ async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): P
   if (options.authSummary) {
     ctx.auth = { ...options.authSummary, authenticationResults };
   } else if (ctx.config.auth) {
-    const resolver = ctx.config.dnsRecords ? memoryResolver(ctx.config.dnsRecords) : undefined;
+    const auth = await import("./auth/check.js");
+    const resolver = ctx.config.dnsRecords ? auth.memoryResolver(ctx.config.dnsRecords) : undefined;
     if (ctx.rawEml) {
-      ctx.auth = await authenticateMessage(ctx.rawEml, {
+      ctx.auth = await auth.authenticateMessage(ctx.rawEml, {
         resolver,
         sender: ctx.headers?.["return-path"] ?? ctx.headers?.from,
         ip: ctx.config.clientIp,
       });
     } else if (ctx.config.senderDomain) {
-      ctx.auth = await authenticateDomain(ctx.config.senderDomain, resolver);
+      ctx.auth = await auth.authenticateDomain(ctx.config.senderDomain, resolver);
     }
   }
   if (ctx.auth) {
@@ -86,7 +98,14 @@ async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): P
   if (options.browserIssues) {
     ctx.browserIssues = options.browserIssues;
   } else if (ctx.config.browser) {
-    ctx.browserIssues = await runBrowserLayout(ctx.source, { screenshotsDir: ctx.config.screenshotsDir });
+    const browser = await import("./browser/layout.js");
+    ctx.browserIssues = await browser.runBrowserLayout(ctx.source, { screenshotsDir: ctx.config.screenshotsDir });
+  }
+  if (options.branchCoverage) {
+    ctx.branchCoverage = options.branchCoverage;
+  } else if (ctx.config.branches) {
+    const branches = await import("./templating/branches.js");
+    ctx.branchCoverage = await branches.coverBranches(ctx.source);
   }
 }
 
@@ -146,6 +165,18 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
     }
     if (rule.meta.id.startsWith("browser-") && !ctx.config.browser) {
       coverage.rulesSkipped.push({ id: rule.meta.id, reason: "browser layout checks are opt-in" });
+      continue;
+    }
+    if (rule.meta.id === "brief-match" && !ctx.brief) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "campaign brief was not supplied" });
+      continue;
+    }
+    if (rule.meta.id.startsWith("policy-") && !ctx.config.policy) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "team policy was not configured" });
+      continue;
+    }
+    if (rule.meta.id === "template-branch-coverage" && !ctx.config.branches) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "branch coverage is opt-in" });
       continue;
     }
     coverage.rulesRun.push(rule.meta.id);

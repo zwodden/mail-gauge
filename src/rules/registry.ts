@@ -19,6 +19,8 @@ import { emlRules } from "./eml.js";
 import { depthRules } from "./depth.js";
 import { authRules } from "./auth.js";
 import { browserRules } from "./browser.js";
+import { reviewRules } from "./review.js";
+import { platformRules } from "./platform.js";
 
 export const builtinRules: Rule[] = [
   ...htmlRules,
@@ -41,6 +43,8 @@ export const builtinRules: Rule[] = [
   ...depthRules,
   ...authRules,
   ...browserRules,
+  ...reviewRules,
+  ...platformRules,
 ];
 
 export function rulesById(extra: Rule[] = []): Map<string, Rule> {

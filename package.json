@@ -1,6 +1,6 @@
 {
   "name": "mail-gauge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Deep pre-send checker for HTML email templates: clients, accessibility, templating, compliance, and more.",
   "keywords": [
     "email",
@@ -37,6 +37,7 @@
     "dist",
     "docs",
     "examples",
+    "playground",
     "action.yml",
     "LICENSE",
     "NOTICE",
@@ -53,6 +54,7 @@
     "test:watch": "vitest",
     "docs:rules": "node scripts/generate-rule-docs.mjs",
     "refresh-compat": "npm run build && node scripts/refresh-caniemail.mjs",
+    "build:playground": "npm run build && node scripts/build-playground.mjs",
     "check": "npm run lint && npm run build && npm test",
     "prepare": "npm run build",
     "prepack": "npm run build"
@@ -67,6 +69,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.1",
     "@types/node": "^24.10.1",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.1",
     "playwright": "^1.66.1",
     "tsx": "^4.21.0",

@@ -22,6 +22,9 @@ Usage:
   mail-gauge init
   mail-gauge refresh-compat
   mail-gauge compat-info
+  mail-gauge branches <file>
+  mail-gauge compare <source.html> <received.eml>
+  mail-gauge locale <variant.html...>
 
 Options:
   --text <file>           Plain-text part for cross-checks
@@ -39,6 +42,9 @@ Options:
   --sender-domain <name>  Sender domain for DNS-only auth checks
   --client-ip <ip>        Connecting IP for SPF on .eml input
   --scenario-data <file>  JSON data for sandboxed Liquid/Handlebars/Velocity renders
+  --brief <file>          Campaign brief JSON
+  --now <date>            Fixed current date for brief and offer checks
+  --branches              Generate and run conditional branch scenarios
   --browser               Enable optional Playwright layout checks
   --screenshots <dir>     Write browser screenshots to a directory
   --no-scenarios          Disable personalisation scenarios
@@ -82,6 +88,9 @@ async function main(): Promise<number> {
       "sender-domain": { type: "string" },
       "client-ip": { type: "string" },
       "scenario-data": { type: "string" },
+      brief: { type: "string" },
+      now: { type: "string" },
+      branches: { type: "boolean", default: false },
       browser: { type: "boolean", default: false },
       screenshots: { type: "string" },
       "no-scenarios": { type: "boolean", default: false },
@@ -99,9 +108,12 @@ async function main(): Promise<number> {
     return 0;
   }
   if (values.version) {
-    process.stdout.write("mail-gauge 0.1.0\n");
+    process.stdout.write("mail-gauge 0.2.0\n");
     return 0;
   }
+
+  const { useFileSnapshot } = await import("./compat/data-node.js");
+  useFileSnapshot();
 
   const command =
     positionals[0] === "check" ||
@@ -109,7 +121,10 @@ async function main(): Promise<number> {
     positionals[0] === "explain" ||
     positionals[0] === "init" ||
     positionals[0] === "refresh-compat" ||
-    positionals[0] === "compat-info"
+    positionals[0] === "compat-info" ||
+    positionals[0] === "branches" ||
+    positionals[0] === "compare" ||
+    positionals[0] === "locale"
       ? positionals[0]
       : "check";
   const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
@@ -157,6 +172,57 @@ async function main(): Promise<number> {
         : `Can I email data is already current (${result.lastUpdateDate}).\n`,
     );
     return 0;
+  }
+
+  if (command === "branches") {
+    const file = rest[0];
+    if (!file) {
+      process.stderr.write("branches requires a template file.\n");
+      return 2;
+    }
+    const { coverBranches, formatBranchCoverage } = await import("./templating/branches.js");
+    const loaded = loadInput(file);
+    const report = await coverBranches(loaded.html);
+    process.stdout.write(formatBranchCoverage(report));
+    return report.branches.every((branch) => branch.covered) ? 0 : 1;
+  }
+
+  if (command === "compare") {
+    const [sourceFile, receivedFile] = rest;
+    if (!sourceFile || !receivedFile) {
+      process.stderr.write("compare requires a source file and a received .eml or HTML file.\n");
+      return 2;
+    }
+    const { compareSourceAndReceived } = await import("./compare/received.js");
+    const source = loadInput(sourceFile);
+    const received = loadInput(receivedFile);
+    const changes = compareSourceAndReceived(source.html, received.html);
+    if (changes.length === 0) {
+      process.stdout.write("No platform changes detected.\n");
+      return 0;
+    }
+    for (const change of changes) {
+      process.stdout.write(`${change.kind}: ${change.message}\n`);
+    }
+    return 1;
+  }
+
+  if (command === "locale") {
+    if (rest.length < 2) {
+      process.stderr.write("locale requires at least two HTML variants.\n");
+      return 2;
+    }
+    const { auditLocales } = await import("./locale/audit.js");
+    const variants = rest.map((file) => ({ file, html: loadInput(file).html }));
+    const issues = auditLocales(variants, rest[0]);
+    if (issues.length === 0) {
+      process.stdout.write("Locale variants match.\n");
+      return 0;
+    }
+    for (const issue of issues) {
+      process.stdout.write(`${issue.file}: ${issue.message}\n`);
+    }
+    return 1;
   }
 
   if (command === "init") {
@@ -219,6 +285,9 @@ async function main(): Promise<number> {
       clientIp: values["client-ip"],
       browser: values.browser,
       screenshotsDir: values.screenshots,
+      now: values.now,
+      brief: values.brief ? JSON.parse(readFileSync(values.brief, "utf8")) : undefined,
+      branches: values.branches,
       scenarios: values["no-scenarios"] ? false : undefined,
       compat: values.compat as CompatMode | undefined,
       ignore: values.ignore,

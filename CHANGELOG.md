@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-30
+
+Pre-send QA for marketing operations.
+
+- Campaign brief checks for dates, prices, offer codes, links, and required or forbidden text
+- Standalone weekday/date, expired-offer, and copyright-year checks, with `--now` for a fixed date
+- Generated branch coverage for Liquid, Handlebars, and the Velocity subset
+- Source versus received comparison for rewritten links, stripped markup, leftover tokens, and size growth
+- Localisation audit for links, prices, `lang`, `dir`, and untranslated leftovers
+- Declarative team policy for approved domains, footer links, UTM patterns, and banned words
+- Platform rules for Eloqua, Marketing Cloud, HubSpot, Braze, Klaviyo, Iterable, and Account Engagement, with a support matrix
+- Client-side playground that checks HTML locally and previews it in a sandboxed frame
+
 ## 0.1.0 — 2026-12-29
 
 First public version of Mail Gauge.
