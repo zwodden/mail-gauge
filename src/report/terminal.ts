@@ -30,6 +30,7 @@ export function formatTerminal(results: CheckResult[], options: { quiet?: boolea
     lines.push(`  ${verdict}  ${errors} error(s), ${warnings} warning(s), ${infos} info`);
     if (options.coverage) {
       lines.push(`  Coverage: ${result.coverage.rulesRun.length} rules run, ${result.coverage.rulesSkipped.length} skipped`);
+      for (const { id, reason } of result.coverage.rulesSkipped) lines.push(`    Skipped ${id}: ${reason}`);
       lines.push(`  ESP syntax: ${result.detectedEsp.join(", ") || "none detected"}`);
       lines.push(`  Not covered: ${result.coverage.notCovered.join("; ")}`);
     }

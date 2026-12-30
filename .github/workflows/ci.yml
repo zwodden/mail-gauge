@@ -22,6 +22,11 @@ jobs:
       - run: npm run build
       - run: npm run build:playground
       - run: npm test
+      - name: Verify the built browser module and package contents
+        run: |
+          node --input-type=module -e "import { previewDocument } from './playground/mail-gauge.js'; if (!previewDocument('<p>Test</p>').includes('Content-Security-Policy')) process.exit(1)"
+          npm pack --dry-run --ignore-scripts --json > "$RUNNER_TEMP/mail-gauge-pack.json"
+          node -e "const [pkg] = require(process.argv[1]); if (!pkg.files.some(f => f.path === 'playground/mail-gauge.generated.js')) process.exit(1)" "$RUNNER_TEMP/mail-gauge-pack.json"
       - name: Clean sample passes
         run: >
           node dist/cli.js examples/clean/welcome.html
@@ -97,3 +102,19 @@ jobs:
         run: |
           npm run build:playground
           npx vitest run tests/playground.e2e.test.ts
+
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit full dependency tree
+        run: npm audit --audit-level=high

@@ -39,6 +39,7 @@
     "docs",
     "examples",
     "playground",
+    "playground/mail-gauge.generated.js",
     "editors",
     "action.yml",
     "LICENSE",
@@ -59,13 +60,13 @@
     "build:playground": "npm run build && node scripts/build-playground.mjs",
     "check": "npm run lint && npm run build && npm test",
     "prepare": "npm run build",
-    "prepack": "npm run build"
+    "prepack": "npm run build:playground"
   },
   "dependencies": {
     "handlebars": "^4.7.10",
     "liquidjs": "^10.31.2",
     "mailauth": "^8.2.5",
-    "parse5": "^7.2.1",
+    "parse5": "^8.1.1",
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
@@ -77,7 +78,7 @@
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.48.1",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "playwright": ">=1.40.0"

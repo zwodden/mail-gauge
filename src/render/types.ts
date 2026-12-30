@@ -1,3 +1,5 @@
+import type { MailboxAccount } from "./mailbox.js";
+
 export type ColorScheme = "light" | "dark";
 
 export interface RenderVariant {
@@ -11,13 +13,14 @@ export interface CaptureRequest {
   variant: RenderVariant;
   outputPath: string;
   subject?: string;
+  local?: MailboxAccount;
 }
 
 export interface CaptureResult {
   client: string;
   variant: string;
   scheme: ColorScheme;
-  status: "captured" | "unsupported" | "failed" | "provider";
+  status: "captured" | "unverified" | "unsupported" | "failed" | "provider";
   path?: string;
   detail: string;
 }

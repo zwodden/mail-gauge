@@ -1,4 +1,4 @@
-import { allHrefs, defineRule, draftFromOffset, isUnsubscribe } from "./helpers.js";
+import { allHrefs, defineRule, draftFromOffset, hasUnsubscribePath, isUnsubscribe } from "./helpers.js";
 import type { Rule } from "../types.js";
 
 function normalizeUrl(url: string): string {
@@ -95,7 +95,7 @@ export const plaintextRules: Rule[] = [
     },
     (ctx) => {
       if (!ctx.text) return [];
-      const htmlHas = allHrefs(ctx).some(({ href }) => isUnsubscribe(href)) || isUnsubscribe(ctx.source);
+      const htmlHas = hasUnsubscribePath(ctx);
       if (!htmlHas) return [];
       if (isUnsubscribe(ctx.text)) return [];
       return [draftFromOffset(ctx, 0, "HTML includes an unsubscribe path, but the plain-text part does not.")];

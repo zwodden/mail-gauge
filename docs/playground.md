@@ -5,7 +5,7 @@ The playground is a static page in [`playground/`](../playground/). It runs the 
 Build the browser bundle from the repository root:
 
 ```bash
-npm install
+npm ci
 npm run build:playground
 ```
 
@@ -17,7 +17,11 @@ npx --yes serve playground
 
 ## GitHub Pages
 
-The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow builds `playground/` and deploys that folder. The published page must keep `index.html` and `mail-gauge.js` together. Do not point Pages at the repository root.
+The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow builds `playground/` and deploys that folder. The published page must keep `index.html`, `mail-gauge.js` and `mail-gauge.generated.js` together. The generated module is rebuilt from locked dependencies for Pages and package builds. A fresh checkout needs the build step. Do not point Pages at the repository root.
+
+## Preview isolation
+
+The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.
 
 ## Limits
 
@@ -31,6 +35,8 @@ The Inventory tab lists every link, UTM value, image, merge tag, colour, and foo
 
 The playground score runs from 0 to 100 and has a letter grade: A at 90, B at 80, C at 70, D at 55, and F below 55.
 
-Info findings do not reduce the score. The first error for a rule costs 12 points. Each extra occurrence of that same rule costs 1.5 points. The first warning costs 4 points, and each extra occurrence costs 0.8 points. A category can lose at most 60 points, so its sub-score cannot fall below 40. The overall score is 100 minus the sum of those capped category losses, and it cannot fall below 0.
+Info findings do not reduce the score. The first error for a rule costs 12 points. Each extra error in that same rule costs 1.5 points. Warnings on an error-bearing rule add 0.8 points each. For a rule without errors, the first warning costs 4 points and each extra warning costs 0.8 points. A category can lose at most 60 points, so its sub-score cannot fall below 40. The overall score is 100 minus the sum of those capped category losses, and it cannot fall below 0.
+
+The score is a heuristic based on reported findings, not a probability of inbox placement or a legal or rendering certification. Any blocking finding remains blocking regardless of letter grade. Skipped and unavailable checks do not improve confidence.
 
 A typical marketing email with about a dozen contrast warnings and a few other warnings is meant to land between 55 and 75, not at 0.

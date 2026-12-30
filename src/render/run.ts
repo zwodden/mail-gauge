@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { checkHtml } from "../engine.js";
 import { adapterById } from "./adapters/registry.js";
 import { comparePngBytes } from "./diff.js";
-import { applyMailboxEnv, startLocalMailbox, type LocalMailbox } from "./mailbox.js";
+import { startLocalMailbox, type LocalMailbox, type MailboxAccount } from "./mailbox.js";
 import { buildMessage, sendEsp, sendSmtp } from "./smtp.js";
 import type { RenderReport, RenderVariant } from "./types.js";
 
@@ -20,22 +20,27 @@ export interface RenderOptions {
 }
 
 export async function renderEmail(options: RenderOptions): Promise<RenderReport> {
+  if (options.localMail && options.send) throw new Error("Choose one delivery path: localMail or send.");
   mkdirSync(options.outputDir, { recursive: true });
   let mailbox: LocalMailbox | undefined;
   if (options.localMail) {
     mailbox = await startLocalMailbox();
-    applyMailboxEnv(mailbox.account);
-    options.send = true;
   }
   try {
-    return await renderWithMailbox(options);
+    return await renderWithMailbox(options, mailbox?.account);
   } finally {
     await mailbox?.close();
   }
 }
 
-async function renderWithMailbox(options: RenderOptions): Promise<RenderReport> {
-  if (options.send) {
+async function renderWithMailbox(options: RenderOptions, local?: MailboxAccount): Promise<RenderReport> {
+  if (local) {
+    const from = "news@localhost";
+    await sendSmtp({
+      host: local.host, port: local.smtpPort, from, to: local.email,
+      message: buildMessage({ from, to: local.email, subject: options.subject ?? "Mail Gauge render", html: options.html }),
+    });
+  } else if (options.send) {
     if (process.env.MAIL_GAUGE_ESP_URL) {
       await sendEsp(options.html, options.subject ?? "Mail Gauge render");
     } else {
@@ -47,7 +52,8 @@ async function renderWithMailbox(options: RenderOptions): Promise<RenderReport> 
       }
       await sendSmtp({
         host,
-        port: Number(process.env.MAIL_GAUGE_SMTP_PORT ?? "25"),
+        port: Number(process.env.MAIL_GAUGE_SMTP_PORT ?? "465"),
+        secure: !["127.0.0.1", "::1"].includes(host) || (process.env.MAIL_GAUGE_SMTP_PORT ?? "465") === "465",
         from,
         to,
         user: process.env.MAIL_GAUGE_SMTP_USER,
@@ -71,9 +77,15 @@ async function renderWithMailbox(options: RenderOptions): Promise<RenderReport> 
       });
       continue;
     }
+    const used = new Set<string>();
     for (const variant of options.variants) {
-      const outputPath = join(options.outputDir, `${client}-${variant.name}-${variant.scheme}.png`);
-      const capture = await adapter.capture({ client, variant, outputPath, subject: options.subject });
+      const safeName = variant.name.replace(/[^A-Za-z0-9_-]/g, "_").slice(-100) || "variant";
+      const stem = `${client}-${safeName}-${variant.scheme === "dark" ? "dark" : "light"}`;
+      let filename = `${stem}.png`;
+      for (let n = 2; used.has(filename); n++) filename = `${stem}-${n}.png`;
+      used.add(filename);
+      const outputPath = join(options.outputDir, filename);
+      const capture = await adapter.capture({ client, variant, outputPath, subject: options.subject, local });
       const checked = await checkHtml(variant.html, { file: options.file, scenarios: false, subject: options.subject });
       const shot: RenderReport["shots"][number] = {
         ...capture,
@@ -89,7 +101,7 @@ async function renderWithMailbox(options: RenderOptions): Promise<RenderReport> 
       }
       if (shot.path && options.baselineDir) {
         try {
-          shot.baselineRatio = comparePngBytes(join(options.baselineDir, `${client}-${variant.name}-${variant.scheme}.png`), shot.path).ratio;
+          shot.baselineRatio = comparePngBytes(join(options.baselineDir, filename), shot.path).ratio;
         } catch {
           shot.baselineRatio = undefined;
         }
@@ -101,6 +113,6 @@ async function renderWithMailbox(options: RenderOptions): Promise<RenderReport> 
   return {
     file: options.file,
     shots,
-    disclaimer: "Screenshots are captures from the configured adapters. Native clients can use the local IMAP mailbox and do not need Google, Microsoft, or Yahoo accounts. Gmail web, Outlook.com, and Yahoo web are experimental and unverified. iPhone Mail is unsupported without a real device.",
+    disclaimer: "Fake webmail is a Chromium simulation. Device screenshots are unverified until a reviewer confirms the message and theme. Use received with a cropped screenshot for manual evidence.",
   };
 }

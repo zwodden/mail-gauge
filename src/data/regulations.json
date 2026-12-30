@@ -37,7 +37,7 @@
         {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Commercial email must explain how to opt out."},
         {"id": "subject", "mode": "manual", "appliesTo": "marketing", "text": "The subject line must not be deceptive."},
         {"id": "headers", "mode": "manual", "appliesTo": "both", "text": "From, Reply-To, and routing information must be accurate."},
-        {"id": "ad-identification", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "If the team requires advertisement identification wording, that wording must appear."},
+        {"id": "ad-identification", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Confirm whether advertisement identification is legally required (including the prior affirmative consent exception); if applicable, supply the approved wording."},
         {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour opt-outs within 10 business days and keep the mechanism working for 30 days."}
       ]
     },
@@ -50,7 +50,7 @@
         {"id": "address", "mode": "automated", "appliesTo": "marketing", "check": "address", "text": "Sender mailing address should be present."},
         {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Team-supplied sender identification must appear."},
         {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep proof of express or implied consent."},
-        {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour unsubscribes within 10 business days."}
+        {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour unsubscribes within 10 business days and keep the mechanism working for at least 60 days."}
       ]
     },
     {
@@ -68,9 +68,11 @@
       "id": "india-dpdp",
       "name": "India DPDP",
       "source": "https://www.meity.gov.in/data-protection-framework",
+      "sourceSecondary": "https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf",
       "requirements": [
         {"id": "disclosure", "mode": "configurable", "appliesTo": "both", "check": "disclosure", "text": "Team-supplied notice text must appear when the pack requires it."},
-        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent records for personal data processing."},
+        {"id": "commencement", "mode": "manual", "appliesTo": "both", "text": "Verify phased commencement and applicability. Most core duties in sections 3–17 commence 18 months after the 13 November 2025 Gazette notification."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Document consent where it is the basis for personal data processing."},
         {"id": "rights", "mode": "manual", "appliesTo": "both", "text": "Provide a path for access, correction, and erasure requests."}
       ]
     },
@@ -164,7 +166,7 @@
       "source": "https://senders.yahooinc.com/best-practices/",
       "requirements": [
         {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Marketing messages need a visible unsubscribe link."},
-        {"id": "one-click", "mode": "automated", "appliesTo": "marketing", "check": "one-click", "text": "Bulk marketing mail should include List-Unsubscribe when the input is an .eml file."},
+        {"id": "one-click", "mode": "automated", "appliesTo": "marketing", "check": "one-click", "text": "Bulk marketing mail needs a functioning unsubscribe header. Yahoo accepts mailto and recommends RFC 8058 POST. Syntax alone is not proof the endpoint works."},
         {"id": "auth", "mode": "manual", "appliesTo": "both", "text": "SPF, DKIM, and DMARC are infrastructure checks."},
         {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour unsubscribes within 2 days."}
       ]

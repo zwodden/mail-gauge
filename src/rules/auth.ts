@@ -1,3 +1,4 @@
+import { receiverResults } from "../auth/results.js";
 import { defineRule, draftFromOffset } from "./helpers.js";
 import type { Rule } from "../types.js";
 
@@ -19,9 +20,12 @@ export const authRules: Rule[] = [
     },
     (ctx) => {
       const results = ctx.auth?.authenticationResults ?? [];
-      const failing = results.filter((line) => /\b(?:dkim|spf|dmarc|bimi)=(?:fail|softfail|permerror|temperror)\b/i.test(line));
+      const failing = results.flatMap((line) => receiverResults(line)?.results ?? [])
+        .filter(({ result }) => ["fail", "softfail", "hardfail", "permerror", "temperror"].includes(result));
       if (failing.length === 0) return [];
-      return [draftFromOffset(ctx, 0, `Authentication-Results reports a failure: ${failing[0]}`)];
+      const methods = [...new Set(failing.map(({ method, result }) => `${method}=${result}`))];
+      return [draftFromOffset(ctx, 0, `Authentication-Results reports a failure: ${methods.join(", ")}. Confirm the receiver and original headers.`)];
+
     },
   ),
   defineRule(
@@ -31,13 +35,16 @@ export const authRules: Rule[] = [
       severity: "error",
       title: "DKIM verification failed",
       summary: "With --auth, received .eml files are checked for a passing DKIM signature.",
-      rationale: "A missing or broken DKIM signature fails DMARC alignment and weakens inbox placement.",
+      rationale: "DKIM helps authenticate the message. DMARC can also pass through aligned SPF.",
       fix: "Sign the message with a DKIM key published for the From domain, and keep the signed headers intact.",
       limitations: "DKIM verification needs DNS and is opt-in. Tests inject a resolver and do not use live DNS.",
     },
     (ctx) => {
       if (!requireAuth(ctx) || ctx.kind !== "eml" || !ctx.auth) return [];
       if (ctx.auth.dkim.some((entry) => entry.result === "pass")) return [];
+      if (ctx.auth.dkim.some((entry) => entry.result === "temperror")) {
+        return [draftFromOffset(ctx, 0, "DKIM temporarily unavailable. Retry verification.", { severity: "warning" })];
+      }
       const detail = ctx.auth.dkim[0]?.result ?? "none";
       return [draftFromOffset(ctx, 0, `No passing DKIM signature was found (${detail}).`)];
     },
@@ -78,6 +85,7 @@ export const authRules: Rule[] = [
       if (!requireAuth(ctx) || !ctx.auth?.dmarc) return [];
       const result = ctx.auth.dmarc.result;
       if (result === "pass" || result === "record") return [];
+      if (result === "temperror") return [draftFromOffset(ctx, 0, "DMARC lookup temporarily unavailable. Retry verification.", { severity: "warning" })];
       return [draftFromOffset(ctx, 0, `DMARC result is ${result}${ctx.auth.dmarc.policy ? ` (p=${ctx.auth.dmarc.policy})` : ""}.`)];
     },
   ),

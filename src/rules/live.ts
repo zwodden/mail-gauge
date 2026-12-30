@@ -1,5 +1,5 @@
-import { allHrefs, defineRule } from "./helpers.js";
-import { getAttr } from "../parse/html.js";
+import { allHrefs, defineRule, isUnsubscribe } from "./helpers.js";
+import { getAttr, textContent } from "../parse/html.js";
 import { MAX_LIVE_URLS } from "../limits.js";
 import type { Rule } from "../types.js";
 
@@ -18,7 +18,8 @@ export const liveRules: Rule[] = [
     async (ctx) => {
       if (!ctx.config.liveLinks) return [];
       const urls = new Set<string>();
-      for (const { href } of allHrefs(ctx)) {
+      for (const { element, href } of allHrefs(ctx)) {
+        if (isUnsubscribe(href) || isUnsubscribe(textContent(element))) continue;
         if (/^https?:\/\//i.test(href)) urls.add(href);
       }
       for (const image of ctx.parsed.elements.filter((element) => element.tagName === "img")) {

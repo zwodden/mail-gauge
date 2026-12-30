@@ -1,5 +1,6 @@
 import {
   checkHtml,
+  previewDocument as buildPreview,
   formatHtml,
   ruleCatalog,
   MAIL_GAUGE_VERSION,
@@ -84,11 +85,7 @@ function download(filename, blob) {
 }
 
 function previewDocument(html) {
-  const scheme = previewScheme === "dark" ? "dark" : "light";
-  const guard = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:;"><meta name="color-scheme" content="${scheme}"><style>:root{color-scheme:${scheme};}</style>`;
-  const guarded = html.replace(/<head([^>]*)>/i, `<head$1>${guard}`);
-  if (guarded === html) return `${guard}${html}`;
-  return guarded;
+  return buildPreview(html, previewScheme);
 }
 
 function renderSource(html, highlightLine) {
@@ -194,7 +191,7 @@ function renderSummary(result, scored) {
   summaryBar.innerHTML = `
     <div class="score-row">
       <div><b id="score">${scored.score}</b> <span class="grade" id="grade">${scored.grade}</span></div>
-      <div class="muted">${result.summary.errors} error findings, ${result.summary.warnings} warnings, ${result.summary.infos} info. Info does not reduce the score.</div>
+      <div class="muted"><strong>${result.summary.passed ? "No blocking findings" : "Blocking findings — review before sending"}</strong> · ${result.summary.errors} error findings, ${result.summary.warnings} warnings, ${result.summary.infos} info. The score is a heuristic, not proof of rendering, delivery, or compliance. Info does not reduce the score.</div>
       <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/playground.md#score">How the score is calculated</a>
     </div>
     <div class="bars" id="category-bars">

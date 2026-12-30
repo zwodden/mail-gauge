@@ -151,3 +151,112 @@ describe("render adapters", () => {
     }
   });
 });
+
+describe("render privacy and evidence", () => {
+  it("uses only the loopback mailbox even when an ESP is configured and leaves the environment unchanged", async () => {
+    const { vi } = await import("vitest");
+    const fetchSpy = vi.fn(() => { throw new Error("unexpected outbound request"); });
+    vi.stubGlobal("fetch", fetchSpy);
+    vi.stubEnv("MAIL_GAUGE_ESP_URL", "https://sender.example/preview");
+    vi.stubEnv("MAIL_GAUGE_ESP_KEY", "synthetic");
+    vi.stubEnv("MAIL_GAUGE_SEED_TO", "external@seed.example");
+    try {
+      const result = await renderEmail({
+        file: "note.html", html: "<p>Note</p>", clients: [], variants: [], localMail: true,
+        outputDir: mkdtempSync(join(tmpdir(), "local-render-")),
+      });
+      expect(result.shots).toEqual([]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(process.env.MAIL_GAUGE_SEED_TO).toBe("external@seed.example");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("never claims an inbox landing page is a message screenshot", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("MAIL_GAUGE_GMAIL_STATE", "unused.json");
+    try {
+      const result = await adapterById("gmail-web")!.capture({
+        client: "gmail-web", variant: { name: "default", html: "Note", scheme: "light" }, outputPath: "unused.png",
+      });
+      expect(result.status).toBe("unsupported");
+      expect(result.path).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("renders each simulated variant separately inside the output directory", async () => {
+    if (process.env.MAIL_GAUGE_REQUIRE_BROWSER !== "1") return;
+    const outputDir = mkdtempSync(join(tmpdir(), "variant-render-"));
+    const report = await renderEmail({
+      file: "note.html", html: "Note", clients: ["fake-webmail"], outputDir,
+      variants: [
+        { name: "../note", html: "<p>Short</p>", scheme: "light" },
+        { name: "../note", html: "<h1>Longer heading</h1>", scheme: "light" },
+      ],
+    });
+    expect(report.shots.map((shot) => shot.status)).toEqual(["captured", "captured"]);
+    const [a, b] = report.shots.map((shot) => shot.path!);
+    expect(a).not.toBe(b);
+    expect(a).toMatch(/fake-webmail-___note-light\.png$/);
+    expect(comparePngBytes(a!, b!).ratio).toBeGreaterThan(0);
+    expect(formatRenderHtml(report)).not.toContain(outputDir);
+  });
+});
+
+it("rejects unsupported IMAP authentication without authorizing mailbox reads", async () => {
+  const { connect } = await import("node:net");
+  const mailbox = await startLocalMailbox();
+  const socket = connect(mailbox.account.imapPort, mailbox.account.host);
+  try {
+    const response = await new Promise<string>((resolve, reject) => {
+      let text = "";
+      socket.on("error", reject);
+      socket.on("data", (chunk) => { text += String(chunk); });
+      socket.on("end", () => resolve(text));
+      socket.write("A1 AUTHENTICATE PLAIN\r\nA2 SELECT INBOX\r\nA3 LOGOUT\r\n");
+    });
+    expect(response).toContain("A1 NO");
+    expect(response).toContain("A2 NO");
+  } finally {
+    socket.destroy();
+    await mailbox.close();
+  }
+});
+
+it("isolates local mailbox credentials per run and closes idle clients", async () => {
+  const { connect } = await import("node:net");
+  const a = await startLocalMailbox();
+  const b = await startLocalMailbox();
+  const socket = connect(a.account.imapPort, a.account.host);
+  await new Promise<void>((resolve, reject) => {
+    socket.once("data", () => resolve());
+    socket.once("error", reject);
+  });
+  try {
+    expect(a.account.pass).not.toEqual(b.account.pass);
+    expect(a.account.pass).toHaveLength(36);
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+    socket.destroy();
+  }
+});
+
+it("requires explicit local delivery for device capture even if unrelated IMAP settings exist", async () => {
+  const { vi } = await import("vitest");
+  vi.stubEnv("MAIL_GAUGE_ALLOW_DEVICE_CAPTURE", "1");
+  vi.stubEnv("MAIL_GAUGE_IMAP_HOST", "seed.example");
+  try {
+    const result = await adapterById("android-gmail")!.capture({
+      client: "android-gmail", variant: { name: "note", html: "Note", scheme: "light" }, outputPath: "unused.png",
+    });
+    expect(result.status).toBe("unsupported");
+    expect(result.detail).toContain("--local-mail");
+    await expect(renderEmail({ file: "note", html: "Note", variants: [], clients: [], outputDir: ".", localMail: true, send: true })).rejects.toThrow(/one delivery path/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

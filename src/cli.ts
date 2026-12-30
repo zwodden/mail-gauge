@@ -38,23 +38,26 @@ Usage:
   mail-gauge mcp
   mail-gauge render <file> --client fake-webmail
   mail-gauge inventory <file>
+  mail-gauge received --mailbox gmail|outlook --message-key <key> --expect-id <Message-ID>
+  mail-gauge received <message.eml> [--receiver <authserv-id>] [--placement inbox|spam|other|unknown]
+                      [--expect-id <Message-ID>] [--capture <png> --client <label> --scheme light|dark]
 
 Options:
   --text <file>           Plain-text part for cross-checks
   --subject <text>        Subject line
   --preheader <text>      Preheader text
   --preset <name>         standard | marketing | transactional | strict
-  --esp <name>            auto | marketo | liquid | handlebars | ampscript | eloqua | mailchimp | hubspot | velocity
+  --esp <name>            auto | marketo | liquid | handlebars | ampscript | eloqua | mailchimp | hubspot | velocity | braze | klaviyo | iterable | pardot | generic
   --format <name>         terminal | json | html | sarif | github
   --output <file>         Write the report to a file
   --config <file>         Config file path
   --fail-on <level>       error | warning | info | none
   --max-warnings <n>      Fail if warnings exceed n
-  --live                  Enable SSRF-safe live link checks
+  --live                  Enable live link checks with address and redirect safeguards
   --auth                  Enable opt-in DKIM/SPF/DMARC/BIMI checks
   --sender-domain <name>  Sender domain for DNS-only auth checks
   --client-ip <ip>        Connecting IP for SPF on .eml input
-  --scenario-data <file>  JSON data for sandboxed Liquid/Handlebars/Velocity renders
+  --scenario-data <file>  JSON data for worker-limited Liquid/Handlebars/Velocity subset
   --brief <file>          Campaign brief JSON
   --now <date>            Fixed current date for brief and offer checks
   --branches              Generate and run conditional branch scenarios
@@ -148,6 +151,12 @@ async function main(): Promise<number> {
       sender: { type: "string" },
       scheme: { type: "string" },
       send: { type: "boolean", default: false },
+      mailbox: { type: "string" },
+      "message-key": { type: "string" },
+      receiver: { type: "string" },
+      placement: { type: "string" },
+      "expect-id": { type: "string" },
+      capture: { type: "string" },
       "local-mail": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
       version: { type: "boolean", short: "v", default: false },
@@ -197,10 +206,51 @@ async function main(): Promise<number> {
     positionals[0] === "compliance" ||
     positionals[0] === "pack" ||
     positionals[0] === "render" ||
+    positionals[0] === "received" ||
     positionals[0] === "inventory"
       ? positionals[0]
       : "check";
   const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
+
+  if (command === "received") {
+    const file = rest[0];
+    const mailbox = values.mailbox;
+    if (mailbox !== undefined && mailbox !== "gmail" && mailbox !== "outlook") throw new Error("Choose gmail or outlook.");
+    if (mailbox && (rest.length || values.placement !== undefined || !values["message-key"] || !values["expect-id"])) {
+      throw new Error("Mailbox mode requires --message-key and --expect-id. Omit local files and --placement.");
+    }
+    if (!mailbox && (!file || rest.length !== 1 || !/\.eml$/i.test(file) || values["message-key"] !== undefined)) {
+      throw new Error("received requires one original .eml file or explicit --mailbox mode.");
+    }
+    if (values.send || values.provider || values.auth || values.live || values.ai || values["local-mail"]) {
+      throw new Error("Use check separately for authentication or live checks. Sending is disabled for received.");
+    }
+    if (!["terminal", "html", "json"].includes(values.format)) throw new Error("received supports terminal, html or json.");
+    if (!values.capture && (values.client || values.scheme)) throw new Error("Use --client and --scheme with --capture.");
+    const { inspectReceived, formatReceipt, formatReceiptHtml, MAX_CAPTURE_BYTES } = await import("./received/inspect.js");
+    const { MAX_EML_BYTES } = await import("./limits.js");
+    const { statSync } = await import("node:fs");
+    const readBounded = (path: string, limit: number) => {
+      const stat = statSync(path);
+      if (!stat.isFile() || stat.size > limit) throw new Error("Input must be a regular file within the size limit.");
+      return readFileSync(path);
+    };
+    const png = values.capture ? readBounded(values.capture, MAX_CAPTURE_BYTES) : undefined;
+    const shared = { receiver: values.receiver, client: values.client, scheme: values.scheme, capture: png };
+    const result = mailbox
+      ? await (await import("./received/mailbox.js")).inspectMailbox({
+          ...shared, mailbox, messageKey: values["message-key"]!, expectedMessageId: values["expect-id"]!,
+          accessToken: process.env[mailbox === "gmail" ? "MAIL_GAUGE_GMAIL_ACCESS_TOKEN" : "MAIL_GAUGE_OUTLOOK_ACCESS_TOKEN"] ?? "",
+        })
+      : inspectReceived(readBounded(file!, MAX_EML_BYTES), {
+          ...shared, placement: values.placement, expectedMessageId: values["expect-id"],
+        });
+    const output = values.format === "json" ? JSON.stringify(result, null, 2) + "\n"
+      : values.format === "html" ? formatReceiptHtml(result, png) : formatReceipt(result);
+    if (values.output) writeFileSync(values.output, output, { flag: "wx", mode: 0o600 });
+    else process.stdout.write(output);
+    return 0;
+  }
 
   if (command === "rules") {
     const counts = ruleCountsByCategory();
@@ -467,6 +517,9 @@ async function main(): Promise<number> {
       process.stderr.write("render requires an HTML or .eml file.\n");
       return 2;
     }
+    if (values["local-mail"] && (values.send || values.provider)) {
+      throw new Error("--local-mail cannot be combined with --send or --provider.");
+    }
     const loaded = loadInput(file);
     const { renderEmail } = await import("./render/run.js");
     const { formatRenderHtml, formatRenderJson } = await import("./render/report.js");
@@ -517,7 +570,7 @@ async function main(): Promise<number> {
     mkdirSync(outputDir, { recursive: true });
     writeFileSync(reportPath, formatted);
     process.stdout.write(`Wrote ${reportPath}\n`);
-    return report.shots.some((shot) => shot.status === "failed") ? 1 : 0;
+    return report.shots.some((shot) => shot.status === "failed" || shot.status === "unsupported" || shot.status === "unverified") ? 1 : 0;
   }
 
   if (command === "mcp") {

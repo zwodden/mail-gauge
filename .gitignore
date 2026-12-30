@@ -7,3 +7,8 @@ coverage/
 .vscode/
 *.tsbuildinfo
 mail-gauge-report.html
+mail-gauge-render/
+mail-gauge-private/
+.env
+.env.local
+playground/mail-gauge.generated.js

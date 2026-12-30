@@ -89,11 +89,10 @@ function worstSeverity(findings: Finding[]): Severity {
   return "info";
 }
 
-function rulePenalty(severity: Severity, occurrences: number): number {
-  if (severity === "info" || occurrences <= 0) return 0;
-  const base = severity === "error" ? ERROR_BASE : WARNING_BASE;
-  const extra = severity === "error" ? ERROR_EXTRA : WARNING_EXTRA;
-  return base + Math.max(0, occurrences - 1) * extra;
+function rulePenalty(errors: number, warnings: number): number {
+  if (errors > 0) return ERROR_BASE + (errors - 1) * ERROR_EXTRA + warnings * WARNING_EXTRA;
+  if (warnings > 0) return WARNING_BASE + (warnings - 1) * WARNING_EXTRA;
+  return 0;
 }
 
 export function scoreFindings(
@@ -113,7 +112,9 @@ export function scoreFindings(
 
   for (const [ruleId, ruleFindings] of grouped) {
     const severity = worstSeverity(ruleFindings);
-    const penalty = rulePenalty(severity, ruleFindings.length);
+    const errors = ruleFindings.filter((finding) => finding.severity === "error").length;
+    const warnings = ruleFindings.filter((finding) => finding.severity === "warning").length;
+    const penalty = rulePenalty(errors, warnings);
     if (penalty <= 0) continue;
     const meta = catalog.get(ruleId);
     const category = scoreCategoryFor(meta?.category);
@@ -121,7 +122,7 @@ export function scoreFindings(
     impacts.push({
       ruleId,
       severity,
-      occurrences: ruleFindings.length,
+      occurrences: errors + warnings,
       points: penalty,
       fix: ruleFindings[0]?.fix ?? meta?.fix ?? "",
     });

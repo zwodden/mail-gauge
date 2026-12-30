@@ -44,7 +44,7 @@ export function isSafePublicUrl(raw: string): { ok: boolean; reason?: string; ur
   return { ok: true, url };
 }
 
-async function resolvePublic(hostname: string): Promise<{ address: string; family: 4 | 6 }> {
+async function resolvePublic(hostname: string, signal: AbortSignal): Promise<{ address: string; family: 4 | 6 }> {
   const host = normalizeHost(hostname);
   if (isIP(host)) {
     if (isPrivateAddress(host)) {
@@ -52,12 +52,19 @@ async function resolvePublic(hostname: string): Promise<{ address: string; famil
     }
     return { address: host, family: isIP(host) === 6 ? 6 : 4 };
   }
-  const records = await lookup(host, { all: true, verbatim: true });
+  signal.throwIfAborted();
+  let onAbort: () => void;
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => reject(new Error("DNS lookup timed out."));
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  const records = await Promise.race([lookup(host, { all: true, verbatim: true }), aborted])
+    .finally(() => signal.removeEventListener("abort", onAbort));
   if (records.length === 0) {
     throw new Error("Host did not resolve.");
   }
   for (const record of records) {
-    if (isPrivateAddress(record.address) || isPrivateHost(record.address)) {
+    if (!isIP(record.address) || isPrivateAddress(record.address) || isPrivateHost(record.address)) {
       throw new Error(`Host resolved to a private address (${record.address}).`);
     }
   }
@@ -68,7 +75,7 @@ async function resolvePublic(hostname: string): Promise<{ address: string; famil
 function requestPinned(
   target: ResolvedTarget,
   method: "HEAD" | "GET",
-  timeoutMs: number,
+  signal: AbortSignal,
   collectBody = false,
 ): Promise<{ status: number; location?: string; body?: string }> {
   const lib = target.url.protocol === "https:" ? https : http;
@@ -86,43 +93,48 @@ function requestPinned(
           "user-agent": "mail-gauge/0.1 (+https://github.com/zwodden/mail-gauge)",
           accept: "*/*",
         },
-        timeout: timeoutMs,
+        signal,
+        agent: false,
         lookup: (_hostname, _options, callback) => {
           callback(null, target.address, target.family);
         },
       },
       (response) => {
+        const meta = {
+          status: response.statusCode ?? 0,
+          location: typeof response.headers.location === "string" ? response.headers.location : undefined,
+        };
+        response.on("error", reject);
+        if (!collectBody || (meta.status >= 300 && meta.status < 400)) {
+          resolve(meta);
+          response.destroy();
+          return;
+        }
         let received = 0;
         const chunks: Buffer[] = [];
         response.on("data", (chunk: Buffer) => {
           received += chunk.length;
-          if (collectBody && received <= MAX_BODY_BYTES) {
-            chunks.push(chunk);
-          }
           if (received > MAX_BODY_BYTES) {
+            reject(new Error("Landing page exceeded the 64000-byte inspection limit."));
             response.destroy();
+            return;
           }
+          chunks.push(chunk);
         });
-        response.on("end", () => {
-          resolve({
-            status: response.statusCode ?? 0,
-            location: typeof response.headers.location === "string" ? response.headers.location : undefined,
-            body: collectBody ? Buffer.concat(chunks).toString("utf8") : undefined,
-          });
+        response.on("end", () => resolve({ ...meta, body: Buffer.concat(chunks).toString("utf8") }));
+        response.on("close", () => {
+          if (!response.complete) reject(new Error("Response closed before the body was complete."));
         });
-        response.on("error", reject);
       },
     );
-    req.on("timeout", () => {
-      req.destroy(new Error("Request timed out."));
-    });
     req.on("error", reject);
     req.end();
   });
 }
 
-async function pin(url: URL): Promise<ResolvedTarget> {
-  const resolved = await resolvePublic(url.hostname);
+async function pin(url: URL, signal: AbortSignal): Promise<ResolvedTarget> {
+  signal.throwIfAborted();
+  const resolved = await resolvePublic(url.hostname, signal);
   return { url, ...resolved };
 }
 
@@ -132,11 +144,12 @@ export async function checkLiveUrl(raw: string, timeoutMs = 5000): Promise<LiveC
     return { url: raw, ok: true, skipped: true, reason: safety.reason };
   }
   try {
-    let current = await pin(safety.url);
+    const signal = AbortSignal.timeout(timeoutMs);
+    let current = await pin(safety.url, signal);
     for (let hop = 0; hop < 4; hop += 1) {
-      let response = await requestPinned(current, "HEAD", timeoutMs);
+      let response = await requestPinned(current, "HEAD", signal);
       if (response.status === 405 || response.status === 403 || response.status === 501) {
-        response = await requestPinned(current, "GET", timeoutMs);
+        response = await requestPinned(current, "GET", signal);
       }
       if (response.status >= 300 && response.status < 400) {
         if (!response.location) {
@@ -147,7 +160,7 @@ export async function checkLiveUrl(raw: string, timeoutMs = 5000): Promise<LiveC
         if (!nextSafety.ok || !nextSafety.url) {
           return { url: raw, ok: false, status: response.status, reason: nextSafety.reason ?? "Unsafe redirect." };
         }
-        current = await pin(nextSafety.url);
+        current = await pin(nextSafety.url, signal);
         continue;
       }
       return {
@@ -173,9 +186,10 @@ export async function fetchPublicPage(
     return { url: raw, ok: false, skipped: true, reason: safety.reason };
   }
   try {
-    let current = await pin(safety.url);
+    const signal = AbortSignal.timeout(timeoutMs);
+    let current = await pin(safety.url, signal);
     for (let hop = 0; hop < 4; hop += 1) {
-      const response = await requestPinned(current, "GET", timeoutMs, true);
+      const response = await requestPinned(current, "GET", signal, true);
       if (response.status >= 300 && response.status < 400) {
         if (!response.location) {
           return { url: raw, ok: false, status: response.status, reason: "Redirect without a Location header." };
@@ -185,7 +199,7 @@ export async function fetchPublicPage(
         if (!nextSafety.ok || !nextSafety.url) {
           return { url: raw, ok: false, status: response.status, reason: nextSafety.reason ?? "Unsafe redirect." };
         }
-        current = await pin(nextSafety.url);
+        current = await pin(nextSafety.url, signal);
         continue;
       }
       return {

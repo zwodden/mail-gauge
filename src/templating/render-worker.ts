@@ -1,9 +1,10 @@
 import { parentPort, workerData } from "node:worker_threads";
 import { Liquid } from "liquidjs";
 import Handlebars from "handlebars";
+import { renderVelocitySubset } from "./velocity.js";
 
 interface WorkerInput {
-  engine: "liquid" | "handlebars";
+  engine: "liquid" | "handlebars" | "velocity";
   source: string;
   data: Record<string, unknown>;
   timeoutMs: number;
@@ -26,6 +27,7 @@ const blockedFs = {
 };
 
 async function render(input: WorkerInput): Promise<string> {
+  if (input.engine === "velocity") return renderVelocitySubset(input.source, input.data);
   if (input.engine === "liquid") {
     const engine = new Liquid({
       fs: blockedFs as never,

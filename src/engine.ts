@@ -37,6 +37,7 @@ export function createContext(html: string, options: CheckOptions = {}, fileConf
   const mso = scanMso(html);
   const maskedTemplates = maskTemplates(html, templates);
   const masked = maskMsoOnly(maskedTemplates, mso);
+  const parsed = parseHtml(masked);
   return {
     source: html,
     masked,
@@ -44,14 +45,14 @@ export function createContext(html: string, options: CheckOptions = {}, fileConf
     text: options.text,
     subject: options.subject,
     preheader: options.preheader,
-    parsed: parseHtml(masked),
+    parsed,
     mso,
     templates,
     config,
     htmlBytes: countBytes(html),
     headers: options.headers,
     kind: options.kind ?? "html",
-    disable: parseDisableComments(html),
+    disable: parseDisableComments(parsed.comments),
     rawEml: options.rawEml,
     now: parseNow(config.now ?? config.brief?.now),
     brief: config.brief,
@@ -78,7 +79,7 @@ async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): P
     if (ctx.rawEml) {
       ctx.auth = await auth.authenticateMessage(ctx.rawEml, {
         resolver,
-        sender: ctx.headers?.["return-path"] ?? ctx.headers?.from,
+        sender: ctx.headers?.["return-path"]?.trim().replace(/^<|>$/g, "") || undefined,
         ip: ctx.config.clientIp,
       });
     } else if (ctx.config.senderDomain) {
@@ -109,6 +110,25 @@ async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): P
   }
 }
 
+function missingEvidence(id: string, ctx: CheckContext, options: CheckOptions): string | undefined {
+  if (id.startsWith("plaintext-") && id !== "plaintext-missing" && ctx.text === undefined) return "plain text was not supplied";
+  if ((id === "content-subject" || id === "spam-all-caps-subject") && ctx.subject === undefined) return "subject was not supplied";
+  if (id.startsWith("template-scenario-") && !ctx.templates.tokens.some((token) => token.kind === "variable")) return "no merge variables to simulate";
+  if (id.startsWith("eml-") && !ctx.headers) return "message headers were not supplied";
+  if (id === "eml-one-click" && !ctx.headers?.["list-unsubscribe"]) return "List-Unsubscribe is absent, see eml-list-unsubscribe";
+  if (id === "auth-results") {
+    return ctx.auth?.authenticationResults.length ? undefined : "Authentication-Results was not supplied";
+  }
+  if (!id.startsWith("auth-")) return undefined;
+  if (!ctx.auth || (!options.authSummary && !ctx.rawEml && !ctx.config.senderDomain)) return "no message or sender domain to authenticate";
+  if (id === "auth-dkim" && (ctx.auth.mode !== "message" || ctx.kind !== "eml")) return "DKIM verification needs the received message";
+  if (id === "auth-alignment" && (ctx.auth.mode !== "message" || !ctx.auth.dmarc)) return "message alignment evidence unavailable";
+  if (id === "auth-spf" && !ctx.auth.spf) return "SPF needs a DNS record lookup or the connecting IP and envelope sender";
+  if (id === "auth-dmarc" && !ctx.auth.dmarc) return "DMARC result unavailable";
+  if (id === "auth-bimi" && !ctx.auth.bimi) return "BIMI result unavailable";
+  return undefined;
+}
+
 export async function checkHtml(html: string, options: CheckOptions = {}, fileConfig: FileConfig = {}): Promise<CheckResult> {
   const ctx = createContext(html, options, fileConfig);
   await attachOptionalChecks(ctx, options);
@@ -134,6 +154,10 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
   };
 
   for (const rule of rules) {
+    if (ctx.disable.file.has("*") || ctx.disable.file.has(rule.meta.id.toLowerCase())) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "disabled by file-level comment" });
+      continue;
+    }
     const severity = ruleSeverity(rule.meta.id, rule.meta.severity, ctx.config);
     if (severity === "off") {
       coverage.rulesSkipped.push({ id: rule.meta.id, reason: "disabled by configuration or preset" });
@@ -183,6 +207,11 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
       coverage.rulesSkipped.push({ id: rule.meta.id, reason: "privacy region profile was not selected" });
       continue;
     }
+    const reason = missingEvidence(rule.meta.id, ctx, options);
+    if (reason) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason });
+      continue;
+    }
     coverage.rulesRun.push(rule.meta.id);
     const drafts = (await rule.check(ctx)).slice(0, MAX_FINDINGS_PER_RULE);
     for (const draft of drafts) {
@@ -192,7 +221,7 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
       }
       findings.push({
         ruleId: rule.meta.id,
-        severity: (draft.severity ?? severity) as Severity,
+        severity: (ctx.config.rules[rule.meta.id] ?? draft.severity ?? severity) as Severity,
         message: draft.message,
         fix: draft.fix ?? rule.meta.fix,
         file: ctx.file,
@@ -222,7 +251,10 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
 export async function runRule(ruleId: string, html: string, options: CheckOptions = {}): Promise<Finding[]> {
   const result = await checkHtml(html, {
     ...options,
-    rules: Object.fromEntries(builtinRules.concat(options.customRules ?? []).map((rule) => [rule.meta.id, rule.meta.id === ruleId ? rule.meta.severity : "off"])),
+    rules: {
+      ...Object.fromEntries(builtinRules.concat(options.customRules ?? []).filter((rule) => rule.meta.id !== ruleId).map((rule) => [rule.meta.id, "off"])),
+      ...(options.rules?.[ruleId] ? { [ruleId]: options.rules[ruleId] } : {}),
+    },
   });
   return result.findings.filter((finding) => finding.ruleId === ruleId);
 }

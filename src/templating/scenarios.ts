@@ -1,5 +1,5 @@
 import type { TemplateScan, TemplateToken } from "./scan.js";
-import { isPersonalizationField } from "./scan.js";
+import { hubspotFallback, isPersonalizationField } from "./scan.js";
 
 export type ScenarioName = "empty" | "long" | "special";
 
@@ -20,7 +20,7 @@ function fallbackValue(token: TemplateToken): string | undefined {
   if (liquid?.[1]) {
     return liquid[1].trim();
   }
-  return undefined;
+  return token.esp === "hubspot" ? hubspotFallback(token.raw) : undefined;
 }
 
 function replacement(token: TemplateToken, scenario: ScenarioName): string {

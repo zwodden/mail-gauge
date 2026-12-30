@@ -19,51 +19,49 @@ function lineOf(source: string, offset: number): number {
   return line;
 }
 
-export function parseDisableComments(source: string): DisableState {
+export function parseDisableComments(comments: Array<{ data: string; line: number; column: number }>): DisableState {
   const file = new Set<string>();
   const nextLine = new Map<number, Set<string>>();
   const ranges: DisableState["ranges"] = [];
   const open = new Map<string, number>();
+  const events: Array<{ line: number; column: number; kind: "disable" | "enable"; id: string }> = [];
 
-  for (const match of source.matchAll(DISABLE_FILE)) {
-    file.add((match[1] ?? "").toLowerCase());
-  }
-  for (const match of source.matchAll(DISABLE_NEXT)) {
-    const line = lineOf(source, match.index ?? 0) + 1;
-    const set = nextLine.get(line) ?? new Set<string>();
-    set.add((match[1] ?? "").toLowerCase());
-    nextLine.set(line, set);
-  }
-
-  const events: Array<{ index: number; kind: "disable" | "enable"; id: string }> = [];
-  for (const match of source.matchAll(DISABLE)) {
-    const raw = match[0].toLowerCase();
-    if (raw.includes("disable-file") || raw.includes("disable-next-line")) {
-      continue;
+  for (const comment of comments) {
+    for (const match of comment.data.matchAll(DISABLE_FILE)) {
+      file.add((match[1] ?? "").toLowerCase());
     }
-    events.push({ index: match.index ?? 0, kind: "disable", id: (match[1] ?? "").toLowerCase() });
+    for (const match of comment.data.matchAll(DISABLE_NEXT)) {
+      const line = comment.line + lineOf(comment.data, match.index ?? 0);
+      const set = nextLine.get(line) ?? new Set<string>();
+      set.add((match[1] ?? "").toLowerCase());
+      nextLine.set(line, set);
+    }
+    for (const [pattern, kind] of [[DISABLE, "disable"], [ENABLE, "enable"]] as const) {
+      for (const match of comment.data.matchAll(pattern)) {
+        events.push({
+          line: comment.line + lineOf(comment.data, match.index ?? 0) - 1,
+          column: comment.column + (match.index ?? 0),
+          kind,
+          id: (match[1] ?? "").toLowerCase(),
+        });
+      }
+    }
   }
-  for (const match of source.matchAll(ENABLE)) {
-    events.push({ index: match.index ?? 0, kind: "enable", id: (match[1] ?? "").toLowerCase() });
-  }
-  events.sort((a, b) => a.index - b.index);
-
+  events.sort((a, b) => a.line - b.line || a.column - b.column);
   for (const event of events) {
-    const line = lineOf(source, event.index);
     if (event.kind === "disable") {
-      open.set(event.id, line);
+      open.set(event.id, event.line);
       continue;
     }
     const start = open.get(event.id);
     if (start !== undefined) {
-      ranges.push({ id: event.id, start, end: line });
+      ranges.push({ id: event.id, start, end: event.line });
       open.delete(event.id);
     }
   }
   for (const [id, start] of open) {
     ranges.push({ id, start, end: Number.POSITIVE_INFINITY });
   }
-
   return { file, nextLine, ranges };
 }
 
