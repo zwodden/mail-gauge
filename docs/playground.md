@@ -51,6 +51,10 @@ Enable **Personalization test** in Campaign setup to run the existing empty, lon
 
 After a scan, open **Manual preflight checklist** in Report for reusable human-review steps: audience/exclusions, send schedule, actual rendering, personalization, destinations, localization, consent and stakeholder approval. Set each item's status to Not reviewed, Confirmed by reviewer, Needs attention or Not applicable. These declarations are separate from automated findings and do not certify the email or approve a send. A new scan or change to the current email resets the checklist. Export its own source-free JSON summary (status, automated finding counts and timestamp), with no email source or filename. Checklist responses are not remembered.
 
+### Landing-page alignment
+
+Paste a destination page's HTML or visible text into **Landing-page alignment**. Compare the current email and optional brief's dates, currency prices and offer codes against static page copy. The parser excludes scripts, styles, comments and obvious hidden content. Literal matches do not prove dynamic or CSS visibility, discounts, recipient eligibility or URL availability. No facts available is reported separately, rather than as a pass. No network request is made. Inputs and results are not remembered or exported; changing the email, page or brief clears the comparison. Each source is limited to 250,000 characters.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formatAudienceImpact, measureAudienceImpact, parseAudience, renderAudienceRow } from "../src/audience/impact.js";
 import { matchLandingPage } from "../src/landing/match.js";
+import { compareLandingContent } from "../src/landing/facts.js";
 import { simulateClient } from "../src/simulate/client.js";
 import { applySafeFixes, preservesProtectedMarkup, unifiedDiff } from "../src/fix/safe.js";
 import { checkJourney } from "../src/journey/check.js";
@@ -35,6 +36,26 @@ describe("0.3 advanced features", () => {
     }));
     expect(result.findings.some((finding) => finding.includes("soft 404"))).toBe(true);
     expect(result.findings.some((finding) => finding.includes("TASTING48"))).toBe(true);
+  });
+
+  it("compares landing facts against decoded static body text, not hidden markup or prefixes", () => {
+    const email = '<p>Offer for ₹ 48, through October 16.</p><script>Price $999</script>';
+    const brief = { offerCodes: ["CODE48"] };
+    const result = compareLandingContent(email, '<p>₹480 on October 160. CODE480</p><div hidden>₹48</div><!-- CODE48 --><script>October 16</script>', brief);
+    expect(result.facts).toEqual([{ value: "CODE48", present: false }, { value: "₹48", present: false }, { value: "October 16", present: false }]);
+    const actual = compareLandingContent(email, '<p>CODE48: &#8377;&nbsp;<strong>48</strong>, October 16.</p><script>404</script>', brief);
+    expect(actual.facts.every((fact) => fact.present)).toBe(true);
+    expect(actual.soft404).toBe(false);
+    expect(compareLandingContent("<p>General news.</p>", "General news.").facts).toHaveLength(0);
+    expect(compareLandingContent("<p>$48</p>", "<p>$48.99</p>").facts[0]?.present).toBe(false);
+  });
+
+  it("does not assert a landing match when no facts were available", async () => {
+    const result = await matchLandingPage("https://example.com/offer", "<p>General news.</p>", undefined, async () => ({
+      url: "https://example.com/offer", ok: true, status: 200, text: "<p>General news.</p>",
+    }));
+    expect(result.ok).toBe(false);
+    expect(result.findings[0]).toContain("No price, date or offer-code");
   });
 
   it("simulates an unsupported client feature and labels the result", () => {

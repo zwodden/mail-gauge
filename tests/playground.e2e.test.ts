@@ -369,6 +369,41 @@ describe("playground e2e", () => {
     }
   });
 
+  it("compares pasted landing content without loading it and clears stale evidence", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    const outside: string[] = [];
+    try {
+      await page.route("**/*", (route) => {
+        if (route.request().url().startsWith(server.url)) return route.continue();
+        outside.push(route.request().url());
+        return route.abort();
+      });
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill("<p>Offer: $48 until October 16.</p>");
+      await page.locator("#brief-tool summary").click();
+      await page.locator("#brief-offer-codes").fill("OFFER48");
+      await page.locator("#landing-tool summary").click();
+      await page.locator("#landing-content").fill('<p>$480 October 16 OFFER48</p><img src="https://seed.example/never-load"><script>$48</script>');
+      await page.locator("#landing-compare").click();
+      expect(await page.locator("#landing-status").innerText()).toContain("2 of 3 facts found");
+      expect(await page.locator("#landing-facts").innerText()).toContain("Not found: $48");
+      expect(await page.locator("#landing-facts img").count()).toBe(0);
+      expect(outside).toEqual([]);
+      await page.locator("#brief-offer-codes").fill("NEWCODE");
+      expect(await page.locator("#landing-status").innerText()).toContain("Compare again");
+      expect(await page.locator("#landing-facts").isVisible()).toBe(false);
+      await page.locator("#landing-clear").click();
+      expect(await page.locator("#landing-content").inputValue()).toBe("");
+      expect(await page.locator("#landing-status").innerText()).toBe("No comparison yet.");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();
