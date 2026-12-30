@@ -1,6 +1,7 @@
 import regulations from "../data/regulations.json" with { type: "json" };
 import { detectPostalAddress } from "./address.js";
 import { createContext } from "../engine.js";
+import { hasMailtoUnsubscribe, hasOneClickUnsubscribe } from "../parse/eml.js";
 import { complianceBodyText, hasUnsubscribePath } from "../rules/helpers.js";
 
 export interface ComplianceConfig {
@@ -31,6 +32,7 @@ interface Regulation {
   id: string;
   name: string;
   source: string;
+  sourceSecondary?: string;
   requirements: Requirement[];
 }
 
@@ -44,7 +46,12 @@ export function runCompliance(
   headers?: Record<string, string>,
 ): { findings: ComplianceFinding[]; matrix: string } {
   const ctx = createContext(html, { scenarios: false });
-  const selected = (regulations.regulations as Regulation[]).filter((item) => config.jurisdictions.includes(item.id));
+  const catalog = regulations.regulations as Regulation[];
+  const unknown = config.jurisdictions.filter((id) => !catalog.some((item) => item.id === id));
+  if (!config.jurisdictions.length || unknown.length) {
+    throw new Error(unknown.length ? `Unknown compliance jurisdiction: ${unknown.join(", ")}` : "Select at least one compliance jurisdiction.");
+  }
+  const selected = catalog.filter((item) => config.jurisdictions.includes(item.id));
   const findings: ComplianceFinding[] = [];
   const matrixLines = [
     regulations.disclaimer,
@@ -53,7 +60,9 @@ export function runCompliance(
   ];
 
   for (const regulation of selected) {
-    matrixLines.push(`## ${regulation.name}`, `Source: ${regulation.source}`, "");
+    matrixLines.push(`## ${regulation.name}`, `Source: ${regulation.source}`);
+    if (regulation.sourceSecondary) matrixLines.push(`Additional source: ${regulation.sourceSecondary}`);
+    matrixLines.push("");
     for (const requirement of regulation.requirements) {
       if (requirement.appliesTo !== "both" && requirement.appliesTo !== config.messageType) {
         matrixLines.push(`- ${requirement.id}: skipped for ${config.messageType}`);
@@ -94,7 +103,20 @@ export function runCompliance(
       if (requirement.check === "lang") ok = /<html\b[^>]*\blang\s*=/i.test(html);
       if (requirement.check === "alt") ok = ![...html.matchAll(/<img\b[^>]*>/gi)].some((match) => !/\balt\s*=/i.test(match[0]));
       if (requirement.check === "one-click") {
-        ok = Boolean(headers?.["list-unsubscribe"] && /one-click/i.test(headers["list-unsubscribe-post"] ?? ""));
+        if (!headers) {
+          findings.push({
+            regulation: regulation.id,
+            requirement: requirement.id,
+            mode: "manual",
+            status: "manual",
+            message: "Message headers were not supplied. Verify the received EML and unsubscribe mechanism.",
+            source: regulation.source,
+            checked: regulations.checked,
+          });
+          continue;
+        }
+        ok = hasOneClickUnsubscribe(headers) ||
+          (regulation.id === "yahoo-bulk" && hasMailtoUnsubscribe(headers));
       }
       if (!ok) {
         findings.push({

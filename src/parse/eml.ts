@@ -125,3 +125,25 @@ export function parseEml(source: string): ParsedEml {
 export function headerValue(headers: Record<string, string> | undefined, name: string): string | undefined {
   return headers?.[name.toLowerCase()];
 }
+
+/** Header syntax signals only; no endpoint request or DKIM verification. */
+export function hasOneClickUnsubscribe(headers: Record<string, string> | undefined): boolean {
+  const list = headerValue(headers, "list-unsubscribe") ?? "";
+  const post = headerValue(headers, "list-unsubscribe-post") ?? "";
+  if (!/^List-Unsubscribe=One-Click$/i.test(post.trim())) return false;
+  return [...list.matchAll(/<([^<>\s]+)>/g)].some((match) => {
+    try {
+      const raw = match[1] ?? "";
+      if (!/^https:\/\//i.test(raw)) return false;
+      const url = new URL(raw);
+      return Boolean(url.hostname) && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export function hasMailtoUnsubscribe(headers: Record<string, string> | undefined): boolean {
+  const list = headerValue(headers, "list-unsubscribe") ?? "";
+  return /<mailto:[^<>@\s]+@[^<>@\s?]+(?:\?[^<>\s]*)?>/i.test(list);
+}

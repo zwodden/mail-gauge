@@ -1,5 +1,5 @@
 import { defineRule, draftFromOffset } from "./helpers.js";
-import { headerValue } from "../parse/eml.js";
+import { hasOneClickUnsubscribe, headerValue } from "../parse/eml.js";
 import type { Rule } from "../types.js";
 
 function requireEml(ctx: { kind: string; headers?: Record<string, string> }): boolean {
@@ -20,7 +20,7 @@ export const emlRules: Rule[] = [
     (ctx) => {
       if (!requireEml(ctx)) return [];
       const from = headerValue(ctx.headers, "from") ?? "";
-      if (/@/.test(from)) return [];
+      if (/[^\s<>@]+@[^\s<>@]+/.test(from)) return [];
       return [draftFromOffset(ctx, 0, "EML is missing a usable From header.")];
     },
   ),
@@ -80,11 +80,8 @@ export const emlRules: Rule[] = [
     (ctx) => {
       if (!requireEml(ctx)) return [];
       const list = headerValue(ctx.headers, "list-unsubscribe") ?? "";
-      const post = headerValue(ctx.headers, "list-unsubscribe-post") ?? "";
       if (!list) return [];
-      const hasHttps = /<https:\/\//i.test(list);
-      const hasOneClick = /^List-Unsubscribe=One-Click$/i.test(post.trim());
-      if (hasHttps && hasOneClick) return [];
+      if (hasOneClickUnsubscribe(ctx.headers)) return [];
       return [
         draftFromOffset(
           ctx,
