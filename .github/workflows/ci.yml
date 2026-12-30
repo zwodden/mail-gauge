@@ -59,17 +59,25 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Browser checks fail when Chromium is missing
         run: |
           set +e
-          PLAYWRIGHT_BROWSERS_PATH=/tmp/mail-gauge-missing-browser node dist/cli.js examples/clean/welcome.html --browser --quiet
+          output=$(PLAYWRIGHT_BROWSERS_PATH=/tmp/mail-gauge-missing-browser node dist/cli.js examples/clean/welcome.html --browser --quiet 2>&1)
           status=$?
           set -e
+          echo "$output"
           if [ "$status" -eq 0 ]; then
             echo "Expected --browser to fail when Chromium is missing"
+            exit 1
+          fi
+          if echo "$output" | grep -q "need Playwright installed"; then
+            echo "Playwright was not installed, so the missing-browser check did not run"
+            exit 1
+          fi
+          if ! echo "$output" | grep -qiE "Executable doesn't exist|browserType.launch|playwright install"; then
+            echo "Expected a missing Chromium error"
             exit 1
           fi
       - name: Real browser layout checks
