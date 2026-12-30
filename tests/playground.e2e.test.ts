@@ -3,9 +3,13 @@ import { readFileSync, existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chromium } from "playwright";
+import { checkHtml } from "../src/engine.js";
+import { builtinRules } from "../src/rules/registry.js";
+import { scoreFindings } from "../src/report/score.js";
 
 const requireBrowser = process.env.MAIL_GAUGE_REQUIRE_BROWSER === "1";
 const root = join(process.cwd(), "playground");
+const catalog = new Map(builtinRules.map((rule) => [rule.meta.id, rule.meta]));
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -13,6 +17,29 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
 };
+
+const realistic = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>October tasting notes</title>
+  <style>@media (prefers-color-scheme: dark) { body { background: #111111; } }</style>
+</head>
+<body style="margin:0;background:#ffffff;color:#1a1a1a;">
+  <div class="preheader" style="display:none;">Your October tasting box ships Friday. See the roast notes and delivery window.</div>
+  <table role="presentation" class="mktoContainer" id="main" width="600"><tr class="mktoModule" id="hero"><td style="color:#1a1a1a;background:#ffffff;font-size:16px;">
+    <div class="mktoText" id="heroText"><h1>Hello friend</h1>
+    ${Array.from({ length: 12 }, (_, index) => `<p style="color:#b0b0b0;background:#ffffff;font-size:16px;">Contrast line ${index + 1} for the tasting box.</p>`).join("")}
+    </div>
+    <p><a href="https://harborpine.example/notes?utm_source=marketo&amp;utm_medium=email&amp;utm_campaign=october">Read the roast notes</a></p>
+    <p><a href="http://harborpine.example/offer">October offer</a></p>
+    <p>Harbor and Pine, 48 Harbor Lane, Portland, OR 97201</p>
+    <p><a href="https://harborpine.example/unsubscribe">Unsubscribe</a></p>
+  </td></tr></table>
+</body>
+</html>`;
 
 function startServer(): Promise<{ url: string; close: () => Promise<void> }> {
   const server = createServer((request, response) => {
@@ -43,52 +70,57 @@ function startServer(): Promise<{ url: string; close: () => Promise<void> }> {
 }
 
 describe("playground e2e", () => {
-  it("renders findings, filters them, highlights a line, and exports a PDF", async () => {
+  it("shows a scrollable source, grouped report, passed checks, inventory, and PDF", async () => {
     if (!requireBrowser) return;
     const server = await startServer();
     const browser = await chromium.launch();
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     try {
       await page.goto(server.url, { waitUntil: "networkidle" });
-      await page.getByRole("button", { name: "Broken campaign" }).click();
-      await page.locator(".finding").first().waitFor();
-      expect(await page.locator(".finding").count()).toBeGreaterThan(3);
-      expect(await page.locator(".badge.error").count()).toBeGreaterThan(0);
-      expect(await page.getByText("Why it matters:").count()).toBeGreaterThan(0);
+      await page.locator("#source").fill(realistic);
+      await page.locator("#subject").fill("Your October tasting box is reserved");
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.getByRole("button", { name: "Skip animation" }).click();
 
-      const total = await page.locator(".finding").count();
-      await page.locator("#filter-severity").selectOption("error");
-      expect(await page.locator(".finding").count()).toBeGreaterThan(0);
-      expect(await page.locator(".badge.warning").count()).toBe(0);
+      const editorBox = await page.locator("#editor").boundingBox();
+      expect(editorBox?.height ?? 0).toBeGreaterThanOrEqual(320);
+      expect(editorBox?.height ?? 0).toBeLessThanOrEqual(420);
+      expect(await page.locator("#report-panel").isVisible()).toBe(true);
+      expect(await page.locator(".rule-card").count()).toBeGreaterThan(0);
+      expect(await page.locator(".rule-card[data-rule='a11y-contrast']").count()).toBe(1);
+      expect(await page.getByText("passed,").count()).toBeGreaterThan(0);
+      expect(await page.locator(".check .icon-pass").count()).toBeGreaterThan(10);
 
-      await page.locator("#filter-severity").selectOption("all");
-      await page.locator("#filter-search").fill("javascript");
-      const searched = await page.locator(".finding").count();
-      expect(searched).toBeGreaterThan(0);
-      expect(searched).toBeLessThan(total);
-      expect(await page.locator(".finding").filter({ hasText: /javascript/i }).count()).toBe(searched);
+      const score = Number(await page.locator("#score").textContent());
+      expect(score).toBeGreaterThanOrEqual(55);
+      expect(score).toBeLessThanOrEqual(75);
 
-      await page.locator("#filter-search").fill("");
-      await page.locator(".line-jump").first().click();
-      expect(await page.locator(".source-view .line.hl").count()).toBe(1);
-
-      await page.getByRole("button", { name: "Mobile" }).click();
-      expect(await page.locator("#preview-frame").getAttribute("class")).toMatch(/mobile/);
-      await page.getByRole("button", { name: "Dark", exact: true }).click();
-      expect(await page.locator("#preview-frame").getAttribute("class")).toMatch(/dark/);
+      await page.getByRole("tab", { name: "Inventory" }).click();
+      expect(await page.locator("#inventory-panel").isVisible()).toBe(true);
+      expect(await page.locator("#inventory table").count()).toBeGreaterThan(1);
+      expect(await page.locator("#inventory").innerText()).toMatch(/utm_campaign|Campaign/i);
 
       const downloadPromise = page.waitForEvent("download");
+      await page.getByRole("tab", { name: "Report" }).click();
       await page.getByRole("button", { name: "Export PDF" }).click();
       const download = await downloadPromise;
       expect(download.suggestedFilename()).toBe("mail-gauge-report.pdf");
-      const path = await download.path();
-      expect(path).toBeTruthy();
-      const pdf = readFileSync(path!, "utf8");
+      const pdf = readFileSync((await download.path())!, "utf8");
       expect(pdf.startsWith("%PDF-1.4")).toBe(true);
-      expect(pdf).toContain("Mail Gauge");
+      expect(pdf).toContain("Inventory");
+      expect(pdf).toContain("Top fixes");
     } finally {
       await browser.close();
       await server.close();
     }
+  });
+
+  it("scores the realistic fixture inside the documented range", async () => {
+    if (!requireBrowser) return;
+    const result = await checkHtml(realistic, { scenarios: false, subject: "Your October tasting box is reserved" });
+    const scored = scoreFindings(result.findings, catalog);
+    expect(scored.score).toBeGreaterThanOrEqual(55);
+    expect(scored.score).toBeLessThanOrEqual(75);
   });
 });

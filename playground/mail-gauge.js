@@ -9832,11 +9832,11 @@ var layoutRules = [
     },
     (ctx) => {
       const metas = findElements(ctx.parsed, "meta");
-      const has = metas.some((meta) => {
+      const has2 = metas.some((meta) => {
         const name = (getAttr(meta, "name") ?? "").toLowerCase();
         return name === "color-scheme" || name === "supported-color-schemes";
       });
-      if (has || /(?:^|[;{\s])color-scheme\s*:/i.test(ctx.source)) return [];
+      if (has2 || /(?:^|[;{\s])color-scheme\s*:/i.test(ctx.source)) return [];
       return [draftFromOffset(ctx, 0, "No color-scheme meta tag or CSS color-scheme declaration was found.")];
     }
   ),
@@ -13365,8 +13365,396 @@ function formatHtml(results) {
 `;
 }
 
+// src/report/score.ts
+var SCORE_CATEGORIES = [
+  "Accessibility",
+  "Outlook",
+  "Dark mode",
+  "Links",
+  "Images",
+  "Content",
+  "Compliance",
+  "Security",
+  "Deliverability"
+];
+var CATEGORY_MAP = {
+  a11y: "Accessibility",
+  outlook: "Outlook",
+  "dark-mode": "Dark mode",
+  links: "Links",
+  images: "Images",
+  content: "Content",
+  html: "Content",
+  templating: "Content",
+  marketo: "Content",
+  plaintext: "Content",
+  platform: "Content",
+  brief: "Content",
+  compliance: "Compliance",
+  policy: "Compliance",
+  privacy: "Compliance",
+  security: "Security",
+  spam: "Deliverability",
+  tracking: "Deliverability",
+  gmail: "Deliverability",
+  size: "Deliverability",
+  compat: "Deliverability",
+  css: "Deliverability",
+  responsive: "Deliverability",
+  headers: "Deliverability",
+  authentication: "Deliverability",
+  browser: "Accessibility"
+};
+var ERROR_BASE = 12;
+var WARNING_BASE = 4;
+var ERROR_EXTRA = 1.5;
+var WARNING_EXTRA = 0.8;
+var CATEGORY_FLOOR = 40;
+var CATEGORY_LOSS_CAP = 100 - CATEGORY_FLOOR;
+function scoreCategoryFor(ruleCategory) {
+  return CATEGORY_MAP[ruleCategory ?? ""] ?? "Content";
+}
+function letterGrade(score) {
+  if (score >= 90) return "A";
+  if (score >= 80) return "B";
+  if (score >= 70) return "C";
+  if (score >= 55) return "D";
+  return "F";
+}
+function worstSeverity(findings) {
+  if (findings.some((finding) => finding.severity === "error")) return "error";
+  if (findings.some((finding) => finding.severity === "warning")) return "warning";
+  return "info";
+}
+function rulePenalty(severity, occurrences) {
+  if (severity === "info" || occurrences <= 0) return 0;
+  const base = severity === "error" ? ERROR_BASE : WARNING_BASE;
+  const extra = severity === "error" ? ERROR_EXTRA : WARNING_EXTRA;
+  return base + Math.max(0, occurrences - 1) * extra;
+}
+function scoreFindings(findings, catalog) {
+  const grouped = /* @__PURE__ */ new Map();
+  for (const finding of findings) {
+    const list = grouped.get(finding.ruleId) ?? [];
+    list.push(finding);
+    grouped.set(finding.ruleId, list);
+  }
+  const impacts = [];
+  const rawLoss = /* @__PURE__ */ new Map();
+  for (const category of SCORE_CATEGORIES) rawLoss.set(category, 0);
+  for (const [ruleId, ruleFindings] of grouped) {
+    const severity = worstSeverity(ruleFindings);
+    const penalty = rulePenalty(severity, ruleFindings.length);
+    if (penalty <= 0) continue;
+    const meta = catalog.get(ruleId);
+    const category = scoreCategoryFor(meta?.category);
+    rawLoss.set(category, (rawLoss.get(category) ?? 0) + penalty);
+    impacts.push({
+      ruleId,
+      severity,
+      occurrences: ruleFindings.length,
+      points: penalty,
+      fix: ruleFindings[0]?.fix ?? meta?.fix ?? ""
+    });
+  }
+  const categories = SCORE_CATEGORIES.map((category) => {
+    const penalty = Math.min(CATEGORY_LOSS_CAP, rawLoss.get(category) ?? 0);
+    return { category, score: 100 - penalty, penalty };
+  });
+  const totalPenalty = categories.reduce((sum, item) => sum + item.penalty, 0);
+  const score = Math.max(0, Math.round(100 - totalPenalty));
+  impacts.sort((a, b) => b.points - a.points || a.ruleId.localeCompare(b.ruleId));
+  return { score, grade: letterGrade(score), categories, impacts };
+}
+function pointsRecovered(findings, catalog, ruleId) {
+  const before = scoreFindings(findings, catalog).score;
+  const after = scoreFindings(
+    findings.filter((finding) => finding.ruleId !== ruleId),
+    catalog
+  ).score;
+  return Math.max(0, after - before);
+}
+
+// src/fix/safe.ts
+function has(html, pattern) {
+  return pattern.test(html);
+}
+function applySafeFixes(html) {
+  let next = html;
+  const changes = [];
+  const insertHead = (snippet, reason) => {
+    if (/<head[\s>]/i.test(next)) {
+      next = next.replace(/<head([^>]*)>/i, `<head$1>
+  ${snippet}`);
+    } else if (/<html[\s>]/i.test(next)) {
+      next = next.replace(/<html([^>]*)>/i, `<html$1>
+<head>
+  ${snippet}
+</head>`);
+    } else {
+      next = `${snippet}
+${next}`;
+    }
+    changes.push(reason);
+  };
+  if (!/^<!DOCTYPE html>/i.test(next.trim())) {
+    next = `<!DOCTYPE html>
+${next}`;
+    changes.push("Added <!DOCTYPE html>.");
+  }
+  if (/<html\b/i.test(next) && !/<html\b[^>]*\blang\s*=/i.test(next)) {
+    next = next.replace(/<html\b/i, '<html lang="en"');
+    changes.push('Added lang="en" to <html>.');
+  }
+  if (!has(next, /<meta\b[^>]*charset\s*=/i)) {
+    insertHead('<meta charset="utf-8">', "Added charset meta.");
+  }
+  if (!has(next, /<meta\b[^>]*name\s*=\s*["']viewport["']/i)) {
+    insertHead('<meta name="viewport" content="width=device-width, initial-scale=1">', "Added viewport meta.");
+  }
+  if (!has(next, /<meta\b[^>]*name\s*=\s*["']color-scheme["']/i) && !/color-scheme\s*:/i.test(next)) {
+    insertHead('<meta name="color-scheme" content="light dark">', "Added color-scheme meta.");
+  }
+  return { html: next, changes };
+}
+
+// src/inventory/collect.ts
+var UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+var SOCIAL = /(^|\.)(facebook|twitter|x|linkedin|instagram|youtube|tiktok)\.com$/i;
+var SHORTENER = /^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly)$/i;
+function lineOf2(element) {
+  return element.sourceCodeLocation?.startLine ?? 1;
+}
+function contains(root, target) {
+  return root.childNodes.some(function walk2(node) {
+    if (node === target) return true;
+    if ("childNodes" in node) return node.childNodes.some(walk2);
+    return false;
+  });
+}
+function isCta(anchor) {
+  const className = getAttr(anchor, "class") ?? "";
+  if (/\b(btn|button|cta)\b/i.test(className)) return true;
+  const parent = anchor.parentNode && isElement(anchor.parentNode) ? anchor.parentNode : void 0;
+  if (!parent || parent.tagName !== "td" && parent.tagName !== "th") return false;
+  const style = `${getAttr(parent, "style") ?? ""} ${getAttr(anchor, "style") ?? ""}`;
+  return /background/i.test(style) && /padding|border-radius/i.test(style);
+}
+function styleValue(element, property) {
+  const style = getAttr(element, "style") ?? "";
+  const match = style.match(new RegExp(`${property}\\s*:\\s*([^;]+)`, "i"));
+  return match?.[1]?.trim() ?? "";
+}
+function linkType(url, text) {
+  if (isTemplateUrl(url)) return "merge-tag";
+  if (/^mailto:/i.test(url)) return "mailto";
+  if (/^tel:/i.test(url)) return "tel";
+  if (isUnsubscribe(url) || isUnsubscribe(text)) {
+    if (/preference|profile|subscription.?center/i.test(`${url} ${text}`)) return "preference centre";
+    return "unsubscribe";
+  }
+  if (/view[-_ ]?in[-_ ]?browser|view_email|view_as_page/i.test(`${url} ${text}`)) return "view-in-browser";
+  const host = hostOf(url);
+  if (host && SOCIAL.test(host)) return "social";
+  return "web";
+}
+function schemeOf(url) {
+  const match = url.trim().match(/^([a-z][a-z0-9+.-]*):/i);
+  if (match) return match[1].toLowerCase();
+  if (isTemplateUrl(url)) return "merge-tag";
+  return "";
+}
+function parseUtm(url) {
+  const values = {};
+  const issues = [];
+  const query = url.split("?")[1]?.split("#")[0] ?? "";
+  if (!query) return { values, issues };
+  const seen = /* @__PURE__ */ new Set();
+  for (const part of query.split("&")) {
+    const [rawKey, ...rest] = part.split("=");
+    const key = decodeURIComponent(rawKey ?? "").toLowerCase();
+    if (!key.startsWith("utm_")) continue;
+    const value = decodeURIComponent(rest.join("=") ?? "");
+    if (seen.has(key)) issues.push({ ruleId: "tracking-utm-inconsistent", message: `Duplicate ${key} parameter.` });
+    seen.add(key);
+    values[key] = value;
+    if (!value) issues.push({ ruleId: "tracking-utm-missing", message: `${key} is empty.` });
+    if (/\s/.test(value)) issues.push({ ruleId: "tracking-utm-inconsistent", message: `${key} contains a space.` });
+    if (value && value !== value.toLowerCase()) issues.push({ ruleId: "tracking-utm-inconsistent", message: `${key} is not lowercase.` });
+  }
+  return { values, issues };
+}
+function unencoded(url) {
+  if (!url || isTemplateUrl(url) || /^(mailto:|tel:|sms:)/i.test(url)) return false;
+  return /\s/.test(url) || /[()]/.test(url);
+}
+function syntacticallyValid(url) {
+  if (!url || url === "#" || isTemplateUrl(url) || /^(mailto:|tel:|sms:)/i.test(url)) return true;
+  try {
+    const parsed = new URL(url);
+    return Boolean(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+function collectInventory(html, options = {}) {
+  const parsed = parseHtml(html);
+  const required = options.utmRequired ?? ["utm_source", "utm_medium", "utm_campaign"];
+  const anchors = parsed.elements.filter((element) => element.tagName === "a");
+  const destinations = /* @__PURE__ */ new Map();
+  for (const anchor of anchors) {
+    const url = (getAttr(anchor, "href") ?? "").replace(/&amp;/g, "&").trim();
+    destinations.set(url, (destinations.get(url) ?? 0) + 1);
+  }
+  const links = anchors.map((anchor) => {
+    const url = (getAttr(anchor, "href") ?? "").replace(/&amp;/g, "&").trim();
+    const text2 = textContent(anchor).replace(/\s+/g, " ").trim();
+    const image = parsed.elements.find((element) => element.tagName === "img" && contains(anchor, element));
+    const label = text2 || (image ? getAttr(image, "alt") ?? "" : "");
+    const host = hostOf(url) ?? "";
+    const issues = [];
+    const parentClass = anchor.parentNode && isElement(anchor.parentNode) ? getAttr(anchor.parentNode, "class") ?? "" : "";
+    const marketoImage = parentClass.split(/\s+/).includes("mktoImg");
+    if ((!url || url === "#") && !marketoImage) issues.push({ ruleId: "link-empty", message: "Empty or # href." });
+    if (/^javascript:/i.test(url)) issues.push({ ruleId: "link-javascript", message: "javascript: URL." });
+    if (/^http:\/\//i.test(url)) issues.push({ ruleId: "link-http", message: "Link uses http." });
+    if (!syntacticallyValid(url)) issues.push({ ruleId: "link-relative", message: "URL is not syntactically valid." });
+    if (unencoded(url)) issues.push({ ruleId: "img-src-unencoded", message: "URL contains unencoded characters." });
+    if (host && isPrivateHost(host)) issues.push({ ruleId: "link-private-host", message: "Local or private host." });
+    if (host && isStagingHost(host) && !isPrivateHost(host)) issues.push({ ruleId: "link-staging-host", message: "Staging or test host." });
+    if (host && SHORTENER.test(host)) issues.push({ ruleId: "spam-shortener", message: "Public URL shortener." });
+    if (looksLikeUrl(text2) && !isTemplateUrl(url) && !isTemplateUrl(text2)) {
+      const visible = hostOf(text2.startsWith("http") || text2.startsWith("//") ? text2 : `https://${text2}`);
+      if (visible && host && visible !== host) issues.push({ ruleId: "link-text-mismatch", message: "Visible URL host does not match the href." });
+    }
+    if (url && (destinations.get(url) ?? 0) > 1) issues.push({ ruleId: "tracking-utm-inconsistent", message: "Duplicate destination." });
+    const utm = parseUtm(url);
+    issues.push(...utm.issues);
+    const type = linkType(url, label);
+    if (type === "web" && /^https?:/i.test(url) && required.some((key) => !utm.values[key])) {
+      issues.push({ ruleId: "tracking-utm-missing", message: "Missing required UTM parameters." });
+    }
+    return {
+      line: lineOf2(anchor),
+      text: label,
+      url,
+      domain: host,
+      scheme: schemeOf(url),
+      type: image && !text2 ? "image link" : type,
+      target: getAttr(anchor, "target") ?? "",
+      utm: utm.values,
+      issues,
+      passed: issues.length === 0
+    };
+  });
+  const brandDomain = options.brandDomain ?? links.find((link) => link.type === "web" && link.domain && !SOCIAL.test(link.domain))?.domain ?? "";
+  const utmRows = links.filter((link) => link.type !== "mailto" && link.type !== "tel").map((link) => {
+    const issues = [...link.issues.filter((issue) => issue.ruleId.startsWith("tracking-utm"))];
+    if ((link.type === "unsubscribe" || link.type === "preference centre") && Object.keys(link.utm).length) {
+      issues.push({ ruleId: "link-unsubscribe-tracked", message: "UTM parameters on an unsubscribe or preference link." });
+    }
+    if (brandDomain && link.domain === brandDomain && link.type === "web" && required.some((key) => !link.utm[key])) {
+      issues.push({ ruleId: "tracking-utm-missing", message: "Brand-domain link is missing UTMs." });
+    }
+    if (link.domain && brandDomain && link.domain !== brandDomain && Object.keys(link.utm).length && (link.type === "social" || link.type === "web")) {
+      issues.push({ ruleId: "tracking-utm-medium", message: "UTMs on a third-party or social link." });
+    }
+    return { line: link.line, url: link.url, values: link.utm, issues };
+  });
+  const campaigns = links.map((link) => link.utm.utm_campaign).filter((value) => Boolean(value));
+  const utmIssues = [];
+  const uniqueCampaigns = [...new Set(campaigns)];
+  if (uniqueCampaigns.length > 1) utmIssues.push({ ruleId: "tracking-utm-inconsistent", message: `Multiple utm_campaign values: ${uniqueCampaigns.join(", ")}.` });
+  if (new Set(campaigns.map((value) => value.toLowerCase())).size < new Set(campaigns).size) {
+    utmIssues.push({ ruleId: "tracking-utm-inconsistent", message: "utm_campaign values differ only by letter case." });
+  }
+  const unique = {};
+  for (const key of UTM_KEYS) {
+    unique[key] = [...new Set(links.map((link) => link.utm[key]).filter((value) => Boolean(value)))];
+  }
+  const images = findElements(parsed, "img").map((image) => {
+    const src = getAttr(image, "src") ?? "";
+    const alt = getAttr(image, "alt");
+    const width = getAttr(image, "width") ?? "";
+    const height = getAttr(image, "height") ?? "";
+    const trackingPixel = width === "1" && height === "1" || /track|open\.gif|pixel/i.test(src);
+    const issues = [];
+    if (alt === void 0) issues.push({ ruleId: "img-alt", message: "Missing alt text." });
+    if (/^http:\/\//i.test(src)) issues.push({ ruleId: "img-http", message: "Image uses http." });
+    if (unencoded(src)) issues.push({ ruleId: "img-src-unencoded", message: "Image URL contains unencoded characters." });
+    const fileType = (src.split("?")[0]?.match(/\.([a-z0-9]+)$/i)?.[1] ?? "").toLowerCase();
+    return {
+      line: lineOf2(image),
+      src,
+      alt: alt ?? "",
+      altState: alt === void 0 ? "missing" : alt === "" ? "decorative" : "present",
+      width,
+      height,
+      display: styleValue(image, "display") || "inline",
+      fileType,
+      issues,
+      passed: issues.length === 0,
+      trackingPixel
+    };
+  });
+  const text = textContent(parsed.document).replace(/\s+/g, " ").trim();
+  const words = text ? text.split(" ").length : 0;
+  const preheader = parsed.elements.find((element) => /preheader/i.test(getAttr(element, "class") ?? ""));
+  const fonts = /* @__PURE__ */ new Set();
+  const colours = /* @__PURE__ */ new Set();
+  for (const element of parsed.elements) {
+    const style = getAttr(element, "style") ?? "";
+    const font = style.match(/font-family\s*:\s*([^;]+)/i)?.[1];
+    if (font) fonts.add(font.trim());
+    for (const colour of style.match(/#(?:[0-9a-f]{3,8})\b/gi) ?? []) colours.add(colour.toLowerCase());
+    const colorAttr = getAttr(element, "color") ?? getAttr(element, "bgcolor");
+    if (colorAttr) colours.add(colorAttr.toLowerCase());
+  }
+  for (const block of parsed.css.rawBlocks ?? []) {
+    for (const font of block.match(/font-family\s*:\s*([^;}{]+)/gi) ?? []) fonts.add(font.replace(/font-family\s*:\s*/i, "").trim());
+    for (const colour of block.match(/#(?:[0-9a-f]{3,8})\b/gi) ?? []) colours.add(colour.toLowerCase());
+  }
+  const bytes = new TextEncoder().encode(html).length;
+  const templates = scanTemplates(html);
+  const ctas = anchors.filter((anchor) => isCta(anchor)).map((anchor) => ({
+    text: textContent(anchor).replace(/\s+/g, " ").trim(),
+    url: (getAttr(anchor, "href") ?? "").replace(/&amp;/g, "&"),
+    line: lineOf2(anchor)
+  }));
+  return {
+    links,
+    utm: { required, rows: utmRows, unique, issues: utmIssues },
+    images,
+    content: {
+      subject: options.subject ?? "",
+      preheader: options.preheader ?? "",
+      detectedPreheader: preheader ? textContent(preheader).replace(/\s+/g, " ").trim() : "",
+      headings: parsed.elements.filter((element) => /^h[1-6]$/.test(element.tagName)).map((element) => ({ level: element.tagName, text: textContent(element).replace(/\s+/g, " ").trim(), line: lineOf2(element) })),
+      wordCount: words,
+      ctas,
+      mergeTags: templates.tokens.map((token) => ({ platform: token.esp, tag: token.raw, line: token.line })),
+      marketoRegions: parsed.elements.filter((element) => /\b(?:mktoText|mktoImg|mktoSnippet|mktoVideo|mktEditable|mktoModule|mktoContainer)\b/.test(getAttr(element, "class") ?? "")).map((element) => ({
+        kind: (getAttr(element, "class") ?? "").split(/\s+/).find((token) => /^(mkto|mktEditable)/.test(token)) ?? "",
+        id: getAttr(element, "id") ?? "",
+        line: lineOf2(element)
+      })),
+      fonts: [...fonts],
+      colours: [...colours],
+      sizeKb: Math.round(bytes / 1024 * 10) / 10,
+      gmailClipping: bytes > GMAIL_CLIP_BYTES ? "over" : bytes > GMAIL_WARN_BYTES ? "near" : "ok",
+      linksTextRatio: words ? Math.round(links.length / words * 1e3) / 1e3 : 0,
+      imagesTextRatio: words ? Math.round(images.length / words * 1e3) / 1e3 : 0,
+      footer: {
+        address: detectPostalAddress(text).found,
+        unsubscribe: links.some((link) => link.type === "unsubscribe" || isUnsubscribe(link.url) || isUnsubscribe(link.text)),
+        preferences: links.some((link) => link.type === "preference centre" || /preference/i.test(`${link.url} ${link.text}`))
+      }
+    }
+  };
+}
+
 // src/version.ts
-var MAIL_GAUGE_VERSION = "0.5.1";
+var MAIL_GAUGE_VERSION = "0.5.2";
 
 // src/playground.ts
 function ruleCatalog() {
@@ -13374,8 +13762,14 @@ function ruleCatalog() {
 }
 export {
   MAIL_GAUGE_VERSION,
+  SCORE_CATEGORIES,
+  applySafeFixes,
   builtinRules,
   checkHtml,
+  collectInventory,
   formatHtml,
-  ruleCatalog
+  letterGrade,
+  pointsRecovered,
+  ruleCatalog,
+  scoreFindings
 };

@@ -37,6 +37,7 @@ Usage:
   mail-gauge signoff <email> --reviewer <name>
   mail-gauge mcp
   mail-gauge render <file> --client fake-webmail
+  mail-gauge inventory <file>
 
 Options:
   --text <file>           Plain-text part for cross-checks
@@ -195,7 +196,8 @@ async function main(): Promise<number> {
     positionals[0] === "health" ||
     positionals[0] === "compliance" ||
     positionals[0] === "pack" ||
-    positionals[0] === "render"
+    positionals[0] === "render" ||
+    positionals[0] === "inventory"
       ? positionals[0]
       : "check";
   const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
@@ -357,6 +359,24 @@ async function main(): Promise<number> {
       process.stdout.write(`${preview.readingOrder(html).map((item, index) => `${index + 1}. ${item}`).join("\n")}\n`);
     } else {
       process.stdout.write(preview.imagesOffPreview(html));
+    }
+    return 0;
+  }
+
+  if (command === "inventory") {
+    const file = rest[0];
+    if (!file) {
+      process.stderr.write("inventory requires an email.\n");
+      return 2;
+    }
+    const loaded = loadInput(file);
+    const { collectInventory } = await import("./inventory/collect.js");
+    const { formatInventory } = await import("./inventory/format.js");
+    const inventory = collectInventory(loaded.html, { subject: values.subject ?? loaded.subject, preheader: values.preheader });
+    if (values.format === "json") {
+      process.stdout.write(`${JSON.stringify(inventory, null, 2)}\n`);
+    } else {
+      process.stdout.write(formatInventory(inventory));
     }
     return 0;
   }

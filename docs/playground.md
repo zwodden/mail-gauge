@@ -24,3 +24,13 @@ The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL wor
 The playground runs the offline HTML rules. It does not run live link checks, DNS authentication, or Playwright layout checks. Those need Node.
 
 The page groups findings by category and shows severity, the source line, a snippet, why the rule matters, and how to fix it. Filters cover severity, category, and search. Clicking a line number highlights that line in the source view. The preview can switch between desktop and mobile width, and between light and dark. Subject and preheader fields are optional. Export PDF, JSON, and HTML are generated in the browser. Nothing is uploaded.
+
+The Inventory tab lists every link, UTM value, image, merge tag, colour, and footer signal in the email. `mail-gauge inventory email.html` prints the same inventory. Live HTTP status is not requested unless you run the CLI with `--live`.
+
+## Score
+
+The playground score runs from 0 to 100 and has a letter grade: A at 90, B at 80, C at 70, D at 55, and F below 55.
+
+Info findings do not reduce the score. The first error for a rule costs 12 points. Each extra occurrence of that same rule costs 1.5 points. The first warning costs 4 points, and each extra occurrence costs 0.8 points. A category can lose at most 60 points, so its sub-score cannot fall below 40. The overall score is 100 minus the sum of those capped category losses, and it cannot fall below 0.
+
+A typical marketing email with about a dozen contrast warnings and a few other warnings is meant to land between 55 and 75, not at 0.

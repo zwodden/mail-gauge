@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to checker</a>
+  <a class="skip" href="#report-panel">Skip to report</a>
   <header class="site-header">
     <div class="wrap header-row">
       <div class="brand">
@@ -28,50 +28,75 @@
   </header>
 
   <main id="main" class="wrap">
-    <div class="layout">
-      <div>
-        <section class="card source-card" aria-labelledby="source-heading">
-          <h2 id="source-heading">Template</h2>
-          <div class="drop" id="drop">
-            <strong>Drop an HTML file here</strong>
-            <span>Or paste the template, or load one of the repository samples. Nothing is uploaded.</span>
-          </div>
-          <div class="samples" id="samples" aria-label="Sample emails"></div>
-          <div class="fields">
-            <label>Subject
-              <input id="subject" name="subject" type="text" autocomplete="off" placeholder="Optional subject line">
-            </label>
-            <label>Preheader
-              <input id="preheader" name="preheader" type="text" autocomplete="off" placeholder="Optional preheader">
-            </label>
-          </div>
-          <label for="source">HTML source</label>
-          <textarea id="source" spellcheck="false"></textarea>
-          <pre class="source-view hidden" id="source-view" tabindex="0" aria-label="HTML source with line numbers"></pre>
-          <div class="toolbar">
-            <button class="primary" id="run" type="button">Check email</button>
-            <button id="edit-source" type="button">Edit source</button>
-            <label class="hidden" for="file">Upload HTML file
-              <input id="file" type="file" accept=".html,.htm,text/html">
-            </label>
-            <button id="choose-file" type="button">Choose file</button>
-          </div>
-        </section>
-
-        <section class="card" aria-labelledby="report-heading">
-          <h2 id="report-heading">Report</h2>
-          <div class="exports">
-            <button id="export-pdf" type="button" disabled>Export PDF</button>
-            <button id="export-json" type="button" disabled>Export JSON</button>
-            <button id="export-html" type="button" disabled>Export HTML</button>
-          </div>
-          <div id="report" aria-live="polite">
-            <p>Check a template to see findings grouped by category.</p>
-          </div>
-        </section>
+    <section class="card intake" aria-labelledby="intake-heading">
+      <h2 id="intake-heading">Template</h2>
+      <div class="drop" id="drop">
+        <strong>Drop an HTML file here</strong>
+        <span>Or paste the template, or load one of the repository samples. Nothing is uploaded.</span>
       </div>
+      <div class="samples" id="samples" aria-label="Sample emails"></div>
+      <div class="fields">
+        <label>Subject
+          <input id="subject" name="subject" type="text" autocomplete="off" placeholder="Optional subject line">
+        </label>
+        <label>Preheader
+          <input id="preheader" name="preheader" type="text" autocomplete="off" placeholder="Optional preheader">
+        </label>
+      </div>
+      <label class="remember">
+        <input id="remember" type="checkbox">
+        Remember last email in this browser
+      </label>
+      <div class="toolbar">
+        <button class="primary" id="run" type="button">Check email</button>
+        <button id="choose-file" type="button">Choose file</button>
+        <button id="download-fixed" type="button" disabled>Download fixed HTML</button>
+        <label class="hidden" for="file">Upload HTML file
+          <input id="file" type="file" accept=".html,.htm,text/html">
+        </label>
+      </div>
+      <div id="fix-preview" class="fix-preview hidden" hidden></div>
+    </section>
 
-      <section class="card preview-card" aria-labelledby="preview-heading">
+    <div class="tabs" role="tablist" aria-label="Playground views">
+      <button id="tab-report" type="button" role="tab" aria-selected="true" aria-controls="report-panel">Report</button>
+      <button id="tab-preview" type="button" role="tab" aria-selected="false" aria-controls="preview-panel">Preview</button>
+      <button id="tab-source" type="button" role="tab" aria-selected="false" aria-controls="source-panel">Source</button>
+      <button id="tab-inventory" type="button" role="tab" aria-selected="false" aria-controls="inventory-panel">Inventory</button>
+    </div>
+
+    <div class="workspace">
+      <section class="card source-card" id="source-panel" aria-labelledby="source-heading">
+        <div class="panel-head">
+          <h2 id="source-heading">Source</h2>
+          <button id="toggle-source" type="button" aria-expanded="false">Expand source</button>
+        </div>
+        <label for="source">HTML source</label>
+        <div class="editor" id="editor">
+          <textarea id="source" spellcheck="false"></textarea>
+          <div class="source-view hidden" id="source-view" tabindex="0" aria-label="HTML source with line numbers"></div>
+        </div>
+      </section>
+
+      <section class="card report-card" id="report-panel" tabindex="-1" aria-labelledby="report-heading">
+        <h2 id="report-heading">Report</h2>
+        <div class="exports">
+          <button id="export-pdf" type="button" disabled>Export PDF</button>
+          <button id="export-json" type="button" disabled>Export JSON</button>
+          <button id="export-html" type="button" disabled>Export HTML</button>
+        </div>
+        <div id="summary-bar" class="summary-bar" hidden></div>
+        <div id="report" aria-live="polite">
+          <p>Check a template to see the score, top fixes, and passed checks.</p>
+        </div>
+      </section>
+
+      <section class="card inventory-card" id="inventory-panel" tabindex="-1" aria-labelledby="inventory-heading" hidden>
+        <h2 id="inventory-heading">Inventory</h2>
+        <div id="inventory"><p>Check a template to list its links, UTMs, images, and content.</p></div>
+      </section>
+
+      <section class="card preview-card" id="preview-panel" aria-labelledby="preview-heading" hidden>
         <h2 id="preview-heading">Preview</h2>
         <div class="preview-tools" role="group" aria-label="Preview options">
           <button id="preview-desktop" type="button" aria-pressed="true">Desktop</button>
@@ -89,7 +114,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <p>Runs in your browser, nothing uploaded. No tracking or analytics.</p>
-      <p>Mail Gauge is MIT licensed. <a href="https://github.com/zwodden/mail-gauge/blob/main/LICENSE">License</a> · <a href="https://github.com/zwodden/mail-gauge">Repository</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/rules/README.md">Rule docs</a></p>
+      <p>Mail Gauge is MIT licensed. <a href="https://github.com/zwodden/mail-gauge/blob/main/LICENSE">License</a> · <a href="https://github.com/zwodden/mail-gauge">Repository</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/rules/README.md">Rule docs</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/playground.md#score">How the score works</a></p>
     </div>
   </footer>
 
