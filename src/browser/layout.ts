@@ -1,3 +1,4 @@
+import { previewDocument } from "../preview/document.js";
 export interface LayoutIssue {
   ruleId: string;
   message: string;
@@ -85,7 +86,7 @@ async function importPlaywright(): Promise<unknown> {
 }
 
 export async function loadPlaywright(): Promise<{
-  chromium: { launch: (options: { headless: boolean }) => Promise<{ newPage: (options: { viewport: { width: number; height: number } }) => Promise<BrowserPage>; close: () => Promise<void> }> };
+  chromium: { launch: (options: { headless: boolean }) => Promise<{ newPage: (options: { javaScriptEnabled: boolean; viewport: { width: number; height: number } }) => Promise<BrowserPage>; close: () => Promise<void> }> };
 }> {
   try {
     return (await importPlaywright()) as never;
@@ -111,15 +112,16 @@ export async function runBrowserLayout(
   const browser = await playwright.chromium.launch({ headless: true });
   const issues: LayoutIssue[] = [];
   try {
+    const source = options.allowNetwork ? html : previewDocument(html);
     for (const viewport of [
       { name: "mobile", width: 375, height: 667 },
       { name: "desktop", width: 1280, height: 800 },
     ]) {
-      const page = await browser.newPage({ viewport });
+      const page = await browser.newPage({ viewport, javaScriptEnabled: false });
       if (!options.allowNetwork) {
         await page.route("**/*", (route) => route.abort());
       }
-      await page.setContent(html, { waitUntil: "domcontentloaded", timeout: 5000 });
+      await page.setContent(source, { waitUntil: "domcontentloaded", timeout: 5000 });
       const metrics = await page.evaluate(() => {
         const boxes = [...document.querySelectorAll("body *")].slice(0, 400).map((node) => {
           const element = node as HTMLElement;

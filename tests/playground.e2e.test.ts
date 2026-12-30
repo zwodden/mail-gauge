@@ -116,6 +116,41 @@ describe("playground e2e", () => {
     }
   });
 
+  it("keeps a mobile preview isolated and makes no external requests", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+      const outside: string[] = [];
+      await page.route("**/*", (route) => {
+        const url = route.request().url();
+        if (url.startsWith(server.url)) return route.continue();
+        outside.push(url);
+        return route.abort();
+      });
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill(`<!-- <head> --><html><head><style>
+        p{background:url(https://seed.example/image)}</style></head><body>
+        <meta http-equiv="refresh" content="0;url=https://seed.example/redirect">
+        <img src="https://seed.example/image"><p>Preview only</p>
+        <a href="https://seed.example/">Read</a></body></html>`);
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.getByRole("tab", { name: "Preview" }).click();
+      const frame = page.frameLocator("#preview");
+      await frame.getByText("Preview only").waitFor({ timeout: 4000 });
+      expect(await page.locator("#preview").getAttribute("sandbox")).toBe("");
+      expect(await frame.locator("a").getAttribute("href")).toBeNull();
+      await frame.locator("a").click();
+      expect(await frame.locator("body").innerText()).toContain("Preview only");
+      expect(outside).toEqual([]);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("scores the realistic fixture inside the documented range", async () => {
     if (!requireBrowser) return;
     const result = await checkHtml(realistic, { scenarios: false, subject: "Your October tasting box is reserved" });

@@ -1,3 +1,4 @@
+export { previewDocument } from "./preview/document.js";
 export { checkHtml } from "./engine.js";
 export { formatHtml } from "./report/html.js";
 export { scoreFindings, pointsRecovered, letterGrade, SCORE_CATEGORIES } from "./report/score.js";

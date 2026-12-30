@@ -54,10 +54,10 @@ describe("0.2 review features", () => {
     const bundle = readFileSync("playground/mail-gauge.js", "utf8");
     const app = readFileSync("playground/app.js", "utf8");
     expect(page).toMatch(/nothing uploaded/i);
-    expect(page).toContain('sandbox="allow-same-origin"');
+    expect(page).toContain('sandbox=""');
     expect(page).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/);
     expect(app).toContain("escapeHtml(rule.findings[0].message)");
-    expect(app).toContain("Content-Security-Policy");
+    expect(readFileSync("src/preview/document.ts", "utf8")).toContain("Content-Security-Policy");
     expect(app).not.toMatch(/sendBeacon|XMLHttpRequest/);
     expect(bundle).toContain("checkHtml");
   });

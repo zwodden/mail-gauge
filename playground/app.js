@@ -1,3 +1,4 @@
+import * as previewTools from "./mail-gauge.js";
 import {
   checkHtml,
   formatHtml,
@@ -84,11 +85,8 @@ function download(filename, blob) {
 }
 
 function previewDocument(html) {
-  const scheme = previewScheme === "dark" ? "dark" : "light";
-  const guard = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:;"><meta name="color-scheme" content="${scheme}"><style>:root{color-scheme:${scheme};}</style>`;
-  const guarded = html.replace(/<head([^>]*)>/i, `<head$1>${guard}`);
-  if (guarded === html) return `${guard}${html}`;
-  return guarded;
+  // Fail closed if a checkout is still serving an older generated bundle.
+  return previewTools.previewDocument?.(html, previewScheme) ?? "Rebuild the playground to enable preview.";
 }
 
 function renderSource(html, highlightLine) {
