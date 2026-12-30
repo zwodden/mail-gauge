@@ -522,6 +522,51 @@ describe("playground e2e", () => {
     }
   });
 
+  it("analyzes aggregate experiment outcomes, cautions on opens and clears stale values", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      const outside: string[] = [];
+      await page.route("**/*", (route) => {
+        const url = route.request().url();
+        if (url.startsWith(server.url)) return route.continue();
+        outside.push(url);
+        return route.abort();
+      });
+      await page.goto(server.url, {waitUntil:"networkidle"});
+      await page.locator("#experiment-tool summary").click();
+      await page.locator("#experiment-run").click();
+      expect(await page.locator("#experiment-status").innerText()).toContain("all four");
+      await page.locator("#experiment-a-n").fill("1000");
+      await page.locator("#experiment-a-x").fill("50");
+      await page.locator("#experiment-b-n").fill("1000");
+      await page.locator("#experiment-b-x").fill("65");
+      await page.locator("#experiment-metric").selectOption("opens");
+      await page.locator("#remember").check();
+      await page.locator("#experiment-run").click();
+      const results = await page.locator("#experiment-results").innerText();
+      expect(results).toContain("5.00%");
+      expect(results).toContain("6.50%");
+      expect(results).toContain("1.50 pp");
+      expect(results).toContain("30.00%");
+      expect(await page.locator("#experiment-status").innerText()).toContain("includes zero");
+      expect(await page.locator("#experiment-warning").innerText()).toContain("Apple Mail Privacy Protection");
+      expect(outside).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("experiment");
+      await page.locator("#experiment-b-x").fill("1001");
+      expect(await page.locator("#experiment-results").isVisible()).toBe(false);
+      await page.locator("#experiment-run").click();
+      expect(await page.locator("#experiment-status").innerText()).toContain("between zero and recipients");
+      await page.locator("#experiment-clear").click();
+      expect(await page.locator("#experiment-a-n").inputValue()).toBe("");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("reviews multi-step journeys locally, invalidates edits and handles optional steps", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

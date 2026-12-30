@@ -1,3 +1,4 @@
+export { analyzeExperiment } from "./ab/experiment.js";
 export { checkJourney } from "./journey/check.js";
 export { parseAudience, measureAudienceImpact } from "./audience/impact.js";
 export { compareAudienceLists } from "./audience/overlap.js";

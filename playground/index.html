@@ -120,6 +120,22 @@
           <ol id="ab-differences" class="ab-differences"></ol>
         </div>
       </details>
+      <details class="brief-tool" id="experiment-tool">
+        <summary>A/B experiment analysis <span class="muted">Compare observed outcomes</span></summary>
+        <p class="muted brief-help">Enter aggregate counts for one preselected binary metric, measured over the same fixed period in independent, randomized groups. Count each recipient at most once per metric.</p>
+        <label>Primary metric<select id="experiment-metric"><option value="clicks">Unique recipients who clicked</option><option value="conversions">Unique recipients who converted</option><option value="opens">Unique recipients with a recorded open</option></select></label>
+        <div class="brief-grid">
+          <label>Variant A recipients<input id="experiment-a-n" inputmode="numeric" type="number" min="1" max="1000000000" step="1" placeholder="1000"></label>
+          <label>Variant A recipients with outcome<input id="experiment-a-x" inputmode="numeric" type="number" min="0" max="1000000000" step="1" placeholder="50"></label>
+          <label>Variant B recipients<input id="experiment-b-n" inputmode="numeric" type="number" min="1" max="1000000000" step="1" placeholder="1000"></label>
+          <label>Variant B recipients with outcome<input id="experiment-b-x" inputmode="numeric" type="number" min="0" max="1000000000" step="1" placeholder="65"></label>
+        </div>
+        <div class="brief-actions"><button id="experiment-run" type="button">Analyze outcomes</button><button id="experiment-clear" type="button">Clear analysis</button></div>
+        <p id="experiment-status" class="muted" role="status">No outcome analysis yet.</p>
+        <dl id="experiment-results" class="audience-metrics" hidden></dl>
+        <p id="experiment-warning" class="muted brief-help" hidden></p>
+        <p class="muted brief-help">95% confidence intervals use Wilson scores and the Newcombe difference method. Use equivalent denominators and measurement rules; delivery differences can bias delivered-only denominators. Apple Mail Privacy Protection and automated scanners can distort opens and clicks. Not adjusted for repeated looks, multiple metrics, or unequal group eligibility. This is not a winner recommendation or causal proof. Counts are local and not remembered or exported.</p>
+      </details>
       <details class="brief-tool" id="policy-tool">
         <summary>Team policy <span class="muted">Domains, claims &amp; UTMs</span></summary>
         <p class="muted brief-help">Set your team's approved domains, required links, phrases to avoid and expected UTM values. One item per line for lists. Empty fields skip their policy checks. Nothing is remembered.</p>

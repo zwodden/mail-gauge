@@ -10,6 +10,7 @@ import {
   measureAudienceImpact,
   compareAudienceLists,
   checkJourney,
+  analyzeExperiment,
   scanTemplates,
   isPersonalizationField,
   applyScenario,
@@ -833,6 +834,73 @@ document.getElementById("received-compare").addEventListener("click", () => {
     receivedChanges.hidden = !changes.length;
   } catch {
     receivedStatus.textContent = "Could not compare the content. Try a smaller source.";
+  }
+});
+
+const experimentFields = ["experiment-a-n", "experiment-a-x", "experiment-b-n", "experiment-b-x"].map((id) => document.getElementById(id));
+const experimentMetric = document.getElementById("experiment-metric");
+const experimentStatus = document.getElementById("experiment-status");
+const experimentResults = document.getElementById("experiment-results");
+const experimentWarning = document.getElementById("experiment-warning");
+function resetExperiment(message = "No outcome analysis yet.") {
+  experimentStatus.textContent = message;
+  experimentResults.replaceChildren();
+  experimentResults.hidden = true;
+  experimentWarning.textContent = "";
+  experimentWarning.hidden = true;
+}
+for (const field of experimentFields) field.addEventListener("input", () => resetExperiment("Counts changed. Analyze again."));
+experimentMetric.addEventListener("change", () => resetExperiment("Metric changed. Analyze again."));
+document.getElementById("experiment-clear").addEventListener("click", () => {
+  for (const field of experimentFields) field.value = "";
+  experimentMetric.value = "clicks";
+  resetExperiment();
+});
+document.getElementById("experiment-run").addEventListener("click", () => {
+  resetExperiment();
+  if (experimentFields.some((field) => !field.value.trim() || !field.validity.valid)) {
+    experimentStatus.textContent = "Enter all four valid whole-number counts.";
+    return;
+  }
+  const [an, ax, bn, bx] = experimentFields.map((field) => field.valueAsNumber);
+  try {
+    const report = analyzeExperiment({recipients:an,events:ax},{recipients:bn,events:bx});
+    const percent = (value) => (value * 100).toFixed(2) + "%";
+    const points = (value) => (value * 100).toFixed(2) + " pp";
+    const metrics = [
+      ["Variant A rate", percent(report.a.rate)],
+      ["Variant B rate", percent(report.b.rate)],
+      ["A 95% interval", percent(report.a.lower) + " to " + percent(report.a.upper)],
+      ["B 95% interval", percent(report.b.lower) + " to " + percent(report.b.upper)],
+      ["Observed B − A", points(report.difference)],
+      ["95% difference interval", points(report.lower) + " to " + points(report.upper)],
+      ["Observed relative lift", report.relativeLift === null ? "Undefined (A = 0)" : percent(report.relativeLift)],
+    ];
+    for (const [name, value] of metrics) {
+      const item = document.createElement("div");
+      const term = document.createElement("dt");
+      const description = document.createElement("dd");
+      term.textContent = name;
+      description.textContent = value;
+      item.append(term, description);
+      experimentResults.append(item);
+    }
+    experimentResults.hidden = false;
+    experimentStatus.textContent = report.direction === "higher"
+      ? "The estimated 95% difference interval is above zero."
+      : report.direction === "lower"
+        ? "The estimated 95% difference interval is below zero."
+        : "The estimated 95% difference interval includes zero; direction is uncertain.";
+    const notes = [];
+    if (report.sparse) notes.push("Small or sparse counts: interpret the interval cautiously.");
+    if (experimentMetric.value === "opens") notes.push("Recorded opens may reflect Apple Mail Privacy Protection or other automatic loading, not human engagement.");
+    if (experimentMetric.value === "clicks") notes.push("Automated link scanners may inflate unique click counts. Use comparable bot filtering.");
+    if (notes.length) {
+      experimentWarning.textContent = notes.join(" ");
+      experimentWarning.hidden = false;
+    }
+  } catch {
+    experimentStatus.textContent = "Recipients must be positive whole numbers, with outcomes between zero and recipients.";
   }
 });
 
