@@ -1,3 +1,4 @@
+export { compareVariants } from "./ab/compare.js";
 export { previewInbox } from "./inbox/preview.js";
 export { previewDocument } from "./preview/document.js";
 export { checkHtml } from "./engine.js";
