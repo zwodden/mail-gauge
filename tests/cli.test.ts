@@ -37,3 +37,11 @@ describe("cli", () => {
     expect(result.stdout).toContain("html-lang");
   });
 });
+
+it("rejects incompatible local and external render options before opening a connection", () => {
+  for (const args of [["--provider", "litmus"], ["--send"]]) {
+    const result = run(["render", "unused.html", "--local-mail", ...args]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("--local-mail cannot be combined");
+  }
+});

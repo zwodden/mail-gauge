@@ -92,7 +92,7 @@ function attachImap(socket: net.Socket, account: MailboxAccount, store: StoredMe
       const tag = parts[0] ?? "*";
       const command = (parts[1] ?? "").toUpperCase();
       if (command === "CAPABILITY") {
-        socket.write("* CAPABILITY IMAP4rev1 AUTH=PLAIN\r\n");
+        socket.write("* CAPABILITY IMAP4rev1\r\n");
         socket.write(`${tag} OK CAPABILITY completed\r\n`);
       } else if (command === "LOGIN") {
         const user = (parts[2] ?? "").replace(/"/g, "");
@@ -100,8 +100,7 @@ function attachImap(socket: net.Socket, account: MailboxAccount, store: StoredMe
         authed = user === account.user && pass === account.pass;
         socket.write(authed ? `${tag} OK LOGIN completed\r\n` : `${tag} NO LOGIN failed\r\n`);
       } else if (command === "AUTHENTICATE") {
-        socket.write(`${tag} OK AUTHENTICATE completed\r\n`);
-        authed = true;
+        socket.write(`${tag} NO Use LOGIN\r\n`);
       } else if (!authed && command !== "LOGOUT" && command !== "CAPABILITY") {
         socket.write(`${tag} NO authenticate first\r\n`);
       } else if (command === "LIST" || command === "LSUB") {

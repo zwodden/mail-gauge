@@ -467,6 +467,9 @@ async function main(): Promise<number> {
       process.stderr.write("render requires an HTML or .eml file.\n");
       return 2;
     }
+    if (values["local-mail"] && (values.send || values.provider)) {
+      throw new Error("--local-mail cannot be combined with --send or --provider.");
+    }
     const loaded = loadInput(file);
     const { renderEmail } = await import("./render/run.js");
     const { formatRenderHtml, formatRenderJson } = await import("./render/report.js");
@@ -517,7 +520,7 @@ async function main(): Promise<number> {
     mkdirSync(outputDir, { recursive: true });
     writeFileSync(reportPath, formatted);
     process.stdout.write(`Wrote ${reportPath}\n`);
-    return report.shots.some((shot) => shot.status === "failed") ? 1 : 0;
+    return report.shots.some((shot) => shot.status === "failed" || shot.status === "unsupported" || shot.status === "unverified") ? 1 : 0;
   }
 
   if (command === "mcp") {

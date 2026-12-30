@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import type { RenderReport } from "./types.js";
 
 function escapeHtml(value: string): string {
@@ -11,11 +12,11 @@ export function formatRenderJson(report: RenderReport): string {
 export function formatRenderHtml(report: RenderReport): string {
   const cards = report.shots
     .map((shot) => {
-      const image = shot.path ? `<img src="${escapeHtml(shot.path)}" alt="${escapeHtml(shot.client)} ${escapeHtml(shot.variant)}">` : "<p>No screenshot.</p>";
+      const image = shot.path ? `<img src="${encodeURIComponent(basename(shot.path))}" alt="${escapeHtml(shot.client)} ${escapeHtml(shot.variant)}">` : "<p>No screenshot.</p>";
       const findings = shot.findings
         .map((finding) => `<li>${escapeHtml(finding.severity)} ${escapeHtml(finding.ruleId)}: ${escapeHtml(finding.message)}</li>`)
         .join("");
-      const diff = shot.diffRatio === undefined ? "" : `<p>Pixel-byte difference versus the first client: ${(shot.diffRatio * 100).toFixed(2)}%.</p>`;
+      const diff = shot.diffRatio === undefined ? "" : `<p>PNG file byte difference versus the first client: ${(shot.diffRatio * 100).toFixed(2)}%.</p>`;
       const baseline = shot.baselineRatio === undefined ? "" : `<p>Difference versus baseline: ${(shot.baselineRatio * 100).toFixed(2)}%.</p>`;
       return `<article>
         <h2>${escapeHtml(shot.client)} · ${escapeHtml(shot.variant)} · ${escapeHtml(shot.scheme)}</h2>
