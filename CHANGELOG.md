@@ -1,9 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 — 2026-12-30
 
-- README rewritten as the v0.5.0 usage guide
-- VS Code extension version set to 0.5.0
+- `spam-hidden-text` ignores standard preheader spacers made of zero-width characters, combining marks, `&zwnj;`, and `&nbsp;`
+- Empty `background-image: url()` or `url('')` is one finding, and no longer also raises Outlook VML or compatibility warnings
+- `responsive-image-max-width` skips small fixed-size images, logos, and icons, and still flags images that are 480px or wider or `width="100%"`
+- `dark-prefers-scheme` is info when the email declares `color-scheme: light` only, and notes that Gmail and Outlook may still invert
+- `html-duplicate-id` reports every duplicate occurrence, with the line numbers and count
+- New rule `outlook-border-radius`: a rounded CTA without a VML `v:roundrect` fallback
+- New rule `img-src-unencoded`: raw spaces or unencoded parentheses in image and link URLs
+- `img-display-block` also names `display:inline-block` on images in table cells
+- Fewer false positives on typical Marketo, Marketing Cloud, and HubSpot exports: preheader length ignores spacer padding, hidden `aria-hidden` preheaders are not treated as visible text, Marketing Cloud `%%...%%` personalization strings are not relative links, special-character scenarios leave system URL strings intact, and `:root` is allowed in Gmail selector checks
+- Playground redesign with grouped findings, filters, source-line highlighting, preview width and colour-scheme toggles, optional subject and preheader, and client-side PDF, JSON, and HTML export
+
+## 0.5.0 — 2026-12-30
 
 ## 0.5.0 — 2026-12-30
 

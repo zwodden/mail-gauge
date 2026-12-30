@@ -63,7 +63,7 @@ export const gmailRules: Rule[] = [
       summary: "Gmail keeps element, class, ID, and combinator selectors, but drops most attribute selectors and pseudo-classes.",
       rationale: "Google documents that Gmail supports only [class~=\"value\"] among attribute selectors, and only :hover among pseudo-classes. :is(), :where(), and :not(.a, .b) can discard the entire style block.",
       fix: "Inline critical styles. Prefer class selectors. If you use [class~=\"value\"], also reference .value in the stylesheet.",
-      limitations: "Gmail mobile apps for non-Google accounts ignore <style> blocks entirely. Combinators such as > and + are allowed. Outlook.com dark-mode hooks [data-ogsc] and [data-ogsb] are ignored here because Gmail drops them without affecting the rest of the email.",
+      limitations: "Gmail mobile apps for non-Google accounts ignore <style> blocks entirely. Combinators such as > and + are allowed. :root is allowed because templates use it to declare color-scheme, and Gmail dropping that rule does not remove the rest of the stylesheet. Outlook.com dark-mode hooks [data-ogsc] and [data-ogsb] are ignored here because Gmail drops them without affecting the rest of the email.",
     },
     (ctx) => {
       const findings = [];
@@ -74,7 +74,7 @@ export const gmailRules: Rule[] = [
             /\[[^\]]+\]/.test(selector) &&
             !/\[class~=(["']?)[^"'\\\]]+\1\]/i.test(selector) &&
             !/\[data-ogs[cb]\]/i.test(selector);
-          const unsafePseudo = /:(?!hover\b)[a-z-]+/i.test(selector) || /::[a-z-]+/i.test(selector);
+          const unsafePseudo = /:(?!hover\b|root\b)[a-z-]+/i.test(selector) || /::[a-z-]+/i.test(selector);
           const blockKiller = /:is\(|:where\(|:not\([^)]*,/.test(selector);
           if (unsafeAttr || unsafePseudo || blockKiller) {
             const offset = Math.max(0, ctx.source.indexOf(selector));

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "welcome",
+    "label": "Clean welcome",
+    "file": "welcome.html",
+    "subject": "Your October tasting box is reserved",
+    "preheader": "Your October tasting box ships Friday. See the roast notes and delivery window."
+  },
+  {
+    "id": "broken",
+    "label": "Broken campaign",
+    "file": "broken.html",
+    "subject": "",
+    "preheader": ""
+  },
+  {
+    "id": "marketo",
+    "label": "Marketo template",
+    "file": "marketo.html",
+    "subject": "Your October tasting box is reserved",
+    "preheader": "Your October tasting box ships Friday. See the roast notes."
+  }
+]

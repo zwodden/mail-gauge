@@ -5,11 +5,11 @@
 - Category: images
 - Default severity: info
 
-Inline images can leave a gap underneath in several clients.
+Inline images, including display:inline-block, can leave a gap underneath in several clients.
 
 ## Why it matters
 
-The gap appears as a mysterious white strip under logos and heroes.
+The gap appears as a mysterious white strip under logos and heroes. display:inline-block on an image inside a table cell still leaves that gap in Outlook and several webmail clients.
 
 ## Suggested fix
 

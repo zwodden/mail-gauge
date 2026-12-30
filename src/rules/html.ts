@@ -1,6 +1,7 @@
-import { defineRule, draftFromElement, draftFromOffset } from "./helpers.js";
+import { defineRule, draftFromElement, draftFromOffset, visibleCopy } from "./helpers.js";
 import { findUnbalancedTags } from "../parse/tags.js";
 import { findElements, getAttr, hasAttr, textContent } from "../parse/html.js";
+import { isHidden } from "../style/cascade.js";
 import type { Rule } from "../types.js";
 
 export const htmlRules: Rule[] = [
@@ -101,20 +102,30 @@ export const htmlRules: Rule[] = [
       category: "html",
       severity: "error",
       title: "Duplicate id attributes",
-      summary: "Each id must be unique.",
+      summary: "Each id must be unique. Every duplicate occurrence is reported.",
       rationale: "Duplicate ids break fragment links, accessibility relationships, and some ESP editors.",
       fix: "Give every id a unique value.",
     },
     (ctx) => {
-      const seen = new Map<string, number>();
-      const findings = [];
+      const groups = new Map<string, typeof ctx.parsed.elements>();
       for (const element of ctx.parsed.elements) {
         const id = getAttr(element, "id");
         if (!id) continue;
-        const count = seen.get(id) ?? 0;
-        seen.set(id, count + 1);
-        if (count === 1) {
-          findings.push(draftFromElement(element, `Duplicate id "${id}".`));
+        const list = groups.get(id) ?? [];
+        list.push(element);
+        groups.set(id, list);
+      }
+      const findings = [];
+      for (const [id, elements] of groups) {
+        if (elements.length < 2) continue;
+        const lines = elements.map((element) => element.sourceCodeLocation?.startLine ?? 1);
+        for (const element of elements) {
+          findings.push(
+            draftFromElement(
+              element,
+              `Duplicate id "${id}" appears ${elements.length} times, on lines ${lines.join(", ")}.`,
+            ),
+          );
         }
       }
       return findings;
@@ -268,16 +279,18 @@ export const htmlRules: Rule[] = [
       category: "a11y",
       severity: "info",
       title: "ARIA usage note",
-      summary: "Reports aria-hidden on visible content that still contains text.",
+      summary: "Reports aria-hidden on visible content that still contains text. Hidden preheaders are ignored.",
       rationale: "aria-hidden removes content from assistive tech even when it remains visible.",
       fix: "Use aria-hidden only on decorative elements with no readable text.",
+      limitations: "A preheader that is already hidden with display:none, max-height:0, or mso-hide is not reported.",
     },
     (ctx) => {
       const findings = [];
       for (const element of ctx.parsed.elements) {
         if ((getAttr(element, "aria-hidden") ?? "").toLowerCase() !== "true") continue;
-        const text = textContent(element).replace(/\s+/g, " ").trim();
-        if (text.length > 20 && !hasAttr(element, "hidden")) {
+        if (isHidden(ctx, element) || hasAttr(element, "hidden")) continue;
+        const text = visibleCopy(textContent(element));
+        if (text.length > 20) {
           findings.push(draftFromElement(element, "Visible text is marked aria-hidden=\"true\"."));
         }
       }

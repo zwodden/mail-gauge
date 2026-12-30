@@ -1,6 +1,6 @@
 # Mail Gauge rules
 
-Mail Gauge ships 148 rules. Each rule has a stable id, a default severity, and a suggested fix.
+Mail Gauge ships 150 rules. Each rule has a stable id, a default severity, and a suggested fix.
 
 A pass means the enabled rules found no blocking issues. No checker catches every client, data condition, or legal requirement.
 
@@ -9,12 +9,12 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - html: 14
 - a11y: 8
 - css: 7
-- outlook: 7
+- outlook: 8
 - gmail: 5
 - dark-mode: 3
 - responsive: 4
 - size: 1
-- links: 11
+- links: 12
 - security: 6
 - tracking: 4
 - images: 10
@@ -63,6 +63,7 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - [`outlook-div-layout`](./outlook-div-layout.md) — Div-based layout
 - [`outlook-button-padding`](./outlook-button-padding.md) — Padded link button without Outlook fallback
 - [`outlook-max-width`](./outlook-max-width.md) — max-width without Outlook ghost table
+- [`outlook-border-radius`](./outlook-border-radius.md) — Rounded button without an Outlook fallback
 - [`gmail-clip-size`](./gmail-clip-size.md) — Gmail clipping threshold exceeded
 - [`gmail-clip-warning`](./gmail-clip-warning.md) — Approaching Gmail clipping threshold
 - [`gmail-unsupported-selector`](./gmail-unsupported-selector.md) — Selectors Gmail commonly drops
@@ -93,6 +94,7 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - [`img-dimensions`](./img-dimensions.md) — Image missing width or height
 - [`img-risky-format`](./img-risky-format.md) — Risky image format
 - [`img-display-block`](./img-display-block.md) — Image not set to display:block
+- [`img-src-unencoded`](./img-src-unencoded.md) — Unencoded characters in an image or link URL
 - [`img-protocol-relative`](./img-protocol-relative.md) — Protocol-relative image URL
 - [`img-tracking-pixel`](./img-tracking-pixel.md) — Possible tracking pixel
 - [`a11y-contrast`](./a11y-contrast.md) — Insufficient colour contrast

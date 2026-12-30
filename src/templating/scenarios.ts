@@ -24,7 +24,7 @@ function fallbackValue(token: TemplateToken): string | undefined {
 }
 
 function replacement(token: TemplateToken, scenario: ScenarioName): string {
-  if (!isPersonalizationField(token) && scenario === "empty") {
+  if (!isPersonalizationField(token)) {
     return token.raw;
   }
   if (scenario === "empty") {

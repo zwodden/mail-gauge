@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { checkHtml } from "./engine.js";
 import { builtinRules } from "./rules/registry.js";
+import { MAIL_GAUGE_VERSION } from "./version.js";
 
 interface RpcRequest {
   jsonrpc?: string;
@@ -22,7 +23,7 @@ async function handle(request: RpcRequest): Promise<void> {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "mail-gauge", version: "0.5.0" },
+        serverInfo: { name: "mail-gauge", version: MAIL_GAUGE_VERSION },
       },
     });
     return;

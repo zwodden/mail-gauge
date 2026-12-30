@@ -12,6 +12,7 @@ import { formatJson } from "./report/json.js";
 import { formatSarif } from "./report/sarif.js";
 import { formatTerminal } from "./report/terminal.js";
 import type { CheckResult, CompatMode, EspName, FailOn, PresetName, ReportFormat } from "./types.js";
+import { MAIL_GAUGE_VERSION } from "./version.js";
 
 const HELP = `Mail Gauge — deep pre-send checker for HTML email
 
@@ -157,7 +158,7 @@ async function main(): Promise<number> {
     return 0;
   }
   if (values.version) {
-    process.stdout.write("mail-gauge 0.5.0\n");
+    process.stdout.write(`mail-gauge ${MAIL_GAUGE_VERSION}\n`);
     return 0;
   }
 

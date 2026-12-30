@@ -1,4 +1,4 @@
-import { defineRule, draftFromOffset } from "./helpers.js";
+import { backgroundDeclarationIsEmpty, defineRule, draftFromOffset } from "./helpers.js";
 import { featureBySlug, supportFor } from "../compat/data.js";
 import { offsetInRanges } from "../parse/mso.js";
 import type { Rule } from "../types.js";
@@ -61,7 +61,9 @@ function detectFeatures(source: string): DetectedFeature[] {
 
   for (const [pattern, slug] of checks) {
     for (const match of source.matchAll(pattern)) {
-      add(slug, match.index ?? 0);
+      const offset = match.index ?? 0;
+      if (slug === "css-background-image" && backgroundDeclarationIsEmpty(source, offset)) continue;
+      add(slug, offset);
     }
   }
   return found;

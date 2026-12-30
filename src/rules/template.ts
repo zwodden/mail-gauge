@@ -191,6 +191,7 @@ export const templateRules: Rule[] = [
       if (!special) return [];
       const attributeToken = ctx.templates.tokens.find((token) => {
         if (token.kind !== "variable") return false;
+        if (!isPersonalizationField(token)) return false;
         if (/^(system|my)\./i.test(token.name) || /unsubscribe_link/i.test(token.name)) return false;
         const before = ctx.source.slice(Math.max(0, token.start - 80), token.start);
         return /(?:href|src|alt|title|style)\s*=\s*["'][^"']*$/i.test(before);
