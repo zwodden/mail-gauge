@@ -3,5 +3,5 @@
 export {
   checkHtml, formatHtml, scoreFindings, pointsRecovered, letterGrade,
   SCORE_CATEGORIES, applySafeFixes, collectInventory, MAIL_GAUGE_VERSION,
-  builtinRules, ruleCatalog, previewDocument, previewInbox, compareVariants, compareLandingContent, auditLocales, compareSourceAndReceived, parseAudience, measureAudienceImpact, compareAudienceLists, checkJourney, analyzeExperiment, scanTemplates, isPersonalizationField, applyScenario,
+  builtinRules, ruleCatalog, previewDocument, previewInbox, compareVariants, compareLandingContent, auditLocales, compareSourceAndReceived, parseAudience, measureAudienceImpact, compareAudienceLists, checkJourney, analyzeExperiment, compareApprovedVersion, scanTemplates, isPersonalizationField, applyScenario,
 } from "./mail-gauge.generated.js";

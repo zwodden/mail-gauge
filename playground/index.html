@@ -168,6 +168,15 @@
         <ul id="landing-facts" class="landing-facts" hidden></ul>
         <p class="muted brief-help">Literal static-text matches only; dynamic content, CSS visibility, links, eligibility and actual page availability need separate review. The comparison is not remembered or exported.</p>
       </details>
+      <details class="brief-tool" id="version-tool">
+        <summary>Approved version comparison <span class="muted">Review changes before approval</span></summary>
+        <p class="muted brief-help">Paste the previously approved HTML. The current email source is the candidate. Compare parsed structure, copy, link and image references, CSS, and comments (including Outlook conditional markup).</p>
+        <label>Approved email HTML<textarea id="version-approved" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste previously approved HTML…"></textarea></label>
+        <div class="brief-actions"><button id="version-compare" type="button">Compare versions</button><button id="version-clear" type="button">Clear comparison</button></div>
+        <p id="version-status" class="muted" role="status">No comparison yet.</p>
+        <ul id="version-results" class="landing-facts" hidden></ul>
+        <p class="muted brief-help">Ordered static signals are compared, not visual equivalence or actual rendering. Differences may be intentional. Counts include repeated references; matching counts can still conceal changed values. Use A/B source comparison to inspect exact lines. No baseline is stored, uploaded, or exported.</p>
+      </details>
       <details class="brief-tool" id="locale-tool">
         <summary>Localization review <span class="muted">Check language variants</span></summary>
         <p class="muted brief-help">Use the current source as reference and paste a localized email. Review differences in language and direction attributes, link destinations, prices or discounts, and possible untranslated copy.</p>
