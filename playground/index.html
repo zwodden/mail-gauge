@@ -6,12 +6,13 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="PreMailCheck checks HTML email locally, before you send. Nothing is uploaded.">
   <title>PreMailCheck — Email preflight</title>
-  <link rel="icon" type="image/svg+xml" href="./brand/mark-light.svg">
+  <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg">
   <meta name="theme-color" content="#FAF9F6">
+  <link rel="stylesheet" href="./brand/premailcheck-tokens.css">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <a class="skip" href="#report-panel">Skip to report</a>
+  <a class="skip" href="#main">Skip to workspace</a>
   <header class="site-header">
     <div class="wrap header-row">
       <div class="brand">
@@ -33,13 +34,30 @@
     <div class="wrap release-notice-inner"><span class="release-label">Early access</span><span>PreMailCheck is evolving. Explore the email checker today as we build new capabilities.</span> <a href="https://github.com/zwodden/premailcheck/issues">Share feedback</a></div>
   </aside>
 
-  <main id="main" class="wrap">
+  <div class="app-shell wrap">
+    <aside class="workspace-sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-heading"><strong>Workspace</strong><button type="button" id="toggle-nav" aria-expanded="true" aria-controls="workspace-nav">Hide navigation</button></div>
+      <div id="workspace-nav">
+        <div class="tabs" role="tablist" aria-label="Workspace views" aria-orientation="vertical">
+          <button id="tab-source" type="button" role="tab" aria-selected="true" aria-controls="source-panel"><span class="nav-icon" aria-hidden="true">&lt;/&gt;</span> Email checker</button>
+          <button id="tab-report" type="button" role="tab" aria-selected="false" aria-controls="report-panel"><span class="nav-icon" aria-hidden="true">✓</span> Report</button>
+          <button id="tab-preview" type="button" role="tab" aria-selected="false" aria-controls="preview-panel"><span class="nav-icon" aria-hidden="true">▣</span> Preview</button>
+          <button id="tab-inventory" type="button" role="tab" aria-selected="false" aria-controls="inventory-panel"><span class="nav-icon" aria-hidden="true">≡</span> Inventory</button>
+        </div>
+        <div class="sidebar-resources">
+          <a href="https://github.com/zwodden/premailcheck/blob/main/docs/playground.md">Documentation</a>
+          <a href="https://github.com/zwodden/premailcheck/issues">Share feedback</a>
+        </div>
+        <p class="sidebar-privacy"><span aria-hidden="true">✓</span> Local by design<br><small>Your campaign is not uploaded.</small></p>
+      </div>
+    </aside>
+    <main id="main" tabindex="-1">
     <section class="product-intro" aria-labelledby="product-heading">
       <h2 id="product-heading">Catch campaign mistakes before you send.</h2>
       <p>Inspect HTML, links, personalization and email-client risks with one explainable preflight. No sign-in required; your email stays in your browser.</p>
     </section>
     <section class="card intake" aria-labelledby="intake-heading">
-      <h2 id="intake-heading">Email preflight</h2>
+      <div class="intake-heading"><h2 id="intake-heading">Campaign setup</h2><span id="scan-status" role="status">Ready to check</span></div>
       <div class="drop" id="drop">
         <strong>Drop an HTML file here</strong>
         <span>Paste your source below or choose a sample. Nothing is uploaded.</span>
@@ -68,22 +86,15 @@
       <div id="fix-preview" class="fix-preview hidden" hidden></div>
     </section>
 
-    <div class="tabs" role="tablist" aria-label="Playground views">
-      <button id="tab-report" type="button" role="tab" aria-selected="true" aria-controls="report-panel">Report</button>
-      <button id="tab-preview" type="button" role="tab" aria-selected="false" aria-controls="preview-panel">Preview</button>
-      <button id="tab-source" type="button" role="tab" aria-selected="false" aria-controls="source-panel">Source</button>
-      <button id="tab-inventory" type="button" role="tab" aria-selected="false" aria-controls="inventory-panel">Inventory</button>
-    </div>
-
     <div class="workspace">
       <section class="card source-card" id="source-panel" aria-labelledby="source-heading">
         <div class="panel-head">
           <h2 id="source-heading">Source</h2>
-          <button id="toggle-source" type="button" aria-expanded="false">Expand source</button>
+          <div class="source-actions"><button id="edit-source" type="button" hidden>Edit source</button><button id="toggle-source" type="button" aria-expanded="false">Expand source</button></div>
         </div>
         <label for="source">HTML source</label>
         <div class="editor" id="editor">
-          <textarea id="source" spellcheck="false"></textarea>
+          <textarea id="source" spellcheck="false" placeholder="Paste your email HTML here…"></textarea>
           <div class="source-view hidden" id="source-view" tabindex="0" aria-label="HTML source with line numbers"></div>
         </div>
       </section>
@@ -99,7 +110,7 @@
         </div>
         <div id="summary-bar" class="summary-bar" hidden></div>
         <div id="report" aria-live="polite">
-          <p>Check a template to see the score, top fixes, and passed checks.</p>
+          <div class="empty-report"><strong>No report yet</strong><p>Run an email check to see your campaign score, prioritized fixes and individual checks.</p></div>
         </div>
       </section>
 
@@ -123,6 +134,7 @@
       </section>
     </div>
   </main>
+  </div>
 
   <footer class="site-footer">
     <div class="wrap">

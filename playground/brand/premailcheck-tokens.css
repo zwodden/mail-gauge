@@ -1,0 +1,29 @@
+:root {
+  /* Core Palette */
+  --pmc-ink: #111827;
+  --pmc-canvas: #FAF9F6;
+  --pmc-surface: #FFFFFF;
+  --pmc-border: #E5E5E0;
+  --pmc-muted: #57534E;
+
+  /* Brand Accent (Emerald) */
+  --pmc-accent: #059669;
+  --pmc-accent-bright: #34D399;
+
+  /* Semantic Status (always pair with text/icon) */
+  --pmc-success: #047857;
+  --pmc-success-bg: #ECFDF5;
+  --pmc-warning: #92400E;
+  --pmc-warning-bg: #FFFBEB;
+  --pmc-error: #B91C1C;
+  --pmc-error-bg: #FEF2F2;
+
+  /* Typography */
+  --pmc-font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --pmc-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Radius & Elevation */
+  --pmc-radius-sm: 6px;
+  --pmc-radius-md: 10px;
+  --pmc-radius-pill: 9999px;
+}

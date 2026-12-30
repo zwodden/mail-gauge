@@ -10,6 +10,10 @@ describe("PreMailCheck unified website", () => {
     expect(page).toContain("Every campaign deserves a preflight.");
     expect(page).toContain("Catch campaign mistakes before you send.");
     expect(page).toContain('id="run"');
+    expect(page).toContain('id="toggle-nav"');
+    expect(page).toContain('id="edit-source"');
+    expect(existsSync("playground/brand/favicon.svg")).toBe(true);
+    expect(existsSync("playground/brand/premailcheck-tokens.css")).toBe(true);
     expect(page).toContain("not a real email-client render");
     expect(page).not.toMatch(/github\.com\/zwodden\/mail-gauge|Mail Gauge|href="\.\/check\/|google-analytics|gtag|fonts\.googleapis/i);
     expect(styles).toContain("#FAF9F6");

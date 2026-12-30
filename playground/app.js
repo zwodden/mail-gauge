@@ -65,6 +65,7 @@ let previewScheme = "light";
 let pendingFix = null;
 let lastInventory = null;
 let revealTimer = 0;
+let scanGeneration = 0;
 
 document.getElementById("version").textContent = `Version ${MAIL_GAUGE_VERSION}`;
 
@@ -101,6 +102,7 @@ function renderSource(html, highlightLine) {
     .join("");
   source.classList.add("hidden");
   sourceView.classList.remove("hidden");
+  document.getElementById("edit-source").hidden = false;
   if (highlightLine) {
     const line = document.getElementById(`source-line-${highlightLine}`);
     line?.scrollIntoView({ block: "center" });
@@ -111,6 +113,7 @@ function renderSource(html, highlightLine) {
 function showEditor() {
   sourceView.classList.add("hidden");
   source.classList.remove("hidden");
+  document.getElementById("edit-source").hidden = true;
   source.focus();
 }
 
@@ -118,7 +121,9 @@ function showTab(name) {
   workspace.classList.remove("show-report", "show-preview", "show-source", "show-inventory");
   workspace.classList.add(`show-${name}`);
   for (const tab of ["report", "preview", "source", "inventory"]) {
-    document.getElementById(`tab-${tab}`).setAttribute("aria-selected", tab === name ? "true" : "false");
+    const button = document.getElementById(`tab-${tab}`);
+    button.setAttribute("aria-selected", tab === name ? "true" : "false");
+    button.tabIndex = tab === name ? 0 : -1;
   }
   document.getElementById("preview-panel").hidden = name !== "preview";
   document.getElementById("inventory-panel").hidden = name !== "inventory";
@@ -191,18 +196,22 @@ function groupedRules(findings) {
 function renderSummary(result, scored) {
   summaryBar.hidden = false;
   summaryBar.innerHTML = `
-    <div class="score-row">
-      <div><b id="score">${scored.score}</b> <span class="grade" id="grade">${scored.grade}</span></div>
-      <div class="muted"><strong>${result.summary.passed ? "No blocking findings" : "Blocking findings — review before sending"}</strong> · ${result.summary.errors} error findings, ${result.summary.warnings} warnings, ${result.summary.infos} info. The score is a heuristic, not proof of rendering, delivery, or compliance. Info does not reduce the score.</div>
-      <a href="https://github.com/zwodden/premailcheck/blob/main/docs/playground.md#score">How the score is calculated</a>
+    <div class="score-overview">
+      <div class="score-main"><small>Campaign score</small><b id="score">${scored.score}</b><span class="score-max"> / 100</span> <span class="grade" id="grade">${scored.grade}</span></div>
+      <div class="score-status"><strong>${result.summary.passed ? "No blocking findings" : "Blocking findings — review before sending"}</strong>Heuristic score, not proof of rendering, delivery or compliance. Info does not reduce the score.<br><a href="https://github.com/zwodden/premailcheck/blob/main/docs/playground.md#score">How scoring works</a></div>
     </div>
-    <div class="bars" id="category-bars">
-      ${scored.categories
-        .map(
-          (item) => `<div class="bar"><span>${escapeHtml(item.category)}</span><i><span style="width:${item.score}%"></span></i><span>${item.score}</span></div>`,
-        )
-        .join("")}
+    <div class="score-counts" aria-label="Finding counts">
+      <div class="score-count errors"><span>Errors</span><strong>${result.summary.errors}</strong></div>
+      <div class="score-count warnings"><span>Warnings</span><strong>${result.summary.warnings}</strong></div>
+      <div class="score-count"><span>Info</span><strong>${result.summary.infos}</strong></div>
     </div>
+    <details class="score-breakdown"><summary>Category breakdown</summary>
+      <div class="bars" id="category-bars">
+        ${scored.categories
+          .map((item) => `<div class="bar"><span>${escapeHtml(item.category)}</span><i><span style="width:${item.score}%"></span></i><span>${item.score}</span></div>`)
+          .join("")}
+      </div>
+    </details>
   `;
 }
 
@@ -423,25 +432,85 @@ function persist() {
   );
 }
 
+function scanStatus(text, state = "") {
+  const status = document.getElementById("scan-status");
+  status.textContent = text;
+  status.dataset.state = state;
+}
+
+function setExportsEnabled(enabled) {
+  for (const id of ["download-fixed", "export-pdf", "export-json", "export-html"]) {
+    document.getElementById(id).disabled = !enabled;
+  }
+}
+
+function invalidateScan() {
+  const hadResult = lastResult !== null || document.getElementById("run").disabled;
+  scanGeneration += 1;
+  lastResult = null;
+  lastHtml = "";
+  lastInventory = null;
+  pendingFix = null;
+  window.clearTimeout(revealTimer);
+  setExportsEnabled(false);
+  document.getElementById("run").disabled = false;
+  document.getElementById("run").textContent = "Check email";
+  summaryBar.hidden = true;
+  report.innerHTML = '<div class="empty-report"><strong>No current report</strong><p>Check the email to review your latest campaign changes.</p></div>';
+  document.getElementById("inventory").textContent = "Check the email to refresh inventory.";
+  preview.removeAttribute("srcdoc");
+  const fix = document.getElementById("fix-preview");
+  fix.hidden = true;
+  fix.classList.add("hidden");
+  fix.dataset.confirmed = "";
+  if (hadResult) scanStatus("Changes detected · recheck needed", "stale");
+}
+
 async function run() {
-  lastHtml = source.value;
+  invalidateScan();
+  const generation = scanGeneration;
+  const html = source.value;
+  if (!html.trim()) {
+    scanStatus("Paste or choose an HTML email first", "error");
+    showTab("source");
+    showEditor();
+    return;
+  }
   const options = { file: fileName, scenarios: false };
   if (subject.value.trim()) options.subject = subject.value.trim();
   if (preheader.value.trim()) options.preheader = preheader.value.trim();
-  lastResult = await checkHtml(lastHtml, options);
-  lastInventory = collectInventory(lastHtml, { subject: options.subject, preheader: options.preheader });
-  renderSource(lastHtml);
-  renderReport(lastResult);
-  renderInventory(lastInventory, lastResult);
-  preview.srcdoc = previewDocument(lastHtml);
-  pendingFix = applySafeFixes(lastHtml);
-  document.getElementById("download-fixed").disabled = false;
-  for (const id of ["export-pdf", "export-json", "export-html"]) document.getElementById(id).disabled = false;
-  persist();
-  showTab("report");
-  const panel = document.getElementById("report-panel");
-  panel.focus();
-  if (window.matchMedia("(max-width: 900px)").matches) panel.scrollIntoView({ block: "start" });
+  const button = document.getElementById("run");
+  button.disabled = true;
+  button.textContent = "Checking…";
+  scanStatus("Checking email locally…");
+  try {
+    const result = await checkHtml(html, options);
+    if (generation !== scanGeneration) return;
+    lastHtml = html;
+    lastResult = result;
+    lastInventory = collectInventory(html, { subject: options.subject, preheader: options.preheader });
+    renderSource(html);
+    renderReport(result);
+    renderInventory(lastInventory, result);
+    preview.srcdoc = previewDocument(html);
+    pendingFix = applySafeFixes(html);
+    setExportsEnabled(true);
+    persist();
+    scanStatus("Check complete", "complete");
+    showTab("report");
+    const panel = document.getElementById("report-panel");
+    panel.focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 900px)").matches) panel.scrollIntoView({ block: "start" });
+  } catch {
+    if (generation !== scanGeneration) return;
+    invalidateScan();
+    scanStatus("Could not check email. Please try again.", "error");
+  } finally {
+    if (generation === scanGeneration) {
+      button.disabled = false;
+      button.textContent = "Check email";
+    }
+  }
 }
 
 function exportPayload() {
@@ -588,6 +657,7 @@ document.getElementById("run").addEventListener("click", () => {
   void run();
 });
 document.getElementById("choose-file").addEventListener("click", () => document.getElementById("file").click());
+document.getElementById("edit-source").addEventListener("click", showEditor);
 document.getElementById("toggle-source").addEventListener("click", () => {
   const expanded = editor.classList.toggle("expanded");
   document.getElementById("toggle-source").setAttribute("aria-expanded", expanded ? "true" : "false");
@@ -609,19 +679,39 @@ drop.addEventListener("drop", async (event) => {
   if (!file) return;
   fileName = file.name;
   source.value = await file.text();
+  showEditor();
   await run();
 });
 
 for (const tab of ["report", "preview", "source", "inventory"]) {
   document.getElementById(`tab-${tab}`).addEventListener("click", () => showTab(tab));
 }
-document.querySelector(".tabs").addEventListener("keydown", (event) => {
-  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-  const tabs = ["report", "preview", "source", "inventory"];
-  const current = tabs.findIndex((tab) => document.getElementById(`tab-${tab}`).getAttribute("aria-selected") === "true");
-  const next = event.key === "ArrowRight" ? (current + 1) % tabs.length : (current + tabs.length - 1) % tabs.length;
-  showTab(tabs[next]);
-  document.getElementById(`tab-${tabs[next]}`).focus();
+const tabs = document.querySelector(".tabs");
+const smallScreen = window.matchMedia("(max-width: 900px)");
+function updateTabOrientation() {
+  tabs.setAttribute("aria-orientation", smallScreen.matches ? "horizontal" : "vertical");
+}
+smallScreen.addEventListener("change", updateTabOrientation);
+updateTabOrientation();
+tabs.addEventListener("keydown", (event) => {
+  const names = ["source", "report", "preview", "inventory"];
+  const vertical = tabs.getAttribute("aria-orientation") === "vertical";
+  const forward = vertical ? "ArrowDown" : "ArrowRight";
+  const backward = vertical ? "ArrowUp" : "ArrowLeft";
+  if (![forward, backward, "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const current = names.findIndex((name) => document.getElementById(`tab-${name}`).getAttribute("aria-selected") === "true");
+  const next = event.key === "Home" ? 0 : event.key === "End" ? names.length - 1 : event.key === forward ? (current + 1) % names.length : (current + names.length - 1) % names.length;
+  showTab(names[next]);
+  document.getElementById(`tab-${names[next]}`).focus();
+});
+document.getElementById("toggle-nav").addEventListener("click", () => {
+  const button = document.getElementById("toggle-nav");
+  const expanded = button.getAttribute("aria-expanded") === "true";
+  button.setAttribute("aria-expanded", String(!expanded));
+  button.textContent = expanded ? "Show navigation" : "Hide navigation";
+  document.getElementById("workspace-nav").hidden = expanded;
+  document.querySelector(".app-shell").classList.toggle("nav-collapsed", expanded);
 });
 
 document.getElementById("report").addEventListener("click", async (event) => {
@@ -660,7 +750,8 @@ document.getElementById("preview-dark").addEventListener("click", () => {
 });
 
 document.getElementById("theme").addEventListener("click", () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const next = dark ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   document.getElementById("theme").setAttribute("aria-pressed", next === "dark" ? "true" : "false");
   document.getElementById("theme").textContent = next === "dark" ? "Light mode" : "Dark mode";
@@ -715,7 +806,9 @@ document.getElementById("download-fixed").addEventListener("click", () => {
 });
 
 remember.addEventListener("change", persist);
-source.addEventListener("input", persist);
+for (const field of [source, subject, preheader]) {
+  field.addEventListener("input", () => { invalidateScan(); persist(); });
+}
 
 async function loadSamples() {
   const response = await fetch("./samples/index.json");
@@ -753,6 +846,10 @@ function restore() {
   }
 }
 
+if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+  document.getElementById("theme").setAttribute("aria-pressed", "true");
+  document.getElementById("theme").textContent = "Light mode";
+}
 showTab("source");
 restore();
 void loadSamples();

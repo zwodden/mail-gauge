@@ -92,6 +92,14 @@ describe("playground e2e", () => {
       expect(editorBox?.height ?? 0).toBeGreaterThanOrEqual(320);
       expect(editorBox?.height ?? 0).toBeLessThanOrEqual(680);
       expect(await page.locator("#report-panel").isVisible()).toBe(true);
+      expect(await page.locator("#scan-status").innerText()).toBe("Check complete");
+      expect(await page.locator(".score-count").count()).toBe(3);
+      expect(await page.locator(".workspace-sidebar").isVisible()).toBe(true);
+      expect(await page.locator("#workspace-nav").isVisible()).toBe(true);
+      await page.locator("#toggle-nav").click();
+      expect(await page.locator("#workspace-nav").isVisible()).toBe(false);
+      await page.locator("#toggle-nav").click();
+      expect(await page.locator("#workspace-nav").isVisible()).toBe(true);
       expect(await page.locator(".rule-card").count()).toBeGreaterThan(0);
       expect(await page.locator(".rule-card[data-rule='a11y-contrast']").count()).toBe(1);
       expect(await page.getByText("passed,").count()).toBeGreaterThan(0);
@@ -124,6 +132,15 @@ describe("playground e2e", () => {
       expect(pdf.startsWith("%PDF-1.4")).toBe(true);
       expect(pdf).toContain("Inventory");
       expect(pdf).toContain("Top fixes");
+
+      await page.getByRole("tab", { name: "Email checker" }).click();
+      await page.getByRole("button", { name: "Edit source" }).click();
+      await page.locator("#source").fill(realistic + "<!-- edit -->");
+      expect(await page.locator("#export-json").isDisabled()).toBe(true);
+      expect(await page.locator("#scan-status").innerText()).toContain("recheck needed");
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      expect(await page.locator("#scan-status").innerText()).toBe("Check complete");
     } finally {
       await browser.close();
       await server.close();
@@ -144,6 +161,7 @@ describe("playground e2e", () => {
         return route.abort();
       });
       await page.goto(server.url, { waitUntil: "networkidle" });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.locator("#source").fill(`<!-- <head> --><html><head><style>
         p{background:url(https://seed.example/image)}</style></head><body>
         <meta http-equiv="refresh" content="0;url=https://seed.example/redirect">

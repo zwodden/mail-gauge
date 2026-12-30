@@ -23,6 +23,10 @@ Use `npm run build:site` to build the unified branded website and checker at `si
 
 The intended public URL is `https://zwodden.github.io/premailcheck/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow deploys the unified website and checker directly at the repository Pages root. The same standalone build can be deployed at the custom domain root after hosting is configured. The published page must keep `index.html`, `mail-gauge.js` and `mail-gauge.generated.js` together. The generated module is rebuilt from locked dependencies for Pages and package builds. A fresh checkout needs the build step. Do not point Pages at the repository root.
 
+## Workspace navigation
+
+The sidebar provides Email checker, Report, Preview and Inventory views. Use the navigation toggle to hide or reveal the sidebar links. On small screens the navigation becomes a compact grid. After a check, use **Edit source** to revise the HTML. Any change to source or envelope text invalidates the previous report and prevents stale exports until a new check finishes. The score shows error, warning and informational finding counts plus an expandable category breakdown. These are findings, not a count of distinct rules.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.
