@@ -1,0 +1,38 @@
+name: Mail Gauge
+description: Deep pre-send checks for HTML email templates
+author: Dineshkumar Manoharan
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  files:
+    description: HTML, directory, glob, or .eml paths, separated by commas or newlines
+    required: true
+  preset:
+    description: standard, marketing, transactional, or strict
+    required: false
+    default: standard
+  fail-on:
+    description: error or warning
+    required: false
+    default: error
+runs:
+  using: composite
+  steps:
+    - name: Build Mail Gauge
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        if [ ! -d node_modules ]; then
+          npm ci
+        fi
+        if [ ! -f dist/action.js ]; then
+          npm run build
+        fi
+    - name: Check templates
+      shell: bash
+      env:
+        MAIL_GAUGE_FILES: ${{ inputs.files }}
+        MAIL_GAUGE_PRESET: ${{ inputs.preset }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+      run: node "${{ github.action_path }}/dist/action.js"

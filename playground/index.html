@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mail Gauge playground</title>
+  <style>
+    body { font-family: Georgia, serif; margin: 2rem auto; max-width: 52rem; color: #1f1a17; background: #f7f4ee; }
+    code, pre { font-family: ui-monospace, monospace; }
+    pre { background: #fff; padding: 1rem; overflow: auto; border: 1px solid #d7d0c4; }
+  </style>
+</head>
+<body>
+  <h1>Mail Gauge</h1>
+  <p>This page is a local orientation aid. The checker itself runs in Node, so the playground does not pretend to lint in the browser.</p>
+  <p>From the repository root:</p>
+  <pre>npm install
+npm run build
+node dist/cli.js examples/clean/welcome.html --text examples/clean/welcome.txt --preset marketing --format html --output mail-gauge-report.html</pre>
+  <p>Open <code>mail-gauge-report.html</code> to read the standalone report. A browser playground that runs the same engine is on the roadmap.</p>
+  <p><a href="https://github.com/zwodden/mail-gauge">github.com/zwodden/mail-gauge</a></p>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<html>
+<head>
+  <title></title>
+  <link rel="stylesheet" href="https://cdn.harborpine.example/email.css">
+  <style>
+    @import url("https://fonts.example/css");
+    .hero { display: flex; position: absolute; }
+  </style>
+</head>
+<body>
+  <script>alert("preview")</script>
+  <div style="width:720px;display:flex;">
+    <img src="/images/hero.webp">
+    <a href="#">Click here</a>
+    <a href="javascript:alert(1)">Open</a>
+    <a href="http://staging.harborpine.example/offer">https://harborpine.example/offer</a>
+    <a href="https://bit.ly/hp-offer">Short link</a>
+    <a href="https://harborpine.example/account?email=alex@harborpine.example">Account</a>
+    <p>Hi {{lead.First Name}},</p>
+    <p>Lorem ipsum dolor sit amet. TODO finish this offer.</p>
+    <p>*|FNAME|* also appears here.</p>
+    {% if lead.vip %}
+    <p>VIP pricing is ready.</p>
+    <form action="https://harborpine.example/collect"><input name="email"></form>
+    <iframe src="https://harborpine.example/widget"></iframe>
+  </div>
+</body>
+</html>

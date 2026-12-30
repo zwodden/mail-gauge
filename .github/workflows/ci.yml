@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - name: Clean sample passes
+        run: >
+          node dist/cli.js examples/clean/welcome.html
+          --text examples/clean/welcome.txt
+          --subject "Your October tasting box is reserved"
+          --preheader "Your October tasting box ships Friday. See the roast notes and delivery window."
+          --preset marketing
+      - name: Broken sample fails
+        run: |
+          set +e
+          node dist/cli.js examples/broken/campaign.html --preset marketing --quiet
+          status=$?
+          set -e
+          if [ "$status" -ne 1 ]; then
+            echo "Expected the broken sample to exit 1, got $status"
+            exit 1
+          fi
+      - name: Directory input works
+        run: node dist/cli.js examples/clean --preset marketing --quiet
+      - name: EML input works
+        run: node dist/cli.js examples/eml/welcome.eml --preset marketing --quiet
+      - name: Bundled compatibility snapshot is present
+        run: node dist/cli.js compat-info
+      - name: Local GitHub Action
+        uses: ./
+        with:
+          files: examples/clean/welcome.html
+          preset: marketing
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Browser checks fail when Chromium is missing
+        run: |
+          set +e
+          output=$(PLAYWRIGHT_BROWSERS_PATH=/tmp/mail-gauge-missing-browser node dist/cli.js examples/clean/welcome.html --browser --quiet 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          if [ "$status" -eq 0 ]; then
+            echo "Expected --browser to fail when Chromium is missing"
+            exit 1
+          fi
+          if echo "$output" | grep -q "need Playwright installed"; then
+            echo "Playwright was not installed, so the missing-browser check did not run"
+            exit 1
+          fi
+          if ! echo "$output" | grep -qiE "Executable doesn't exist|browserType.launch|playwright install"; then
+            echo "Expected a missing Chromium error"
+            exit 1
+          fi
+      - name: Real browser layout checks
+        env:
+          MAIL_GAUGE_REQUIRE_BROWSER: "1"
+        run: npx vitest run tests/browser.test.ts
+      - name: CLI browser flag runs Chromium
+        run: node dist/cli.js examples/clean/welcome.html --browser --quiet

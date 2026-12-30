@@ -1,0 +1,4 @@
+{
+  "vip": { "vip": true, "name": "Ada" },
+  "empty": { "vip": false, "name": "" }
+}
