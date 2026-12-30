@@ -477,6 +477,51 @@ describe("playground e2e", () => {
     }
   });
 
+  it("checks local audience exclusions and aggregates synthetic profiles without retaining IDs", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    const outside: string[] = [];
+    try {
+      await page.route("**/*", (route) => {
+        if (route.request().url().startsWith(server.url)) return route.continue();
+        outside.push(route.request().url());
+        return route.abort();
+      });
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill("<p>Hello {{first_name}},</p><a href='{{url}}'>Offer</a>");
+      await page.locator("#audience-tool summary").click();
+      await page.locator("#audience-target").fill("opaque-a\nopaque-a\nopaque-b");
+      await page.locator("#audience-excluded").fill("opaque-b");
+      await page.locator("#audience-secondary").fill("opaque-a");
+      await page.locator("#audience-overlap").click();
+      const counts = await page.locator("#audience-overlap-results").innerText();
+      expect(counts).toContain("Unique targets");
+      expect(counts).toContain("Excluded targets");
+      expect(counts).not.toContain("opaque-");
+      expect(await page.locator("#audience-overlap-status").innerText()).toContain("overlap");
+      await page.locator("#audience-excluded").fill("");
+      expect(await page.locator("#audience-overlap-results").isVisible()).toBe(false);
+      await page.locator("#audience-profiles").fill('[{"first_name":"Fictional","url":"http://seed.example/private-one"},{"first_name":"","url":"http://seed.example/private-two"}]');
+      await page.locator("#remember").check();
+      await page.locator("#audience-impact").click();
+      await page.locator("#audience-impact-results").waitFor({state:"visible"});
+      const results = await page.locator("#audience-impact-results").innerText();
+      expect(results).toContain("audience-empty-personalization");
+      expect(results).toContain("1/2 profiles");
+      expect(results).not.toContain("private-one");
+      expect(outside).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("Fictional");
+      await page.locator("#audience-profiles").fill("[]");
+      expect(await page.locator("#audience-impact-status").innerText()).toContain("Check again");
+      expect(await page.locator("#audience-impact-results").isVisible()).toBe(false);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

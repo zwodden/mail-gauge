@@ -293,7 +293,7 @@ mail-gauge baseline check examples/clean/welcome.html --baseline /tmp/welcome.ba
 mail-gauge signoff examples/clean/welcome.html --reviewer "Ada Reviewer"
 ```
 
-`audience` reads a CSV or JSON export and omits raw personal data. The sample exits `1`.
+`audience` reads a CSV or JSON export and omits raw personal data. Reports contain only known rule IDs, static labels and per-rule row counts; no dynamic finding messages. The CLI accepts up to 500 rows (rejects larger input), does not run network, browser, branch or custom checks, and uses limited placeholder substitution. The sample exits `1`.
 
 `landing` fetches the URL with the same SSRF protections as live link checks. It needs a public `https` URL.
 

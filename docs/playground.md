@@ -63,6 +63,10 @@ Paste a localized email under **Localization review**. The current source is the
 
 Paste the HTML body of an authorized test message under **Source vs. received HTML**. The current source is the reference. Review removed or additional parsed links, possible wrappers containing the exact original URL in a query parameter, missing tags or style blocks, token-like text and size growth. Unrelated hosts are not assumed to be rewrites. This workflow is local and accepts HTML only; use CLI `compare` for received EML, and separate received-authentication and real-client workflows for actual delivery evidence. Redact personal data; results are not remembered or exported. Edits clear prior comparisons.
 
+### Audience safety
+
+Use **Audience safety** to compare exact, trimmed, case-sensitive opaque identifiers between a target audience, exclusions and an optional second audience. Duplicate and overlapping counts are shown, without individual IDs. No live segment logic or consent is validated. Separately, paste up to 20 fictional CSV/JSON profiles to run a limited local placeholder substitution and static checker. Inputs are bounded; no actual ESP code, dynamic branches, network or custom rules execute. Only known rule IDs, static rule titles and per-rule aggregate counts are shown. Profiles and comparisons are not remembered or exported. Use synthetic data rather than customer records.
+
 ## Preview isolation
 
 The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.

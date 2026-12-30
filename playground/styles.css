@@ -648,3 +648,10 @@ textarea#source, .source-view {
 
 .landing-facts { padding: .25rem 0 .25rem 1.25rem; margin: .5rem 0; max-height: 18rem; overflow: auto; overflow-wrap: anywhere; font-size: .85rem; }
 .landing-facts li { margin: .35rem 0; }
+
+#audience-tool h3 { font-size: .95rem; margin: .8rem 0 .25rem; }
+.audience-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem; margin: .5rem 0; }
+.audience-metrics[hidden] { display: none; }
+.audience-metrics div { border: 1px solid var(--line); border-radius: var(--pmc-radius-sm); padding: .5rem; }
+.audience-metrics dt { font-size: .75rem; color: var(--muted); }
+.audience-metrics dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
