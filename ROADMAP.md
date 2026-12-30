@@ -1,11 +1,12 @@
 # Roadmap
 
-Mail Gauge 0.4 is a local pre-send checker. The items below are planned, not promised dates.
+Mail Gauge 0.5 is a local pre-send checker. The items below are planned, not promised dates.
 
 ## Next
 
 - Publish the package to npm when the maintainer's npm account is ready
 - Publish the VS Code extension when the maintainer's Marketplace account is ready
+- A hosted test address for render checks
 - SARIF upload examples for GitHub code scanning
 
 ## Later
