@@ -106,8 +106,17 @@ describe("playground e2e", () => {
       expect(await page.locator("#inventory table").count()).toBeGreaterThan(1);
       expect(await page.locator("#inventory").innerText()).toMatch(/utm_campaign|Campaign/i);
 
-      const downloadPromise = page.waitForEvent("download");
       await page.getByRole("tab", { name: "Report" }).click();
+      expect(await page.locator("#share-summary").isChecked()).toBe(true);
+      const sharePromise = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Export JSON" }).click();
+      const shareDownload = await sharePromise;
+      const shareJson = readFileSync((await shareDownload.path())!, "utf8");
+      expect(shareDownload.suggestedFilename()).toBe("premailcheck-summary.json");
+      expect(shareJson).not.toContain("harborpine.example");
+      expect(JSON.parse(shareJson).schema).toBe("premailcheck-share-summary/v1");
+      await page.locator("#share-summary").uncheck();
+      const downloadPromise = page.waitForEvent("download");
       await page.getByRole("button", { name: "Export PDF" }).click();
       const download = await downloadPromise;
       expect(download.suggestedFilename()).toBe("mail-gauge-report.pdf");

@@ -10,6 +10,7 @@ import {
   collectInventory,
 } from "./mail-gauge.js";
 import { buildPdf } from "./report-pdf.js";
+import { buildShareSummary, shareSummaryForReport } from "./share-report.js";
 
 const CATEGORY_LABELS = {
   a11y: "Accessibility",
@@ -51,6 +52,7 @@ const drop = document.getElementById("drop");
 const subject = document.getElementById("subject");
 const preheader = document.getElementById("preheader");
 const remember = document.getElementById("remember");
+const shareSummary = document.getElementById("share-summary");
 const workspace = document.querySelector(".workspace");
 const catalog = new Map(ruleCatalog().map((rule) => [rule.id, rule]));
 const STORE_KEY = "mail-gauge-playground";
@@ -479,7 +481,7 @@ function styledReport(p) {
   const sorted = [...p.rules].sort((a,b) => ["error","warning","info"].indexOf(a.severity)-["error","warning","info"].indexOf(b.severity));
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PreMailCheck QA report</title><style>
   *{box-sizing:border-box}body{font:15px/1.6 Geist, "Segoe UI", system-ui, sans-serif;color:#111827;background:#FAF9F6;margin:0}main{max-width:1000px;margin:auto;padding:24px}header,section,article{background:white;border:1px solid #E5E5E0;border-radius:10px;padding:20px;margin-bottom:16px}header{border-top:6px solid #059669}h1,h2,h3,p{margin:0 0 12px}small{color:#57534E}.metrics{display:flex;flex-wrap:wrap;gap:24px}.metrics strong{display:block;font-size:28px}.error{border-left:5px solid #B91C1C}.warning{border-left:5px solid #92400E}.info{border-left:5px solid #57534E}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#FAF9F6;padding:12px}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:8px;border-bottom:1px solid #E5E5E0;overflow-wrap:anywhere;text-align:left}progress{width:100%;accent-color:#059669} @media print{body{background:white}main{padding:0}article{break-inside:avoid}header,section,article{box-shadow:none}}
-  </style><main><header><small>PREMAILCHECK / EMAIL PREFLIGHT</small><h1>Email quality report</h1><p>${e(p.fileName)} · ${e(p.date)} · v${e(p.version)}</p><div class="metrics"><div><strong>${e(String(p.score))}/100</strong>Score · ${e(p.grade)}</div><div><strong>${p.passed}</strong>Passed checks</div><div><strong>${p.issues}</strong>Failed checks</div><div><strong>${p.skipped}</strong>Skipped checks</div></div><p>Static analysis is not proof of inbox placement, actual email-client rendering, or legal compliance.</p></header>
+  </style><main><header><small>PREMAILCHECK / EMAIL PREFLIGHT</small><h1>${p.shareSafe ? "Share-safe email quality summary" : "Email quality report"}</h1><p>${e(p.fileName)} · ${e(p.date)} · v${e(p.version)}</p><div class="metrics"><div><strong>${e(String(p.score))}/100</strong>Score · ${e(p.grade)}</div><div><strong>${p.passed}</strong>Passed checks</div><div><strong>${p.issues}</strong>Failed checks</div><div><strong>${p.skipped}</strong>Skipped checks</div></div><p>Static analysis is not proof of inbox placement, actual email-client rendering, or legal compliance.</p>${p.shareSafe ? `<p>${p.blocking ? "Blocking findings detected." : "No blocking findings detected."} Source-derived details omitted. Review before sharing. ${p.inventoryCounts ? `Inventory: ${p.inventoryCounts.links} links, ${p.inventoryCounts.images} images.` : ""} ${p.omittedRules ? `${p.omittedRules} unrecognized rule groups omitted.` : ""}</p>` : "<p>Detailed report may contain sensitive campaign data. Review before sharing.</p>"}</header>
   <section><h2>Category breakdown</h2>${p.categories.map(c=>`<p>${e(String(c.category))}: ${e(String(c.score))}/100 <progress max="100" value="${Number(c.score)}"></progress></p>`).join("")}</section>
   <section><h2>Recommended priorities</h2>${p.topFixes.length?p.topFixes.map(f=>`<p><strong>${e(f.ruleId)}</strong> — ${e(f.fix || "Review the finding below.")} (potential score recovery: ${f.points})</p>`).join(""):"<p>No scored fixes identified.</p>"}</section>
   <h2>Detailed findings</h2>${sorted.map(r=>`<article class="${e(r.severity)}"><small>${e(r.severity.toUpperCase())}</small><h3>${e(r.ruleId)}</h3><p>${e(r.why)}</p><p><strong>Recommended fix:</strong> ${e(r.fix || "Review the affected markup and rule documentation.")}</p>${r.occurrences.map(o=>`<p>Line ${e(String(o.line))}: ${e(o.message)}</p>${o.snippet?`<pre>${e(o.snippet)}</pre>`:""}`).join("")}</article>`).join("") || "<p>No findings.</p>"}
@@ -664,21 +666,32 @@ document.getElementById("theme").addEventListener("click", () => {
   document.getElementById("theme").textContent = next === "dark" ? "Light mode" : "Dark mode";
 });
 
-document.getElementById("export-json").addEventListener("click", () => {
+shareSummary.addEventListener("change", () => {
+  document.getElementById("export-privacy-note").textContent = shareSummary.checked
+    ? "Omits source text, filenames, URLs and campaign values. Review every report before sharing."
+    : "Detailed exports include source-derived content, links and campaign data. Share only with authorized recipients.";
+});
+
+function reportExport(format) {
   const payload = exportPayload();
   if (!payload) return;
-  download("mail-gauge-report.json", new Blob([JSON.stringify({ ...payload.result, score: payload.score, grade: payload.grade, inventory: payload.inventory }, null, 2)], { type: "application/json" }));
-});
-document.getElementById("export-html").addEventListener("click", () => {
-  const payload = exportPayload();
-  if (!payload) return;
-  download("mail-gauge-report.html", new Blob([`${styledReport(payload)}`], { type: "text/html" }));
-});
-document.getElementById("export-pdf").addEventListener("click", () => {
-  const payload = exportPayload();
-  if (!payload) return;
-  download("mail-gauge-report.pdf", buildPdf(payload));
-});
+  const safe = shareSummary.checked;
+  const summary = safe ? buildShareSummary(payload, catalog) : null;
+  const report = summary ? shareSummaryForReport(summary) : payload;
+  const base = safe ? "premailcheck-summary" : "mail-gauge-report";
+  if (format === "json") {
+    const data = summary ?? { ...payload.result, score: payload.score, grade: payload.grade, inventory: payload.inventory };
+    download(`${base}.json`, new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  } else if (format === "html") {
+    download(`${base}.html`, new Blob([styledReport(report)], { type: "text/html" }));
+  } else {
+    download(`${base}.pdf`, buildPdf(report));
+  }
+}
+
+document.getElementById("export-json").addEventListener("click", () => reportExport("json"));
+document.getElementById("export-html").addEventListener("click", () => reportExport("html"));
+document.getElementById("export-pdf").addEventListener("click", () => reportExport("pdf"));
 
 document.getElementById("download-fixed").addEventListener("click", () => {
   if (!pendingFix) return;

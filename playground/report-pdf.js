@@ -10,7 +10,19 @@ function wrap(text, width) {
   const words = String(text).split(/\s+/).filter(Boolean);
   const lines = [];
   let current = "";
-  for (const word of words) {
+  for (const original of words) {
+    if (original.length > width) {
+      if (current) lines.push(current);
+      current = "";
+      for (let offset = 0; offset < original.length; offset += width) {
+        const chunk = original.slice(offset, offset + width);
+        if (chunk.length === width) lines.push(chunk);
+        else current = chunk;
+      }
+      if (original.length % width === 0) current = "";
+      continue;
+    }
+    const word = original;
     const next = current ? `${current} ${word}` : word;
     if (next.length > width && current) {
       lines.push(current);
@@ -32,7 +44,12 @@ export function buildPdf(report) {
 
   push("PreMailCheck", 18);
   push("Every campaign deserves a preflight.", 10);
-  push("Pre-send summary", 12);
+  push(report.shareSafe ? "Share-safe email quality summary" : "Pre-send summary", 12);
+  if (report.shareSafe) {
+    push(report.blocking ? "Blocking findings detected." : "No blocking findings detected.");
+    push("Source-derived details omitted. Review before sharing.");
+    if (report.inventoryCounts) push(`Inventory: ${report.inventoryCounts.links} links, ${report.inventoryCounts.images} images`);
+  }
   gap();
   push(`File: ${report.fileName || "playground.html"}`);
   push(`Date: ${report.date}`);

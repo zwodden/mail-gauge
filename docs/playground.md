@@ -29,6 +29,10 @@ The playground runs the offline HTML rules. It does not run live link checks, DN
 
 The page groups findings by category and shows severity, the source line, a snippet, why the rule matters, and how to fix it. Filters cover severity, category, and search. Clicking a line number highlights that line in the source view. The preview can switch between desktop and mobile width, and between light and dark. Subject and preheader fields are optional. Export PDF, JSON, and HTML are generated in the browser. Nothing is uploaded.
 
+### Sharing reports
+
+**Share-safe summary** is selected by default. JSON, HTML and PDF summary exports omit source snippets, filenames, URLs, campaign values and dynamic findings text; they retain counts, stable known rule IDs, line numbers and static rule-catalog guidance. The summary JSON has its own versioned schema and filename. Uncheck the option for the original detailed report and JSON structure. Detailed exports can include sensitive data. A share-safe summary is not a guarantee of anonymity; review before sharing. The on-screen checker and local source remain unchanged.
+
 The Inventory tab lists every link, UTM value, image, merge tag, colour, and footer signal in the email. `mail-gauge inventory email.html` prints the same inventory. Live HTTP status is not requested unless you run the CLI with `--live`.
 
 ## Score

@@ -515,3 +515,7 @@ textarea#source, .source-view {
 .preview-note { margin-bottom: .75rem; font-size: .875rem; }
 .source-view .num { font-family: var(--mono); }
 .rule-card .badge { letter-spacing: .02em; }
+
+.export-privacy { display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem; }
+.export-privacy input { width: auto; }
+.export-privacy-note { font-size: .8rem; margin: 0 0 .65rem; }
