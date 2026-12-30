@@ -94,7 +94,9 @@ export async function inspectMailbox(options: MailboxOptions): Promise<ReceiptRe
     placement, expectedMessageId, receiver: options.receiver, capture: options.capture,
     client: options.client, scheme: options.scheme,
   });
-  report.placementSource = mailbox === "gmail" ? "Gmail API labels" : "Microsoft Graph folder";
-  report.observedAt = new Date().toISOString();
-  return report;
+  return {
+    ...report,
+    placementSource: mailbox === "gmail" ? "Gmail API labels" : "Microsoft Graph folder",
+    observedAt: new Date().toISOString(),
+  };
 }

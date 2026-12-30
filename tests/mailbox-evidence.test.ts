@@ -14,6 +14,7 @@ it("reads only the given Gmail message, preserves Promotions as inbox and expose
   expect(report.placement).toBe("inbox");
   expect(report.placementSource).toBe("Gmail API labels");
   expect(report.messageId).toBe("matched");
+  expect(Date.parse(report.observedAt!)).toBeGreaterThan(0);
   expect(JSON.stringify(report)).not.toMatch(/Private test|synthetic-token|@quiet.example/);
 });
 
