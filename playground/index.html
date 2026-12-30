@@ -120,6 +120,22 @@
           <ol id="ab-differences" class="ab-differences"></ol>
         </div>
       </details>
+      <details class="brief-tool" id="policy-tool">
+        <summary>Team policy <span class="muted">Domains, claims &amp; UTMs</span></summary>
+        <p class="muted brief-help">Set your team's approved domains, required links, phrases to avoid and expected UTM values. One item per line for lists. Empty fields skip their policy checks. Nothing is remembered.</p>
+        <div class="brief-grid">
+          <label>Approved hostnames<textarea id="policy-domains" rows="2" maxlength="4000" placeholder="example.com"></textarea></label>
+          <label>Required footer URLs<textarea id="policy-footer" rows="2" maxlength="4000" placeholder="https://example.com/preferences"></textarea></label>
+          <label>Forbidden claims or phrases<textarea id="policy-banned" rows="2" maxlength="4000" placeholder="e.g. guaranteed results"></textarea></label>
+          <label>Exact utm_source<input id="policy-utm-source" type="text" maxlength="200" autocomplete="off" placeholder="marketo"></label>
+          <label>Exact utm_medium<input id="policy-utm-medium" type="text" maxlength="200" autocomplete="off" placeholder="email"></label>
+          <label>Exact utm_campaign<input id="policy-utm-campaign" type="text" maxlength="200" autocomplete="off" placeholder="winter-launch"></label>
+          <label>Exact utm_content<input id="policy-utm-content" type="text" maxlength="200" autocomplete="off" placeholder="hero-cta"></label>
+          <label>Exact utm_term<input id="policy-utm-term" type="text" maxlength="200" autocomplete="off" placeholder="optional"></label>
+        </div>
+        <div class="brief-actions"><span id="policy-count" class="muted" role="status">No policy requirements added</span><button id="policy-clear" type="button">Clear policy</button></div>
+        <p class="muted brief-help">UTM policy compares existing parameter values, not missing parameters; general tracking checks still apply. Hostname checks include subdomains. This is not a legal or live-link verification. Detailed reports may include policy values.</p>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser

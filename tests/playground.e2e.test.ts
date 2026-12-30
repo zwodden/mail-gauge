@@ -249,6 +249,47 @@ describe("playground e2e", () => {
     }
   });
 
+  it("checks literal UTM and team policy values without remembering them", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    try {
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill(realistic.replace("utm_medium=email", "utm_medium=eXmail"));
+      await page.locator("#policy-tool summary").click();
+      await page.locator("#policy-domains").fill("harborpine.example");
+      await page.locator("#policy-utm-medium").fill("e.mail");
+      await page.locator("#remember").check();
+      expect(await page.locator("#policy-count").innerText()).toBe("2 policy requirements added");
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.getByRole("button", { name: "Skip animation" }).click();
+      expect(await page.locator(".rule-card[data-rule='policy-utm']").innerText()).toContain('utm_medium "eXmail"');
+      expect(await page.locator(".check[data-rule='policy-footer-link']").innerText()).toContain("skipped");
+      expect(await page.locator(".check[data-rule='policy-banned-word']").innerText()).toContain("skipped");
+      expect(await page.locator(".check[data-rule='policy-approved-domain']").innerText()).toContain("passed");
+      expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("e.mail");
+      const downloadPromise = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Export JSON" }).click();
+      const download = await downloadPromise;
+      expect(readFileSync((await download.path())!, "utf8")).not.toContain("eXmail");
+      await page.locator("#policy-utm-medium").fill("eXmail");
+      expect(await page.locator("#export-json").isDisabled()).toBe(true);
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      expect(await page.locator(".rule-card[data-rule='policy-utm']").count()).toBe(0);
+      await page.getByRole("button", { name: "Clear policy" }).click();
+      expect(await page.locator("#policy-count").innerText()).toBe("No policy requirements added");
+      await page.reload({ waitUntil: "networkidle" });
+      expect(await page.locator("#policy-utm-medium").inputValue()).toBe("");
+      expect(await page.locator("#policy-domains").inputValue()).toBe("");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

@@ -49,6 +49,17 @@ describe("0.2 review features", () => {
     expect(result.findings.some((finding) => finding.ruleId === "policy-banned-word")).toBe(true);
   });
 
+  it("does not count unconfigured policy fields as checked", async () => {
+    const result = await checkHtml('<a href="https://example.com/?utm_medium=email">Open</a>', {
+      scenarios: false, policy: { utm: { medium: "^email$" }, approvedDomains: [], bannedWords: [] },
+    });
+    expect(result.coverage.rulesRun).toContain("policy-utm");
+    for (const id of ["policy-approved-domain", "policy-footer-link", "policy-banned-word"]) {
+      expect(result.coverage.rulesRun).not.toContain(id);
+      expect(result.coverage.rulesSkipped.find((item) => item.id === id)?.reason).toContain("not configured");
+    }
+  });
+
   it("ships a playground bundle that does not upload HTML", () => {
     const page = readFileSync("playground/index.html", "utf8");
     const bundle = readFileSync("playground/mail-gauge.js", "utf8");
