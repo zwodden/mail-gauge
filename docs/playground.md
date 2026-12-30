@@ -17,11 +17,11 @@ npx --yes serve playground
 
 ## Standalone website build
 
-Use `npm run build:site` to build the branded landing page with the full checker at `site-dist/check/`. Serve `site-dist/` locally for review. This build is intended for approved static hosting (including Hostinger); running the command locally does not alter DNS or publish a site. All fonts are self-hosted.
+Use `npm run build:site` to build the unified branded website and checker at `site-dist/index.html`. Serve `site-dist/` locally for review. This build is intended for approved static hosting (including Hostinger); running the command locally does not alter DNS or publish a site. All fonts are self-hosted.
 
 ## GitHub Pages
 
-The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow preserves the legacy checker at the repository Pages root and includes the branded landing page under `site/`, with its checker at `site/check/`. The same standalone build can be deployed at the custom domain root after hosting is configured. The published page must keep `index.html`, `mail-gauge.js` and `mail-gauge.generated.js` together. The generated module is rebuilt from locked dependencies for Pages and package builds. A fresh checkout needs the build step. Do not point Pages at the repository root.
+The intended public URL is `https://zwodden.github.io/premailcheck/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow deploys the unified website and checker directly at the repository Pages root. The same standalone build can be deployed at the custom domain root after hosting is configured. The published page must keep `index.html`, `mail-gauge.js` and `mail-gauge.generated.js` together. The generated module is rebuilt from locked dependencies for Pages and package builds. A fresh checkout needs the build step. Do not point Pages at the repository root.
 
 ## Preview isolation
 

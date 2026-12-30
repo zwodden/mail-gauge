@@ -1,11 +1,11 @@
 name: Feature request
-description: A failure mode Mail Gauge should catch, or a workflow it should support
+description: A failure mode PreMailCheck should catch, or a workflow it should support
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: What problem should Mail Gauge catch?
+      label: What problem should PreMailCheck catch?
       description: Describe the email failure, the client or ESP, and why existing rules miss it.
     validations:
       required: true

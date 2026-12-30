@@ -1,4 +1,4 @@
-name: Mail Gauge
+name: PreMailCheck
 description: Deep pre-send checks for HTML email templates
 author: Dineshkumar Manoharan
 branding:

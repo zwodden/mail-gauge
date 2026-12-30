@@ -38,11 +38,11 @@ async function renderWithMailbox(options: RenderOptions, local?: MailboxAccount)
     const from = "news@localhost";
     await sendSmtp({
       host: local.host, port: local.smtpPort, from, to: local.email,
-      message: buildMessage({ from, to: local.email, subject: options.subject ?? "Mail Gauge render", html: options.html }),
+      message: buildMessage({ from, to: local.email, subject: options.subject ?? "PreMailCheck render", html: options.html }),
     });
   } else if (options.send) {
     if (process.env.MAIL_GAUGE_ESP_URL) {
-      await sendEsp(options.html, options.subject ?? "Mail Gauge render");
+      await sendEsp(options.html, options.subject ?? "PreMailCheck render");
     } else {
       const host = process.env.MAIL_GAUGE_SMTP_HOST;
       const to = process.env.MAIL_GAUGE_SEED_TO;
@@ -58,7 +58,7 @@ async function renderWithMailbox(options: RenderOptions, local?: MailboxAccount)
         to,
         user: process.env.MAIL_GAUGE_SMTP_USER,
         pass: process.env.MAIL_GAUGE_SMTP_PASS,
-        message: buildMessage({ from, to, subject: options.subject ?? "Mail Gauge render", html: options.html }),
+        message: buildMessage({ from, to, subject: options.subject ?? "PreMailCheck render", html: options.html }),
       });
     }
   }

@@ -1,6 +1,6 @@
 # Example only. This file is not an enabled GitHub Actions workflow.
 # Outlook desktop still needs the runner's own Microsoft 365 licence.
-name: Mail Gauge render on Windows
+name: PreMailCheck render on Windows
 
 on:
   workflow_dispatch:

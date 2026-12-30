@@ -4,7 +4,7 @@
 
 Please do not open a public issue for a security problem.
 
-Use GitHub's private vulnerability reporting on [https://github.com/zwodden/mail-gauge](https://github.com/zwodden/mail-gauge) if it is enabled, or contact the maintainer through the repository owner profile.
+Use GitHub's private vulnerability reporting on [https://github.com/zwodden/premailcheck](https://github.com/zwodden/premailcheck) if it is enabled, or contact the maintainer through the repository owner profile.
 
 Include:
 

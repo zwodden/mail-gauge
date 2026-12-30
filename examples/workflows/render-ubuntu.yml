@@ -1,7 +1,7 @@
 # Example only. This file is not an enabled GitHub Actions workflow.
 # Copy it to .github/workflows/ only if you want to run it.
 # This example uses the local mailbox and fake webmail. It does not need a Gmail account.
-name: Mail Gauge render on Ubuntu
+name: PreMailCheck render on Ubuntu
 
 on:
   workflow_dispatch:

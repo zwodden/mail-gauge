@@ -14,7 +14,7 @@ Thank you for helping make pre-send checks more accurate and less noisy.
 ## Setup
 
 ```bash
-git clone https://github.com/zwodden/mail-gauge.git
+git clone https://github.com/zwodden/premailcheck.git
 cd mail-gauge
 npm install
 npm run build
