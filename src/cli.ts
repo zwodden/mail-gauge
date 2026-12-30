@@ -20,6 +20,8 @@ Usage:
   mail-gauge rules
   mail-gauge explain <rule-id>
   mail-gauge init
+  mail-gauge refresh-compat
+  mail-gauge compat-info
 
 Options:
   --text <file>           Plain-text part for cross-checks
@@ -33,6 +35,12 @@ Options:
   --fail-on <level>       error | warning | info | none
   --max-warnings <n>      Fail if warnings exceed n
   --live                  Enable SSRF-safe live link checks
+  --auth                  Enable opt-in DKIM/SPF/DMARC/BIMI checks
+  --sender-domain <name>  Sender domain for DNS-only auth checks
+  --client-ip <ip>        Connecting IP for SPF on .eml input
+  --scenario-data <file>  JSON data for sandboxed Liquid/Handlebars/Velocity renders
+  --browser               Enable optional Playwright layout checks
+  --screenshots <dir>     Write browser screenshots to a directory
   --no-scenarios          Disable personalisation scenarios
   --compat <mode>         critical | full | off
   --coverage              Print the coverage manifest
@@ -70,6 +78,12 @@ async function main(): Promise<number> {
       "fail-on": { type: "string" },
       "max-warnings": { type: "string" },
       live: { type: "boolean", default: false },
+      auth: { type: "boolean", default: false },
+      "sender-domain": { type: "string" },
+      "client-ip": { type: "string" },
+      "scenario-data": { type: "string" },
+      browser: { type: "boolean", default: false },
+      screenshots: { type: "string" },
       "no-scenarios": { type: "boolean", default: false },
       compat: { type: "string" },
       coverage: { type: "boolean", default: false },
@@ -89,9 +103,15 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const command = positionals[0] === "check" || positionals[0] === "rules" || positionals[0] === "explain" || positionals[0] === "init"
-    ? positionals[0]
-    : "check";
+  const command =
+    positionals[0] === "check" ||
+    positionals[0] === "rules" ||
+    positionals[0] === "explain" ||
+    positionals[0] === "init" ||
+    positionals[0] === "refresh-compat" ||
+    positionals[0] === "compat-info"
+      ? positionals[0]
+      : "check";
   const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
 
   if (command === "rules") {
@@ -118,6 +138,24 @@ async function main(): Promise<number> {
     if (rule.meta.limitations) {
       process.stdout.write(`Limitations: ${rule.meta.limitations}\n`);
     }
+    return 0;
+  }
+
+  if (command === "compat-info") {
+    const { loadCaniemail } = await import("./compat/data.js");
+    const snapshot = loadCaniemail();
+    process.stdout.write(`Can I email snapshot ${snapshot.last_update_date}\n${snapshot.copyright}\n${snapshot.source}\n`);
+    return 0;
+  }
+
+  if (command === "refresh-compat") {
+    const { refreshCaniemail } = await import("./compat/refresh.js");
+    const result = await refreshCaniemail();
+    process.stdout.write(
+      result.changed
+        ? `Updated Can I email data to ${result.lastUpdateDate}.\n`
+        : `Can I email data is already current (${result.lastUpdateDate}).\n`,
+    );
     return 0;
   }
 
@@ -160,10 +198,13 @@ async function main(): Promise<number> {
   const textOverride = values.text ? readFileSync(values.text, "utf8") : undefined;
   const results: CheckResult[] = [];
   const stdinHtml = files.includes("-") ? readStdin() : undefined;
+  const scenarioVariants = values["scenario-data"]
+    ? (await import("./templating/execute.js")).parseScenarioData(JSON.parse(readFileSync(values["scenario-data"], "utf8")))
+    : [];
 
   for (const file of files) {
     const loaded = loadInput(file, stdinHtml);
-    const result = await checkHtml(loaded.html, {
+    const baseOptions = {
       file: loaded.file,
       text: textOverride ?? loaded.text,
       subject: values.subject ?? loaded.subject,
@@ -173,13 +214,36 @@ async function main(): Promise<number> {
       failOn: values["fail-on"] as FailOn | undefined,
       maxWarnings: values["max-warnings"] ? Number(values["max-warnings"]) : undefined,
       liveLinks: values.live,
+      auth: values.auth,
+      senderDomain: values["sender-domain"],
+      clientIp: values["client-ip"],
+      browser: values.browser,
+      screenshotsDir: values.screenshots,
       scenarios: values["no-scenarios"] ? false : undefined,
       compat: values.compat as CompatMode | undefined,
       ignore: values.ignore,
       headers: loaded.headers,
       kind: loaded.kind,
-    }, fileConfig);
+      rawEml: loaded.rawEml,
+    };
+    const result = await checkHtml(loaded.html, baseOptions, fileConfig);
     results.push(result);
+
+    if (scenarioVariants.length > 0) {
+      const execute = await import("./templating/execute.js");
+      const engineName = execute.detectExecutableEngine(loaded.html);
+      if (!engineName) {
+        throw new Error(`No Liquid, Handlebars, or Velocity subset markup was found in ${loaded.file}.`);
+      }
+      for (const variant of scenarioVariants.slice(0, 8)) {
+        const rendered = await execute.renderTemplateVariant(loaded.html, engineName, variant.data);
+        const renderedResult = await checkHtml(rendered, { ...baseOptions, file: `${loaded.file}#${variant.name}`, scenarios: false }, fileConfig);
+        for (const finding of renderedResult.findings) {
+          finding.scenario = variant.name;
+        }
+        results.push(renderedResult);
+      }
+    }
   }
 
   const format = (values.format ?? "terminal") as ReportFormat;

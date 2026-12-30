@@ -1,6 +1,6 @@
 # Mail Gauge rules
 
-Mail Gauge ships 117 rules. Each rule has a stable id, a default severity, and a suggested fix.
+Mail Gauge ships 129 rules. Each rule has a stable id, a default severity, and a suggested fix.
 
 A pass means the enabled rules found no blocking issues. No checker catches every client, data condition, or legal requirement.
 
@@ -26,6 +26,8 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - compat: 1
 - marketo: 5
 - headers: 4
+- authentication: 6
+- browser: 6
 
 ## Rule index
 
@@ -146,3 +148,15 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - [`responsive-min-width`](./responsive-min-width.md) — min-width wider than a phone
 - [`tracking-utm-medium`](./tracking-utm-medium.md) — utm_medium is not email
 - [`content-preheader-padding`](./content-preheader-padding.md) — Preheader has no inbox padding
+- [`auth-results`](./auth-results.md) — Authentication-Results reports a failure
+- [`auth-dkim`](./auth-dkim.md) — DKIM verification failed
+- [`auth-spf`](./auth-spf.md) — SPF check failed or record missing
+- [`auth-dmarc`](./auth-dmarc.md) — DMARC failed or is missing
+- [`auth-bimi`](./auth-bimi.md) — BIMI record missing or not usable
+- [`auth-alignment`](./auth-alignment.md) — DMARC alignment missing
+- [`browser-overflow`](./browser-overflow.md) — Horizontal overflow in a browser engine
+- [`browser-overlap`](./browser-overlap.md) — Overlapping text in a browser engine
+- [`browser-clipped-text`](./browser-clipped-text.md) — Clipped text in a browser engine
+- [`browser-tiny-text`](./browser-tiny-text.md) — Tiny rendered text
+- [`browser-tap-target`](./browser-tap-target.md) — Small tap target
+- [`browser-dark-contrast`](./browser-dark-contrast.md) — Dark-mode contrast in a browser engine

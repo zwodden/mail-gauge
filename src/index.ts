@@ -12,6 +12,10 @@ export { formatGithub } from "./report/github.js";
 export { checkLiveUrl, isSafePublicUrl } from "./live/check.js";
 export { scanTemplates } from "./templating/scan.js";
 export { renderScenarios } from "./templating/scenarios.js";
+export { renderTemplateVariant, parseScenarioData } from "./templating/execute.js";
+export { authenticateDomain, authenticateMessage } from "./auth/check.js";
+export { refreshCaniemail } from "./compat/refresh.js";
+export { detectPostalAddress } from "./compliance/address.js";
 export type {
   CheckOptions,
   CheckResult,

@@ -13,10 +13,11 @@ Mail Gauge 0.1 is a local checker for HTML email. The items below are planned, n
 
 - Optional MJML and React Email compile step before checking
 - A local playground that runs the same engine in the browser
-- More complete international postal-address heuristics
+- A fuller Velocity implementation beyond the documented subset
+- Seed-list inbox placement
+- Paid rendering integrations
 
 ## Out of scope for now
 
-- Hosted rendering or screenshot diffs
-- Inbox-placement testing
+- Hosted rendering or screenshot diffs as a default check
 - Automatic rewriting of templates

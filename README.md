@@ -108,9 +108,11 @@ examples/broken/campaign.html
 | Tracking | Missing or inconsistent UTMs, tagged unsubscribe links, `utm_medium` |
 | Content and spam | Preheader, subject, lorem ipsum, TODO notes, a short spam-phrase list, shorteners, hidden text |
 | Security | Scripts, event handlers, leaked-secret patterns, form actions |
-| Compliance | Unsubscribe path and a postal-address heuristic |
+| Compliance | Unsubscribe path, international address heuristics, configured addresses, and ESP address tokens |
+| Authentication | Offline `Authentication-Results` reporting; opt-in DKIM, SPF, DMARC, BIMI, and alignment |
+| Browser | Opt-in Playwright layout checks for overflow, overlap, clipped text, tiny text, tap targets, and dark-mode contrast |
 
-Mail Gauge ships 117 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md).
+Mail Gauge ships 129 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md). The default run stays offline and does not launch a browser.
 
 ## Personalisation and scenarios
 
@@ -135,11 +137,44 @@ When personalisation is present, Mail Gauge renders three scenarios unless you p
 
 These scenarios catch problems a single preview with a tidy sample record will miss.
 
+Pass `--scenario-data variants.json` to execute Liquid or Handlebars with your own data and re-run the checks on each rendered variant. A documented Velocity subset is also available. Rendering is sandboxed: no filesystem access, a time limit, and an output-size limit.
+
+```json
+{
+  "vip": { "vip": true, "name": "Ada" },
+  "empty": { "vip": false, "name": "" }
+}
+```
+
 ## Plain text and `.eml`
 
 Pass `--text message.txt` to cross-check the multipart alternative. Mail Gauge looks for leftover HTML, missing destinations, and a missing unsubscribe path. Without `--text`, it warns that the text part was not supplied.
 
-An `.eml` file supplies the HTML part, the text part, the subject, and headers. Header checks cover `From`, `Reply-To`, `List-Unsubscribe`, and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+An `.eml` file supplies the HTML part, the text part, the subject, and headers. Header checks cover `From`, `Reply-To`, `List-Unsubscribe`, and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. If the file contains `Authentication-Results`, Mail Gauge reports failing DKIM, SPF, or DMARC results without a DNS lookup.
+
+## Authentication
+
+`--auth` turns on email authentication. It uses the `mailauth` library.
+
+- Received `.eml` files: verify DKIM, and check SPF, DMARC, BIMI, and alignment.
+- Plain HTML: pass `--sender-domain harborpine.example` for DNS-only SPF, DMARC, and BIMI record checks.
+- SPF on a message needs `--client-ip`.
+
+DNS-only checks confirm that records exist. They do not prove alignment. Tests inject a resolver and do not use live DNS.
+
+## Compatibility data
+
+`mail-gauge compat-info` prints the bundled Can I email snapshot date. `mail-gauge refresh-compat` downloads the latest data and rewrites the snapshot when it changes. A weekly GitHub workflow opens a pull request when the upstream data changes. Attribution stays in [NOTICE](NOTICE).
+
+## Browser layout checks
+
+`--browser` runs optional Playwright checks at 375px and 1280px. Network access is blocked by default. `--screenshots <dir>` writes mobile and desktop screenshots. These checks approximate browser-engine clients such as Apple Mail and Gmail web. They are not Outlook desktop rendering. Install Playwright separately if it is not already present:
+
+```bash
+npm install playwright
+npx playwright install chromium
+node dist/cli.js welcome.html --browser
+```
 
 ## Live link checks
 
@@ -260,7 +295,8 @@ Until the package is on npm, import from the GitHub install or from `./dist/inde
 
 - Pixel-perfect rendering or screenshots in real clients
 - Inbox placement, spam-folder delivery, or sender reputation
-- BIMI, DKIM, SPF, and DMARC
+- BIMI, DKIM, SPF, and DMARC unless `--auth` is set
+- Outlook desktop rendering, even when `--browser` is set
 - Every proprietary ESP function at send time
 - Whether alt text accurately describes the image
 - Legal review beyond basic unsubscribe and address signals

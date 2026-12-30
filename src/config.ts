@@ -17,6 +17,11 @@ export interface FileConfig {
   failOn?: FailOn;
   maxWarnings?: number;
   customRules?: Rule[];
+  auth?: boolean;
+  senderDomain?: string;
+  clientIp?: string;
+  knownAddresses?: string[];
+  browser?: boolean;
 }
 
 const CONFIG_NAMES = [
@@ -77,6 +82,13 @@ export function resolveConfig(options: CheckOptions = {}, fileConfig: FileConfig
     failOn,
     maxWarnings: options.maxWarnings ?? fileConfig.maxWarnings,
     customRules: [...(fileConfig.customRules ?? []), ...(options.customRules ?? [])],
+    auth: options.auth ?? fileConfig.auth ?? false,
+    senderDomain: options.senderDomain ?? fileConfig.senderDomain,
+    clientIp: options.clientIp ?? fileConfig.clientIp,
+    knownAddresses: [...(fileConfig.knownAddresses ?? []), ...(options.knownAddresses ?? [])],
+    browser: options.browser ?? fileConfig.browser ?? false,
+    screenshotsDir: options.screenshotsDir,
+    dnsRecords: options.dnsRecords,
   };
 }
 

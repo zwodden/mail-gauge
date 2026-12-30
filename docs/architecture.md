@@ -15,4 +15,10 @@ Mail Gauge is a TypeScript library with a CLI.
 
 Live link checks are a separate Node-only module. They are off unless `--live` is set. Each request resolves DNS, refuses private addresses, and connects to the checked address so a later lookup cannot rebind to a private host.
 
-Compatibility checks use a reduced Can I email snapshot in `src/data/caniemail.json`.
+Authentication checks are off unless `--auth` is set. `mailauth` verifies DKIM and evaluates SPF, DMARC, and BIMI. Tests inject a DNS resolver. `Authentication-Results` on an `.eml` file is reported without DNS.
+
+`--scenario-data` renders Liquid, Handlebars, or the documented Velocity subset with no filesystem access, then re-runs the checker on each variant.
+
+`--browser` launches optional Playwright checks. Network requests are aborted unless a future flag allows them. The result approximates browser-engine clients, not Outlook desktop.
+
+Compatibility checks use a reduced Can I email snapshot in `src/data/caniemail.json`. `mail-gauge refresh-compat` and the scheduled workflow update that snapshot.

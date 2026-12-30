@@ -17,6 +17,8 @@ import { liveRules } from "./live.js";
 import { marketoRules } from "./marketo.js";
 import { emlRules } from "./eml.js";
 import { depthRules } from "./depth.js";
+import { authRules } from "./auth.js";
+import { browserRules } from "./browser.js";
 
 export const builtinRules: Rule[] = [
   ...htmlRules,
@@ -37,6 +39,8 @@ export const builtinRules: Rule[] = [
   ...marketoRules,
   ...emlRules,
   ...depthRules,
+  ...authRules,
+  ...browserRules,
 ];
 
 export function rulesById(extra: Rule[] = []): Map<string, Rule> {

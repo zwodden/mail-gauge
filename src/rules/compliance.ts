@@ -1,5 +1,6 @@
 import { allHrefs, defineRule, draftFromOffset, isUnsubscribe, visibleText } from "./helpers.js";
 import { textContent } from "../parse/html.js";
+import { detectPostalAddress } from "../compliance/address.js";
 import type { Rule } from "../types.js";
 
 export const complianceRules: Rule[] = [
@@ -30,15 +31,11 @@ export const complianceRules: Rule[] = [
       summary: "Commercial email usually needs a physical postal address.",
       rationale: "CAN-SPAM and similar rules require a valid postal address in marketing mail.",
       fix: "Add the organisation's postal address in the footer.",
-      limitations: "This is a heuristic search for street, suite, PO box, or postal-code patterns. It is not a legal determination.",
+      limitations: "This is a heuristic for street, postal-code, PO box, known configured addresses, and ESP address tokens. It is not a legal determination and will miss some valid international formats.",
     },
     (ctx) => {
-      const text = `${visibleText(ctx)}\n${ctx.text ?? ""}`;
-      const hasAddress =
-        /\b\d{1,5}\s+[A-Za-z0-9.'-]+\s+(street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|drive|dr|way|court|ct)\b/i.test(text) ||
-        /\bP\.?\s*O\.?\s*Box\s+\d+/i.test(text) ||
-        /\b\d{5}(?:-\d{4})?\b/.test(text) && /\b(street|st|avenue|ave|road|suite|floor)\b/i.test(text);
-      if (hasAddress) return [];
+      const text = `${visibleText(ctx)}\n${ctx.text ?? ""}\n${ctx.source}`;
+      if (detectPostalAddress(text, ctx.config.knownAddresses).found) return [];
       return [draftFromOffset(ctx, 0, "No physical postal address was detected in the footer.")];
     },
   ),

@@ -1,4 +1,5 @@
 import type { CheckContext } from "./context.js";
+import type { AuthSummary } from "./auth/check.js";
 
 export type Severity = "error" | "warning" | "info";
 
@@ -54,6 +55,8 @@ export interface CoverageManifest {
     liveLinks: boolean;
     scenarios: boolean;
     headers: boolean;
+    auth: boolean;
+    browser: boolean;
   };
   detectedEsp: EspName[];
   clients: string[];
@@ -105,6 +108,16 @@ export interface CheckOptions {
   customRules?: Rule[];
   headers?: Record<string, string>;
   kind?: "html" | "eml" | "stdin";
+  rawEml?: string;
+  auth?: boolean;
+  senderDomain?: string;
+  clientIp?: string;
+  knownAddresses?: string[];
+  browser?: boolean;
+  screenshotsDir?: string;
+  dnsRecords?: Record<string, string[]>;
+  browserIssues?: Array<{ ruleId: string; message: string }>;
+  authSummary?: AuthSummary;
 }
 
 export interface Rule {
@@ -138,7 +151,8 @@ export const DEFAULT_CLIENTS = [
 export const NOT_COVERED = [
   "Pixel-perfect rendering or screenshots in real email clients",
   "Inbox placement, spam-folder delivery, or sender reputation",
-  "BIMI, DKIM, SPF, and DMARC DNS authentication",
+  "Default runs do not query DNS or launch a browser. Use --auth and --browser for those checks",
+  "Seed-list inbox placement and paid rendering services",
   "Actual ESP send-time rendering of every proprietary function",
   "Image visual content, OCR, or whether alt text describes the picture accurately",
   "Legal review of consent, CAN-SPAM, GDPR, or CASL beyond basic footer signals",

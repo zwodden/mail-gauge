@@ -1,0 +1,34 @@
+name: Refresh Can I email data
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/refresh-caniemail.mjs
+      - name: Open a pull request when the snapshot changes
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: Refresh Can I email compatibility data
+          title: Refresh Can I email compatibility data
+          body: |
+            Automated refresh of the bundled Can I email snapshot.
+
+            Attribution stays in NOTICE. Can I email remains the authoritative source: https://www.caniemail.com/
+          branch: chore/refresh-caniemail
+          delete-branch: true

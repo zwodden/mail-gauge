@@ -10,6 +10,7 @@ export interface LoadedInput {
   subject?: string;
   headers?: Record<string, string>;
   kind: "html" | "eml" | "stdin";
+  rawEml?: string;
 }
 
 const HTML_EXT = new Set([".html", ".htm"]);
@@ -125,6 +126,7 @@ export function loadInput(path: string, stdinHtml?: string): LoadedInput {
       subject: parsed.subject,
       headers: parsed.headers,
       kind: "eml",
+      rawEml: raw,
     };
   }
   assertInputSize(raw, MAX_HTML_BYTES, path);

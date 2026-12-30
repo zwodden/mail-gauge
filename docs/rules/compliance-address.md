@@ -17,4 +17,4 @@ Add the organisation's postal address in the footer.
 
 ## Limitations
 
-This is a heuristic search for street, suite, PO box, or postal-code patterns. It is not a legal determination.
+This is a heuristic for street, postal-code, PO box, known configured addresses, and ESP address tokens. It is not a legal determination and will miss some valid international formats.

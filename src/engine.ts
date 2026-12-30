@@ -9,6 +9,8 @@ import { maskTemplates, scanTemplates } from "./templating/scan.js";
 import type { CheckOptions, CheckResult, CoverageManifest, Finding, Rule, Severity } from "./types.js";
 import { NOT_COVERED } from "./types.js";
 import { snippetAt } from "./locations.js";
+import { authenticateDomain, authenticateMessage, memoryResolver, parseAuthenticationResults } from "./auth/check.js";
+import { runBrowserLayout } from "./browser/layout.js";
 
 function countBytes(source: string): number {
   return utf8Bytes(source);
@@ -51,11 +53,46 @@ export function createContext(html: string, options: CheckOptions = {}, fileConf
     headers: options.headers,
     kind: options.kind ?? "html",
     disable: parseDisableComments(html),
+    rawEml: options.rawEml,
   };
+}
+
+async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): Promise<void> {
+  const authenticationResults = parseAuthenticationResults(ctx.headers);
+  if (options.authSummary) {
+    ctx.auth = { ...options.authSummary, authenticationResults };
+  } else if (ctx.config.auth) {
+    const resolver = ctx.config.dnsRecords ? memoryResolver(ctx.config.dnsRecords) : undefined;
+    if (ctx.rawEml) {
+      ctx.auth = await authenticateMessage(ctx.rawEml, {
+        resolver,
+        sender: ctx.headers?.["return-path"] ?? ctx.headers?.from,
+        ip: ctx.config.clientIp,
+      });
+    } else if (ctx.config.senderDomain) {
+      ctx.auth = await authenticateDomain(ctx.config.senderDomain, resolver);
+    }
+  }
+  if (ctx.auth) {
+    ctx.auth.authenticationResults = authenticationResults.length > 0 ? authenticationResults : ctx.auth.authenticationResults;
+  } else if (authenticationResults.length > 0) {
+    ctx.auth = {
+      mode: "message",
+      dkim: [],
+      authenticationResults,
+      notes: [],
+    };
+  }
+  if (options.browserIssues) {
+    ctx.browserIssues = options.browserIssues;
+  } else if (ctx.config.browser) {
+    ctx.browserIssues = await runBrowserLayout(ctx.source, { screenshotsDir: ctx.config.screenshotsDir });
+  }
 }
 
 export async function checkHtml(html: string, options: CheckOptions = {}, fileConfig: FileConfig = {}): Promise<CheckResult> {
   const ctx = createContext(html, options, fileConfig);
+  await attachOptionalChecks(ctx, options);
   const rules: Rule[] = [...builtinRules, ...ctx.config.customRules];
   const findings: Finding[] = [];
   const coverage: CoverageManifest = {
@@ -69,6 +106,8 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
       liveLinks: ctx.config.liveLinks,
       scenarios: ctx.config.scenarios,
       headers: ctx.headers !== undefined,
+      auth: ctx.config.auth,
+      browser: ctx.config.browser,
     },
     detectedEsp: ctx.templates.detected,
     clients: ctx.config.clients,
@@ -95,6 +134,18 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
     }
     if (rule.meta.id.startsWith("eml-") && ctx.kind !== "eml") {
       coverage.rulesSkipped.push({ id: rule.meta.id, reason: "header checks require .eml input" });
+      continue;
+    }
+    if (rule.meta.id.startsWith("auth-") && rule.meta.id !== "auth-results" && !ctx.config.auth) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "DNS and DKIM checks are opt-in" });
+      continue;
+    }
+    if (rule.meta.id === "auth-results" && ctx.kind !== "eml") {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "Authentication-Results requires .eml input" });
+      continue;
+    }
+    if (rule.meta.id.startsWith("browser-") && !ctx.config.browser) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "browser layout checks are opt-in" });
       continue;
     }
     coverage.rulesRun.push(rule.meta.id);

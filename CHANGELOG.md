@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Opt-in DKIM, SPF, DMARC, BIMI, and alignment checks, plus offline `Authentication-Results` reporting
+- On-demand and scheduled Can I email snapshot refresh, with the data date recorded
+- Broader postal-address heuristics, configured known addresses, and ESP address tokens
+- Sandboxed Liquid and Handlebars execution from `--scenario-data`, plus a documented Velocity subset
+- Optional Playwright layout checks with network blocked by default
+
 ## 0.1.0 — 2026-12-29
 
 First public version of Mail Gauge.

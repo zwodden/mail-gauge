@@ -520,4 +520,82 @@ export const fixtures: Record<string, RuleFixture> = {
     pass: { html: base.replace("A short preview line that explains the offer in the inbox.", "A short preview line that explains the offer in the inbox. &nbsp;&zwnj;") },
     fail: { html: base },
   },
+  "auth-results": {
+    pass: { html: base, options: { kind: "eml", headers: { "authentication-results": "mx.harborpine.example; dkim=pass; spf=pass; dmarc=pass" } } },
+    fail: { html: base, options: { kind: "eml", headers: { "authentication-results": "mx.harborpine.example; dkim=fail; spf=fail; dmarc=fail" } } },
+  },
+  "auth-dkim": {
+    pass: {
+      html: base,
+      options: { kind: "eml", auth: true, authSummary: { mode: "message", dkim: [{ result: "pass", aligned: true }], authenticationResults: [], notes: [] } },
+    },
+    fail: {
+      html: base,
+      options: { kind: "eml", auth: true, authSummary: { mode: "message", dkim: [{ result: "fail" }], authenticationResults: [], notes: [] } },
+    },
+  },
+  "auth-spf": {
+    pass: {
+      html: base,
+      options: { auth: true, senderDomain: "harborpine.example", authSummary: { mode: "dns", domain: "harborpine.example", dkim: [], spf: { result: "record" }, authenticationResults: [], notes: [] } },
+    },
+    fail: {
+      html: base,
+      options: { auth: true, senderDomain: "harborpine.example", authSummary: { mode: "dns", domain: "harborpine.example", dkim: [], spf: { result: "none" }, authenticationResults: [], notes: [] } },
+    },
+  },
+  "auth-dmarc": {
+    pass: {
+      html: base,
+      options: { auth: true, authSummary: { mode: "dns", dkim: [], dmarc: { result: "record", policy: "reject" }, authenticationResults: [], notes: [] } },
+    },
+    fail: {
+      html: base,
+      options: { auth: true, authSummary: { mode: "dns", dkim: [], dmarc: { result: "none" }, authenticationResults: [], notes: [] } },
+    },
+  },
+  "auth-bimi": {
+    pass: {
+      html: base,
+      options: { auth: true, authSummary: { mode: "dns", dkim: [], bimi: { result: "record" }, authenticationResults: [], notes: [] } },
+    },
+    fail: {
+      html: base,
+      options: { auth: true, authSummary: { mode: "dns", dkim: [], bimi: { result: "none" }, authenticationResults: [], notes: [] } },
+    },
+  },
+  "auth-alignment": {
+    pass: {
+      html: base,
+      options: { kind: "eml", auth: true, authSummary: { mode: "message", dkim: [{ result: "pass", aligned: true }], dmarc: { result: "pass" }, authenticationResults: [], notes: [] } },
+    },
+    fail: {
+      html: base,
+      options: { kind: "eml", auth: true, authSummary: { mode: "message", dkim: [{ result: "pass", aligned: false }], spf: { result: "fail", aligned: false }, dmarc: { result: "fail" }, authenticationResults: [], notes: [] } },
+    },
+  },
+  "browser-overflow": {
+    pass: { html: base },
+    fail: { html: base, options: { browser: true, browserIssues: [{ ruleId: "browser-overflow", message: "mobile: Content is 720px wide in a 375px viewport." }] } },
+  },
+  "browser-overlap": {
+    pass: { html: base },
+    fail: { html: base, options: { browser: true, browserIssues: [{ ruleId: "browser-overlap", message: "desktop: Text overlaps." }] } },
+  },
+  "browser-clipped-text": {
+    pass: { html: base },
+    fail: { html: base, options: { browser: true, browserIssues: [{ ruleId: "browser-clipped-text", message: "mobile: Text is clipped." }] } },
+  },
+  "browser-tiny-text": {
+    pass: { html: base },
+    fail: { html: base, options: { browser: true, browserIssues: [{ ruleId: "browser-tiny-text", message: "mobile: Rendered text is 10px." }] } },
+  },
+  "browser-tap-target": {
+    pass: { html: base },
+    fail: { html: base, options: { browser: true, browserIssues: [{ ruleId: "browser-tap-target", message: "mobile: Tap target is 20×20px, below 44×44." }] } },
+  },
+  "browser-dark-contrast": {
+    pass: { html: base },
+    fail: { html: base, options: { browser: true, browserIssues: [{ ruleId: "browser-dark-contrast", message: "mobile dark mode contrast 2.10:1." }] } },
+  },
 };
