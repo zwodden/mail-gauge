@@ -53,7 +53,7 @@ async function renderWithMailbox(options: RenderOptions, local?: MailboxAccount)
       await sendSmtp({
         host,
         port: Number(process.env.MAIL_GAUGE_SMTP_PORT ?? "465"),
-        secure: (process.env.MAIL_GAUGE_SMTP_PORT ?? "465") === "465",
+        secure: !["127.0.0.1", "::1"].includes(host) || (process.env.MAIL_GAUGE_SMTP_PORT ?? "465") === "465",
         from,
         to,
         user: process.env.MAIL_GAUGE_SMTP_USER,

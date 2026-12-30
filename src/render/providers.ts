@@ -12,6 +12,8 @@ export async function requestLitmus(
   const fetchImpl = options.fetchImpl ?? fetch;
   const response = await fetchImpl("https://instant-api.litmus.com/v1/emails", {
     method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
     headers: {
       authorization: `Basic ${Buffer.from(`${apiKey}:`).toString("base64")}`,
       "content-type": "application/json",
@@ -32,6 +34,8 @@ export async function requestEmailOnAcid(
   const fetchImpl = options.fetchImpl ?? fetch;
   const response = await fetchImpl("https://api.emailonacid.com/v5/email/tests", {
     method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
     headers: {
       authorization: `Basic ${Buffer.from(`${apiKey}:`).toString("base64")}`,
       "content-type": "application/json",

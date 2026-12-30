@@ -1,4 +1,5 @@
 import net from "node:net";
+import { MAX_EML_BYTES } from "../limits.js";
 import { checkHtml } from "../engine.js";
 import { parseEml } from "../parse/eml.js";
 
@@ -19,9 +20,18 @@ export function startCatcher(options: CatcherOptions = {}): Promise<net.Server> 
     let buffer = "";
     let dataMode = false;
     let message = "";
+    let receivedBytes = 0;
+    socket.setEncoding("utf8");
+    socket.setTimeout(30000, () => socket.destroy());
+    socket.on("error", () => socket.destroy());
     socket.write("220 mail-gauge catcher ready\r\n");
     socket.on("data", (chunk) => {
-      buffer += chunk.toString("utf8");
+      receivedBytes += Buffer.byteLength(chunk);
+      if (receivedBytes > MAX_EML_BYTES + 4096) {
+        socket.destroy();
+        return;
+      }
+      buffer += String(chunk);
       while (buffer.includes("\n")) {
         const index = buffer.indexOf("\n");
         const line = buffer.slice(0, index).replace(/\r$/, "");
@@ -30,11 +40,12 @@ export function startCatcher(options: CatcherOptions = {}): Promise<net.Server> 
           if (line === ".") {
             dataMode = false;
             options.onRaw?.(message);
-            void handleMessage(message, options.onMessage);
+            void handleMessage(message, options.onMessage).catch(() => options.onMessage?.("Message could not be checked."));
+            receivedBytes = 0;
             message = "";
             socket.write("250 queued\r\n");
           } else {
-            message += `${line}\n`;
+            message += `${line.startsWith("..") ? line.slice(1) : line}\n`;
           }
           continue;
         }
