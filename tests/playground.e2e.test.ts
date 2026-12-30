@@ -522,6 +522,54 @@ describe("playground e2e", () => {
     }
   });
 
+  it("reviews multi-step journeys locally, invalidates edits and handles optional steps", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+      const outside: string[] = [];
+      await page.route("**/*", (route) => {
+        const url = route.request().url();
+        if (url.startsWith(server.url)) return route.continue();
+        outside.push(url);
+        return route.abort();
+      });
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#journey-tool summary").click();
+      await page.locator("#journey-run").click();
+      expect(await page.locator("#journey-status").innerText()).toContain("every step");
+      const steps = page.locator("#journey-steps .journey-step");
+      await steps.nth(0).locator(".journey-subject").fill("Same subject");
+      await steps.nth(1).locator(".journey-subject").fill("same subject");
+      await steps.nth(0).locator(".journey-links").fill("https://private.example/reserve");
+      await steps.nth(1).locator(".journey-links").fill("https://private.example/notes");
+      await steps.nth(0).locator(".journey-html").fill('<a href="https://private.example/notes">Notes</a><img src="https://private.example/pixel">');
+      await steps.nth(1).locator(".journey-html").fill('<a href="https://private.example/notes?utm_source=email">Notes</a>');
+      await steps.nth(0).locator(".journey-offer").fill("SPECIAL");
+      await page.locator("#remember").check();
+      await page.locator("#journey-run").click();
+      const findings = await page.locator("#journey-results").innerText();
+      expect(findings).toContain("repeats");
+      expect(findings).toContain("missing its own link");
+      expect(findings).toContain("belongs to Step 2");
+      expect(findings).toContain("missing offer");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      expect(outside).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("private.example");
+      await page.locator("#journey-add").click();
+      expect(await steps.count()).toBe(3);
+      expect(await page.locator("#journey-results").isVisible()).toBe(false);
+      await steps.nth(2).locator(".journey-remove").click();
+      expect(await steps.count()).toBe(2);
+      await page.locator("#journey-clear").click();
+      expect(await steps.nth(0).locator(".journey-html").inputValue()).toBe("");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("keeps a mobile preview isolated and makes no external requests", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

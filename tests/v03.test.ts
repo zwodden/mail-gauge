@@ -124,6 +124,38 @@ describe("0.3 advanced features", () => {
     expect(findings.some((finding) => finding.message.includes("inconsistent"))).toBe(true);
   });
 
+  it("matches parsed link destinations and required query values without unsafe prefixes", () => {
+    const expected = "https://example.test/redeem?code=A";
+    const accepted = checkJourney([{file:"one",html:'<a href=https://example.test/redeem?utm_source=email&amp;code=A>Redeem</a>',links:[expected]}]);
+    expect(accepted).toEqual([]);
+    for (const html of [
+      '<a href="https://example.test/redeem-other?code=A">Wrong path</a>',
+      '<a href="https://example.test/redeem?code=A2">Wrong code</a>',
+      '<a href="https://example.test/redeem?code=A&code=B">Conflicting code</a>',
+      '<a href="https://example.test.evil/redeem?code=A">Wrong host</a>',
+      '<!-- <a href="https://example.test/redeem?code=A">Comment</a> -->',
+      '<div data-href="https://example.test/redeem?code=A">Not a link</div>',
+      '<script>const href="https://example.test/redeem?code=A"</script>',
+    ]) {
+      expect(checkJourney([{file:"one",html,links:[expected]}])[0]?.message).toContain("missing its own link");
+    }
+    const shared = checkJourney([
+      {file:"one",html:'<a href="https://example.test/redeem?code=A&utm_medium=email">One</a>',links:[expected]},
+      {file:"two",html:'<a href="https://example.test/redeem?code=A">Two</a>',links:[expected]},
+    ]);
+    expect(shared).toEqual([]);
+  });
+
+  it("checks decoded offer text, ignores inert markup and permits intentional offer differences", () => {
+    const first = {file:"one",html:'<p>20<strong>%</strong> off &amp; more</p>',offer:"20% off & more",subject:"Hello  there"};
+    const second = {file:"two",html:'<p>30% off</p>',offer:"30% off",subject:"hello there"};
+    expect(checkJourney([first,second]).map((finding) => finding.message)).toEqual([
+      "Subject repeats the subject from one.", "Journey offers are inconsistent: 20% off & more, 30% off.",
+    ]);
+    expect(checkJourney([first,{...second,subject:"Another"}],{consistentOffers:false})).toEqual([]);
+    expect(checkJourney([{file:"one",html:'<!-- 20% off --><style>/* 20% off */</style><script>/* 20% off */</script><p>Welcome</p>',offer:"20% off"}])[0]?.message).toContain("missing offer");
+  });
+
   it("saves a baseline and flags a link change", () => {
     const baseline = createBaseline("email.html", '<a href="https://harborpine.example/notes">Notes</a>');
     const findings = compareBaseline(baseline, '<a href="https://harborpine.example/reserve">Reserve</a>');

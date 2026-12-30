@@ -9,6 +9,7 @@ import {
   parseAudience,
   measureAudienceImpact,
   compareAudienceLists,
+  checkJourney,
   scanTemplates,
   isPersonalizationField,
   applyScenario,
@@ -834,6 +835,93 @@ document.getElementById("received-compare").addEventListener("click", () => {
     receivedStatus.textContent = "Could not compare the content. Try a smaller source.";
   }
 });
+
+const journeySteps = document.getElementById("journey-steps");
+const journeyTemplate = document.getElementById("journey-step-template");
+const journeyStatus = document.getElementById("journey-status");
+const journeyResults = document.getElementById("journey-results");
+const journeyAdd = document.getElementById("journey-add");
+const journeyConsistency = document.getElementById("journey-consistency");
+function resetJourney(message = "No journey review yet.") {
+  journeyStatus.textContent = message;
+  journeyResults.replaceChildren();
+  journeyResults.hidden = true;
+}
+function renumberJourney() {
+  const fields = [...journeySteps.children];
+  fields.forEach((field, index) => {
+    field.querySelector("legend").textContent = `Step ${index + 1}`;
+    const remove = field.querySelector(".journey-remove");
+    remove.disabled = fields.length <= 2;
+    remove.setAttribute("aria-label", `Remove step ${index + 1}`);
+  });
+  journeyAdd.disabled = fields.length >= 8;
+}
+function addJourneyStep() {
+  if (journeySteps.children.length >= 8) return;
+  journeySteps.append(journeyTemplate.content.cloneNode(true));
+  const field = journeySteps.lastElementChild;
+  field.querySelector(".journey-remove").addEventListener("click", () => {
+    if (journeySteps.children.length <= 2) return;
+    field.remove();
+    renumberJourney();
+    resetJourney("Steps changed. Review again.");
+  });
+  renumberJourney();
+}
+journeySteps.addEventListener("input", () => resetJourney("Steps changed. Review again."));
+journeyConsistency.addEventListener("change", () => resetJourney("Offer setting changed. Review again."));
+journeyAdd.addEventListener("click", () => {
+  addJourneyStep();
+  resetJourney("Steps changed. Review again.");
+  journeySteps.lastElementChild.querySelector(".journey-subject").focus();
+});
+document.getElementById("journey-clear").addEventListener("click", () => {
+  journeySteps.replaceChildren();
+  addJourneyStep();
+  addJourneyStep();
+  journeyConsistency.checked = true;
+  resetJourney();
+});
+document.getElementById("journey-run").addEventListener("click", () => {
+  resetJourney();
+  const steps = [...journeySteps.children].map((field, index) => ({
+    file: `Step ${index + 1}`,
+    subject: field.querySelector(".journey-subject").value.trim(),
+    offer: field.querySelector(".journey-offer").value.trim(),
+    links: field.querySelector(".journey-links").value.split(/\r?\n/).map((link) => link.trim()).filter(Boolean),
+    html: field.querySelector(".journey-html").value,
+  }));
+  if (steps.some((step) => !step.html.trim())) {
+    journeyStatus.textContent = "Paste HTML for every step first.";
+    return;
+  }
+  if (steps.some((step) => step.html.length > 60000 || step.subject.length > 300 || step.offer.length > 200 || step.links.length > 10 || step.links.join("\n").length > 5000)) {
+    journeyStatus.textContent = "Limit: 60,000 HTML characters, 300 subject characters, 200 offer characters and 10 planned links (5,000 characters) per step.";
+    return;
+  }
+  try {
+    const report = checkJourney(steps, { consistentOffers: journeyConsistency.checked });
+    journeyStatus.textContent = report.length
+      ? `${report.length} review item(s) across ${steps.length} steps. Check whether differences are intentional.`
+      : `No discrepancies in these static checks across ${steps.length} steps.`;
+    journeyResults.replaceChildren(...report.slice(0, 100).map((finding) => {
+      const li = document.createElement("li");
+      li.textContent = `${finding.file}: ${finding.message}`;
+      return li;
+    }));
+    if (report.length > 100) {
+      const li = document.createElement("li");
+      li.textContent = "Showing the first 100 items. Narrow the review to investigate the rest.";
+      journeyResults.append(li);
+    }
+    journeyResults.hidden = !report.length;
+  } catch {
+    journeyStatus.textContent = "Could not review these steps. Try smaller HTML.";
+  }
+});
+addJourneyStep();
+addJourneyStep();
 
 const audienceLists = ["audience-target", "audience-excluded", "audience-secondary"].map((id) => document.getElementById(id));
 const overlapStatus = document.getElementById("audience-overlap-status");

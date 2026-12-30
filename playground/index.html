@@ -191,6 +191,28 @@
         <ul id="audience-impact-results" class="landing-facts" hidden></ul>
         <p class="muted brief-help">Limits: 60,000 source characters, 100 detected tokens, 20 synthetic rows. Simple supported variable substitutions only, not actual ESP execution. Neither inputs nor results are uploaded, remembered or exported.</p>
       </details>
+      <details class="brief-tool" id="journey-tool">
+        <summary>Campaign journey <span class="muted">Review email sequence</span></summary>
+        <p class="muted brief-help">Compare two to eight email steps. Paste each email's HTML and planned destination links; review repeated subjects, missing or wrong-step links, and literal offer text.</p>
+        <div id="journey-steps" class="journey-steps"></div>
+        <template id="journey-step-template">
+          <fieldset class="journey-step">
+            <legend>Step</legend>
+            <div class="brief-grid">
+              <label>Subject line (optional)<input class="journey-subject" maxlength="300" type="text" placeholder="Subject line"></label>
+              <label>Expected offer text (optional)<input class="journey-offer" maxlength="200" type="text" placeholder="e.g. 20% off"></label>
+              <label>Expected destination links (one per line)<textarea class="journey-links" rows="3" maxlength="5000" spellcheck="false" placeholder="https://example.com/offer"></textarea></label>
+              <label>Email HTML<textarea class="journey-html" rows="4" maxlength="60000" spellcheck="false" placeholder="Paste this step's HTML…"></textarea></label>
+            </div>
+            <button class="journey-remove" type="button">Remove step</button>
+          </fieldset>
+        </template>
+        <label class="remember"><input id="journey-consistency" type="checkbox" checked>Expect the same offer across steps</label>
+        <div class="brief-actions"><button id="journey-add" type="button">Add step</button><button id="journey-run" type="button">Review journey</button><button id="journey-clear" type="button">Clear journey</button></div>
+        <p id="journey-status" class="muted" role="status">No journey review yet.</p>
+        <ul id="journey-results" class="landing-facts" hidden></ul>
+        <p class="muted brief-help">Static parsed links only (extra tracking parameters allowed; required values must match). Does not resolve tracking wrappers, Outlook conditional markup, personalization, live automation logic, schedules or audience eligibility. Offers are literal text, not verified visibility. Nothing is uploaded, remembered or exported.</p>
+      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser
