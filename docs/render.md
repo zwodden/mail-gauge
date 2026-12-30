@@ -68,4 +68,4 @@ Costs are yours: a Mac or Windows machine, an emulator host, an Outlook licence,
 
 Litmus and Email on Acid maintain many real clients and devices. Mail Gauge rendering covers the adapters above, and only when the matching machine or device is available. The fake webmail adapter and the local mailbox are for self-hosted testing. They are not a substitute for Gmail or Outlook rendering.
 
-Apple Mail on GitHub-hosted macOS runners is not enabled as a required CI job. Screen capture and Mail automation on those runners are easy to break, so that check stays a manual `workflow_dispatch` example.
+Apple Mail on GitHub-hosted macOS runners is not a required CI job. A trial run hung during Mail automation, so that check stays a manual `workflow_dispatch` example.

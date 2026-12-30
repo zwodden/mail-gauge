@@ -13,6 +13,7 @@
 - Personalisation, language-file, and light/dark variants
 - HTML and JSON render reports with findings and screenshot byte differences
 - Example workflow files that are not enabled by default
+- Apple Mail capture on hosted macOS runners stayed manual after a trial CI job hung
 
 ## 0.4.0 — 2026-12-30
 

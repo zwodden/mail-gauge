@@ -4,9 +4,8 @@ Mail Gauge 0.4 is a local pre-send checker. The items below are planned, not pro
 
 ## Next
 
-- Publish the package to npm after the repository is public
-- Tag a GitHub release so consumers can pin the Action
-- Enable the static playground on GitHub Pages when the maintainer chooses to publish it
+- Publish the package to npm when the maintainer's npm account is ready
+- Publish the VS Code extension when the maintainer's Marketplace account is ready
 - SARIF upload examples for GitHub code scanning
 
 ## Later

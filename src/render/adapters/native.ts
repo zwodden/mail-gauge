@@ -21,7 +21,7 @@ tell application "Mail"
   activate
 end tell
 `;
-  await execFileAsync("osascript", ["-e", script]);
+  await execFileAsync("osascript", ["-e", script], { timeout: 20000 });
 }
 
 export async function configureOutlookDesktop(account: MailboxAccount): Promise<void> {

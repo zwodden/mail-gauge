@@ -120,7 +120,7 @@ export const appleMailAdapter: ClientAdapter = {
     if (!account) return missingMailbox(request, "Apple Mail");
     try {
       await configureAppleMail(account);
-      await execFileAsync("screencapture", ["-x", request.outputPath]);
+      await execFileAsync("screencapture", ["-x", request.outputPath], { timeout: 10000 });
       return {
         client: request.client,
         variant: request.variant.name,

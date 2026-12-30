@@ -13,6 +13,43 @@ Maintainer: Dineshkumar Manoharan ([zwodden](https://github.com/zwodden)), Adobe
 
 Repository: [https://github.com/zwodden/mail-gauge](https://github.com/zwodden/mail-gauge)
 
+## Quick start
+
+Mail Gauge is not published to npm. Install it from GitHub. Node.js 22 or newer is required.
+
+```bash
+npm install github:zwodden/mail-gauge#v0.5.0
+npx mail-gauge check welcome.html --preset marketing
+npx mail-gauge render welcome.html --client apple-mail --local-mail --output mail-gauge-render
+npx mail-gauge compliance welcome.html --jurisdiction can-spam --message-type marketing
+npx mail-gauge check welcome.html --brief campaign-brief.json
+npx mail-gauge pack welcome.html --pack pharma
+```
+
+`--local-mail` starts a localhost IMAP and SMTP mailbox. Native clients do not need a Google, Microsoft, or Yahoo account for that path. Outlook desktop still needs your own Microsoft 365 licence.
+
+GitHub Action, after the `v0.5.0` tag exists:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: zwodden/mail-gauge@v0.5.0
+  with:
+    files: welcome.html
+    preset: marketing
+```
+
+`zwodden/mail-gauge@v0` follows the 0.x line.
+
+Playground: after GitHub Pages is enabled, open the published playground URL from the repository Pages settings. Locally, run `npm run build:playground` and serve `playground/`.
+
+MCP:
+
+```bash
+npx mail-gauge-mcp
+```
+
+VS Code: install Mail Gauge from GitHub, then load the unpacked extension in `editors/vscode`. The extension is not published to the Visual Studio Marketplace.
+
 ## Why this exists
 
 Most open-source email linters focus on Can I email CSS support, a short list of HTML hygiene checks, or Gmail clipping. Those checks matter, and Mail Gauge includes them. The failures that still ship are often elsewhere:
@@ -231,7 +268,7 @@ Rendering can start a localhost IMAP and SMTP mailbox with `--local-mail`, deliv
 
 ## Playground
 
-`npm run build:playground` writes a browser bundle. Open `playground/index.html` from a static server. The page checks pasted or dropped HTML locally and shows the email in a sandboxed frame with the findings. See [`docs/playground.md`](docs/playground.md). GitHub Pages is not enabled.
+`npm run build:playground` writes a browser bundle. Open `playground/index.html` from a static server. The page checks pasted or dropped HTML locally and shows the email in a sandboxed frame with the findings. See [`docs/playground.md`](docs/playground.md).
 
 ## Personalisation and scenarios
 
@@ -328,17 +365,17 @@ Default `failOn` is `error`. The `strict` preset fails on warnings.
 
 ### GitHub Action
 
-Until a tagged release exists, use the action from a checkout of this repository:
+Pin a release tag:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: ./
+- uses: zwodden/mail-gauge@v0.5.0
   with:
     files: examples/clean/welcome.html
     preset: marketing
 ```
 
-The action builds Mail Gauge from the action path, then checks the files in the caller workspace. After a tagged release, consumers will be able to pin `zwodden/mail-gauge@v0.1.0`. That tag does not exist yet.
+The action builds Mail Gauge from the action path, then checks the files in the caller workspace. `zwodden/mail-gauge@v0` follows the 0.x line.
 
 ## Configuration
 
