@@ -123,7 +123,7 @@ Common options:
 | `--subject <text>` | Subject line |
 | `--preheader <text>` | Preheader text |
 | `--preset <name>` | `standard`, `marketing`, `transactional`, or `strict` |
-| `--esp <name>` | `auto`, `marketo`, `liquid`, `handlebars`, `ampscript`, `eloqua`, `mailchimp`, `hubspot`, or `velocity` |
+| `--esp <name>` | `auto`, `marketo`, `liquid`, `handlebars`, `ampscript`, `eloqua`, `mailchimp`, `hubspot`, `velocity`, `braze`, `klaviyo`, `iterable`, `pardot`, or `generic` |
 | `--format <name>` | `terminal`, `json`, `html`, `sarif`, or `github` |
 | `--output <file>` | Write the report to a file |
 | `--config <file>` | Config file path |
@@ -132,10 +132,10 @@ Common options:
 | `--brief <file>` | Campaign brief JSON |
 | `--now <date>` | Fixed current date for brief and offer checks |
 | `--branches` | Also fail on uncovered Liquid, Handlebars, or Velocity-subset branches |
-| `--scenario-data <file>` | JSON data for sandboxed Liquid, Handlebars, or Velocity renders |
+| `--scenario-data <file>` | JSON data for worker-limited Liquid, Handlebars or Velocity-subset renders |
 | `--no-scenarios` | Disable empty, long, and special-character personalisation checks |
 | `--compat <mode>` | `critical`, `full`, or `off` |
-| `--live` | SSRF-safe live link checks |
+| `--live` | Opt-in HTTP(S) checks with address filtering, redirect validation and a time budget |
 | `--auth` | Opt-in DKIM, SPF, DMARC, and BIMI checks |
 | `--sender-domain <name>` | Sender domain for DNS-only auth checks |
 | `--client-ip <ip>` | Connecting IP for SPF on `.eml` input |
@@ -257,41 +257,22 @@ mail-gauge health examples/clean --history /tmp/mail-gauge-health.json
 
 `catch` listens on `127.0.0.1` only and checks messages as they arrive. The default port is `2525`. `health` counts findings across files. `--history` reads and writes a JSON snapshot.
 
+### received
+
+```sh
+node dist/cli.js received seed.eml --format json
+node dist/cli.js received seed.eml --placement inbox --capture message.png --client "Apple Mail on macOS" --scheme dark --format html --output receipt.html
+```
+
+Use the original EML from a dedicated test mailbox. Local file inspection is offline. The report separates authentication-header claims, observed folder, MIME information and a manually supplied cropped screenshot. It cannot infer inbox placement from authentication or verify which window a screenshot depicts. Only supply `--placement` when observed. See [received-message testing](docs/received.md) for optional read-only Gmail and Microsoft Graph inspection of a single known message. Those integrations have mocked HTTP tests and need live validation with authorized test accounts.
+
 ### render
 
-```bash
-mail-gauge render examples/clean/welcome.html --client apple-mail --local-mail --output mail-gauge-render
-mail-gauge render examples/render/fake.html --client fake-webmail --scheme both --format json --output mail-gauge-render
+```sh
+node dist/cli.js render examples/render/fake.html --client fake-webmail --scheme both --output mail-gauge-render
 ```
 
-`render` writes `report.html`, or `report.json` when `--format json` is set. The default output directory is `mail-gauge-render`. The default client is `fake-webmail`. `--client` accepts a comma-separated list.
-
-`--local-mail` starts a localhost IMAP and SMTP mailbox, delivers the email into it, and points native adapters at that mailbox. No Google, Microsoft, or Yahoo account is required for that path.
-
-`--send` delivers through SMTP or an ESP API before capture. Without `--local-mail`, set `MAIL_GAUGE_SMTP_HOST`, `MAIL_GAUGE_SMTP_PORT`, and `MAIL_GAUGE_SEED_TO`. Optional SMTP variables are `MAIL_GAUGE_SMTP_USER`, `MAIL_GAUGE_SMTP_PASS`, and `MAIL_GAUGE_SMTP_FROM`. An ESP send uses `MAIL_GAUGE_ESP_URL` and `MAIL_GAUGE_ESP_KEY`.
-
-`--scheme` is `light`, `dark`, or `both`. If the HTML has personalisation tokens, render also captures empty, long, and special-character scenarios. Extra files after the first are treated as language variants. `--baseline` points at a previous screenshot directory.
-
-| Client | Requirement | Status |
-| --- | --- | --- |
-| `fake-webmail` | Playwright, and `MAIL_GAUGE_FAKE_WEBMAIL_URL` | Used by the local end-to-end test |
-| `apple-mail` | macOS, `osascript`, `screencapture`, and `--local-mail` | Not verified on a Mac in the release environment |
-| `outlook-desktop` | Windows, Outlook, and your own Microsoft 365 licence | Not verified |
-| `android-gmail` | Android emulator or device, `adb`, and `--local-mail` | Not verified. Gmail may still ask for a one-time account confirmation |
-| `gmail-web` | Playwright and `MAIL_GAUGE_GMAIL_STATE` | Experimental and unverified |
-| `outlook-web` | Playwright and `MAIL_GAUGE_OUTLOOK_STATE` | Experimental and unverified |
-| `yahoo-web` | Playwright and `MAIL_GAUGE_YAHOO_STATE` | Experimental and unverified |
-| `iphone-mail` | A real device | Unsupported. The adapter is an interface for a later device cloud |
-
-Gmail web, Outlook.com, and Yahoo web need a throwaway test account that you own. Do not use a personal account. Captcha and 2FA are manual. Save a Playwright session only after logging into that throwaway account:
-
-```bash
-npx playwright codegen --save-storage=gmail.json https://mail.google.com
-```
-
-`--provider litmus` needs `LITMUS_API_KEY`. `--provider email-on-acid` needs `EMAIL_ON_ACID_API_KEY`. Those helpers were tested with mocks only.
-
-On Linux, `render --client apple-mail --local-mail` writes a report whose Apple Mail shot is `unsupported`. That is expected.
+The default Chromium preview creates separate simulated captures per variant, blocks remote resources and requires Playwright. Rebuild the playground before serving a checkout. See [rendering and real-client testing](docs/render.md) for device requirements, dedicated mailbox setup, provider restrictions and transport settings. Unverified or unsupported adapters return a nonzero status. Webmail landing-page capture and automatic Outlook profile import are disabled. Use `received` to document real device screenshots.
 
 ### Other review commands
 
@@ -349,7 +330,7 @@ mail-gauge check email.html --auth --sender-domain harborpine.example
 mail-gauge check message.eml --auth --client-ip 203.0.113.10
 ```
 
-`--auth` verifies DKIM on an `.eml` file and checks SPF, DMARC, BIMI, and alignment. DNS-only checks confirm that records exist. They do not prove alignment.
+`--auth` uses mailauth for message checks. SPF needs the actual sending IP and envelope sender. Use `--coverage` to inspect skipped checks. DNS-only record presence cannot establish successful authentication or alignment.
 
 ## Configuration
 
@@ -502,6 +483,7 @@ Data leaves the machine only when you turn on a feature that needs the network:
 - `refresh-compat` downloads Can I email data
 - `audit-platform` calls Marketo, Klaviyo, or HubSpot with credentials from the environment
 - `ai-review` and `--ai` send the HTML to the configured AI endpoint
+- `received --mailbox` reads a selected test message through Gmail or Microsoft Graph using delegated OAuth
 - `render --send` delivers the email through your SMTP server or ESP API
 - `render --provider` sends the HTML to Litmus or Email on Acid with your API key
 - experimental webmail adapters open Gmail, Outlook.com, or Yahoo with a saved session
@@ -531,7 +513,7 @@ npm install -g playwright
 npx playwright install chromium
 ```
 
-**`render` says a client is unsupported.** Check the OS requirement in the render table. `fake-webmail` also needs `MAIL_GAUGE_FAKE_WEBMAIL_URL`.
+**`render` says a client is unsupported.** See [adapter requirements and alternatives](docs/render.md). The simulation needs Chromium and uses the supplied HTML directly.
 
 **AI review or a platform audit exits immediately.** The required environment variable is missing.
 

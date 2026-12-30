@@ -47,17 +47,17 @@ Options:
   --subject <text>        Subject line
   --preheader <text>      Preheader text
   --preset <name>         standard | marketing | transactional | strict
-  --esp <name>            auto | marketo | liquid | handlebars | ampscript | eloqua | mailchimp | hubspot | velocity
+  --esp <name>            auto | marketo | liquid | handlebars | ampscript | eloqua | mailchimp | hubspot | velocity | braze | klaviyo | iterable | pardot | generic
   --format <name>         terminal | json | html | sarif | github
   --output <file>         Write the report to a file
   --config <file>         Config file path
   --fail-on <level>       error | warning | info | none
   --max-warnings <n>      Fail if warnings exceed n
-  --live                  Enable SSRF-safe live link checks
+  --live                  Enable live link checks with address and redirect safeguards
   --auth                  Enable opt-in DKIM/SPF/DMARC/BIMI checks
   --sender-domain <name>  Sender domain for DNS-only auth checks
   --client-ip <ip>        Connecting IP for SPF on .eml input
-  --scenario-data <file>  JSON data for sandboxed Liquid/Handlebars/Velocity renders
+  --scenario-data <file>  JSON data for worker-limited Liquid/Handlebars/Velocity subset
   --brief <file>          Campaign brief JSON
   --now <date>            Fixed current date for brief and offer checks
   --branches              Generate and run conditional branch scenarios

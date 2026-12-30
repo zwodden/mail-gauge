@@ -45,3 +45,12 @@ it("rejects incompatible local and external render options before opening a conn
     expect(result.stderr).toContain("--local-mail cannot be combined");
   }
 });
+
+it("documents the new evidence commands and ESP selectors in the CLI help", () => {
+  const result = run(["--help"]);
+  expect(result.status).toBe(0);
+  for (const name of ["received", "--mailbox", "--message-key", "--expect-id", "--placement", "--capture", "klaviyo", "pardot", "iterable", "braze"]) {
+    expect(result.stdout).toContain(name);
+  }
+  expect(result.stdout).not.toContain("SSRF-safe");
+});

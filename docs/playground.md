@@ -5,7 +5,7 @@ The playground is a static page in [`playground/`](../playground/). It runs the 
 Build the browser bundle from the repository root:
 
 ```bash
-npm install
+npm ci
 npm run build:playground
 ```
 
@@ -18,6 +18,10 @@ npx --yes serve playground
 ## GitHub Pages
 
 The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow builds `playground/` and deploys that folder. The published page must keep `index.html` and `mail-gauge.js` together. Do not point Pages at the repository root.
+
+## Preview isolation
+
+The preview rebuilds a passive document with a restrictive content policy in an iframe without script or origin privileges. Links are inert and remote images are omitted. Rebuild the bundle after source changes. The dark and mobile controls approximate a theme or viewport. See [real-client testing](render.md) for the separate workflow. Remembering content stores it locally in the browser, so leave that option off on shared computers. Mailbox credentials and received-message inspection stay outside the playground.
 
 ## Limits
 
