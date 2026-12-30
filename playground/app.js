@@ -1,6 +1,6 @@
-import * as previewTools from "./mail-gauge.js";
 import {
   checkHtml,
+  previewDocument as buildPreview,
   formatHtml,
   ruleCatalog,
   MAIL_GAUGE_VERSION,
@@ -85,8 +85,7 @@ function download(filename, blob) {
 }
 
 function previewDocument(html) {
-  // Fail closed if a checkout is still serving an older generated bundle.
-  return previewTools.previewDocument?.(html, previewScheme) ?? "Rebuild the playground to enable preview.";
+  return buildPreview(html, previewScheme);
 }
 
 function renderSource(html, highlightLine) {

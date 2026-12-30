@@ -39,6 +39,7 @@
     "docs",
     "examples",
     "playground",
+    "playground/mail-gauge.generated.js",
     "editors",
     "action.yml",
     "LICENSE",
@@ -59,7 +60,7 @@
     "build:playground": "npm run build && node scripts/build-playground.mjs",
     "check": "npm run lint && npm run build && npm test",
     "prepare": "npm run build",
-    "prepack": "npm run build"
+    "prepack": "npm run build:playground"
   },
   "dependencies": {
     "handlebars": "^4.7.10",

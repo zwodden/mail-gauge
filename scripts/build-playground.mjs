@@ -12,7 +12,7 @@ await build({
   bundle: true,
   format: "esm",
   platform: "browser",
-  outfile: join(playground, "mail-gauge.js"),
+  outfile: join(playground, "mail-gauge.generated.js"),
   external: [
     "mailauth",
     "playwright",

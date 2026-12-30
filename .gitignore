@@ -11,3 +11,4 @@ mail-gauge-render/
 mail-gauge-private/
 .env
 .env.local
+playground/mail-gauge.generated.js
