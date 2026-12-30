@@ -39,6 +39,9 @@ Open **Campaign brief** to enter expected dates, prices, offer codes, link desti
 
 Open **A/B source comparison** to compare the current HTML source (variant A) with pasted variant B. Optionally enter up to 20 literal markers associated with intended changes. The existing line-position comparator flags changes that do not contain a marker; a marker match is not proof that an entire line change is intended. Additions or deletions can shift line positions. This does not evaluate test metrics or real-client rendering. Both inputs are processed locally; variant B and markers are not remembered or exported. Changes to either variant invalidate comparison results.
 
+Use **A/B experiment analysis** for aggregate unique-recipient counts on one preselected click, conversion or open metric. It reports rates, observed absolute difference in percentage points, relative lift (undefined if A is zero) and 95% Wilson/Newcombe intervals for independent binary proportions. This is a fixed-horizon, unadjusted comparison with no winner recommendation; randomization, consistent population/denominator and tracking rules are prerequisites. Sparse samples, automated clicks and Apple Mail Privacy Protection can undermine interpretation. No counts are stored or sent.
+
+
 ### Team policy
 
 Open **Team policy** to enter approved hostnames, required footer URLs, forbidden claims and literal expected UTM values. Policy fields are held only in the current tab. The UI escapes UTM values to exact matching patterns instead of accepting executable regular expressions. Existing UTM values are checked by the policy; general tracking rules identify missing campaign parameters. Rules with unconfigured policy fields are skipped, rather than counted as passed. Changes invalidate the scan, and detailed reports can include policy inputs.
