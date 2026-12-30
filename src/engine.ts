@@ -119,6 +119,11 @@ function missingEvidence(id: string, ctx: CheckContext, options: CheckOptions): 
   if (id === "auth-results") {
     return ctx.auth?.authenticationResults.length ? undefined : "Authentication-Results was not supplied";
   }
+  const policy = ctx.config.policy;
+  if (id === "policy-approved-domain" && !policy?.approvedDomains?.some((value) => value.trim())) return "approved domains were not configured";
+  if (id === "policy-footer-link" && !policy?.requiredFooterLinks?.some((value) => value.trim())) return "required footer links were not configured";
+  if (id === "policy-banned-word" && !policy?.bannedWords?.some((value) => value.trim())) return "banned words were not configured";
+  if (id === "policy-utm" && !Object.values(policy?.utm ?? {}).some(Boolean)) return "UTM naming patterns were not configured";
   if (!id.startsWith("auth-")) return undefined;
   if (!ctx.auth || (!options.authSummary && !ctx.rawEml && !ctx.config.senderDomain)) return "no message or sender domain to authenticate";
   if (id === "auth-dkim" && (ctx.auth.mode !== "message" || ctx.kind !== "eml")) return "DKIM verification needs the received message";

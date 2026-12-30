@@ -563,6 +563,38 @@ document.getElementById("ab-compare").addEventListener("click", () => {
   abResults.hidden = !result.differences.length;
 });
 
+const policyLists = { approvedDomains: "policy-domains", requiredFooterLinks: "policy-footer", bannedWords: "policy-banned" };
+const utmKeys = ["source", "medium", "campaign", "content", "term"];
+const policyIds = [...Object.values(policyLists), ...utmKeys.map((key) => `policy-utm-${key}`)];
+
+function teamPolicy() {
+  const policy = {};
+  for (const [key, id] of Object.entries(policyLists)) {
+    const items = [...new Set(document.getElementById(id).value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean))];
+    if (items.length) policy[key] = items;
+  }
+  const utm = {};
+  for (const key of utmKeys) {
+    const value = document.getElementById(`policy-utm-${key}`).value.trim();
+    if (value) utm[key] = `^${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$(?![\\s\\S])`;
+  }
+  if (Object.keys(utm).length) policy.utm = utm;
+  return Object.keys(policy).length ? policy : undefined;
+}
+
+function refreshPolicy() {
+  const policy = teamPolicy();
+  const count = Object.values(policy ?? {}).reduce((total, value) => total + (Array.isArray(value) ? value.length : Object.keys(value).length), 0);
+  document.getElementById("policy-count").textContent = count ? `${count} policy requirement${count === 1 ? "" : "s"} added` : "No policy requirements added";
+}
+for (const id of policyIds) document.getElementById(id).addEventListener("input", () => { invalidateScan(); refreshPolicy(); });
+document.getElementById("policy-clear").addEventListener("click", () => {
+  if (!teamPolicy()) return;
+  for (const id of policyIds) document.getElementById(id).value = "";
+  invalidateScan();
+  refreshPolicy();
+});
+
 async function run() {
   invalidateScan();
   const generation = scanGeneration;
@@ -578,6 +610,8 @@ async function run() {
   if (preheader.value.trim()) options.preheader = preheader.value.trim();
   const brief = campaignBrief();
   if (brief) options.brief = brief;
+  const policy = teamPolicy();
+  if (policy) options.policy = policy;
   const button = document.getElementById("run");
   button.disabled = true;
   button.textContent = "Checking…";
