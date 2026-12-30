@@ -14,7 +14,7 @@ import { formatTerminal } from "./report/terminal.js";
 import type { CheckResult, CompatMode, EspName, FailOn, PresetName, ReportFormat } from "./types.js";
 import { MAIL_GAUGE_VERSION } from "./version.js";
 
-const HELP = `Mail Gauge — deep pre-send checker for HTML email
+const HELP = `PreMailCheck — deep pre-send checker for HTML email
 
 Usage:
   mail-gauge [check] <file|dir|glob...> [options]
@@ -254,7 +254,7 @@ async function main(): Promise<number> {
 
   if (command === "rules") {
     const counts = ruleCountsByCategory();
-    process.stdout.write(`Mail Gauge rules (${builtinRules.length})\n`);
+    process.stdout.write(`PreMailCheck rules (${builtinRules.length})\n`);
     for (const [category, count] of Object.entries(counts)) {
       process.stdout.write(`  ${category}: ${count}\n`);
     }
@@ -559,7 +559,7 @@ async function main(): Promise<number> {
           variant: "provider",
           scheme: "light",
           status: "provider",
-          detail: `Provider returned ${shot.url || "no screenshot URL"}. Mail Gauge tests cover this path with mocks only.`,
+          detail: `Provider returned ${shot.url || "no screenshot URL"}. PreMailCheck tests cover this path with mocks only.`,
           findings: [],
         });
       }

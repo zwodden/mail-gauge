@@ -5,7 +5,7 @@
 - Category: authentication
 - Default severity: warning
 
-With --auth, Mail Gauge checks SPF for the sender domain.
+With --auth, PreMailCheck checks SPF for the sender domain.
 
 ## Why it matters
 

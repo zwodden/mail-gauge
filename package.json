@@ -1,7 +1,7 @@
 {
   "name": "mail-gauge",
   "version": "0.5.2",
-  "description": "Deep pre-send checker for HTML email templates: clients, accessibility, templating, compliance, and more.",
+  "description": "PreMailCheck: privacy-first pre-send checker for HTML email templates, formerly Mail Gauge.",
   "keywords": [
     "email",
     "html-email",
@@ -58,6 +58,7 @@
     "docs:rules": "node scripts/generate-rule-docs.mjs",
     "refresh-compat": "npm run build && node scripts/refresh-caniemail.mjs",
     "build:playground": "npm run build && node scripts/build-playground.mjs",
+    "build:site": "npm run build:playground && node scripts/build-site.mjs",
     "check": "npm run lint && npm run build && npm test",
     "prepare": "npm run build",
     "prepack": "npm run build:playground"

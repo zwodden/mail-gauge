@@ -17,4 +17,4 @@ Confirm the ESP escapes HTML in body fields, and never place raw fields inside u
 
 ## Limitations
 
-Mail Gauge simulates an unescaped substitution. Most ESPs escape body fields; URL fields and custom code may not.
+PreMailCheck simulates an unescaped substitution. Most ESPs escape body fields; URL fields and custom code may not.

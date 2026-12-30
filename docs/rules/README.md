@@ -1,6 +1,6 @@
-# Mail Gauge rules
+# PreMailCheck rules
 
-Mail Gauge ships 150 rules. Each rule has a stable id, a default severity, and a suggested fix.
+PreMailCheck ships 150 rules. Each rule has a stable id, a default severity, and a suggested fix.
 
 A pass means the enabled rules found no blocking issues. No checker catches every client, data condition, or legal requirement.
 

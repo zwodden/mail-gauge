@@ -1,6 +1,6 @@
 # Roadmap
 
-Mail Gauge 0.5 is a local pre-send checker. The items below are planned, not promised dates.
+PreMailCheck 0.5 is a local pre-send checker. The items below are planned, not promised dates.
 
 ## Next
 

@@ -91,7 +91,7 @@ export async function loadPlaywright(): Promise<{
   try {
     return (await importPlaywright()) as never;
   } catch {
-    throw new Error("Browser checks need Playwright installed alongside Mail Gauge: npm install playwright && npx playwright install chromium");
+    throw new Error("Browser checks need Playwright installed alongside PreMailCheck: npm install playwright && npx playwright install chromium");
   }
 }
 

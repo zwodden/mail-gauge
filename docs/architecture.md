@@ -1,6 +1,6 @@
 # Architecture
 
-Mail Gauge is a TypeScript library with a CLI.
+PreMailCheck is a TypeScript library with a CLI.
 
 1. Input may be HTML, a directory, a glob, stdin, or an `.eml` file. EML parsing extracts the HTML part, text part, subject, and headers.
 2. The source HTML is scanned for ESP templating and MSO conditionals, including nested Outlook conditionals.

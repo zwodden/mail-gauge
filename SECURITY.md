@@ -15,7 +15,7 @@ Include:
 
 ## Scope
 
-Mail Gauge reads local HTML and, only when asked, fetches public URLs. Security-sensitive areas include:
+PreMailCheck reads local HTML and, only when asked, fetches public URLs. Security-sensitive areas include:
 
 - live link checks and SSRF protections
 - secret-pattern detection
@@ -25,4 +25,4 @@ Live checks refuse private, local, link-local, unique-local, mapped, and metadat
 
 ## Secrets in templates
 
-If Mail Gauge reports a possible leaked secret, rotate that credential. Do not paste the live secret into an issue.
+If PreMailCheck reports a possible leaked secret, rotate that credential. Do not paste the live secret into an issue.

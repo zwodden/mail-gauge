@@ -5,7 +5,7 @@
 - Category: templating
 - Default severity: warning
 
-With --branches, Mail Gauge generates scenarios for Liquid, Handlebars, and the Velocity subset and reports uncovered branches.
+With --branches, PreMailCheck generates scenarios for Liquid, Handlebars, and the Velocity subset and reports uncovered branches.
 
 ## Why it matters
 

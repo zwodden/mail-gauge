@@ -1,4 +1,4 @@
-# Mail Gauge VS Code extension
+# PreMailCheck VS Code extension
 
 This extension runs the local `mail-gauge` CLI and shows findings as diagnostics on HTML files.
 

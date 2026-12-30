@@ -10,7 +10,19 @@ function wrap(text, width) {
   const words = String(text).split(/\s+/).filter(Boolean);
   const lines = [];
   let current = "";
-  for (const word of words) {
+  for (const original of words) {
+    if (original.length > width) {
+      if (current) lines.push(current);
+      current = "";
+      for (let offset = 0; offset < original.length; offset += width) {
+        const chunk = original.slice(offset, offset + width);
+        if (chunk.length === width) lines.push(chunk);
+        else current = chunk;
+      }
+      if (original.length % width === 0) current = "";
+      continue;
+    }
+    const word = original;
     const next = current ? `${current} ${word}` : word;
     if (next.length > width && current) {
       lines.push(current);
@@ -30,8 +42,14 @@ export function buildPdf(report) {
   };
   const gap = () => lines.push({ text: "", size: 7 });
 
-  push("Mail Gauge", 18);
-  push("Pre-send summary", 12);
+  push("PreMailCheck", 18);
+  push("Every campaign deserves a preflight.", 10);
+  push(report.shareSafe ? "Share-safe email quality summary" : "Pre-send summary", 12);
+  if (report.shareSafe) {
+    push(report.blocking ? "Blocking findings detected." : "No blocking findings detected.");
+    push("Source-derived details omitted. Review before sharing.");
+    if (report.inventoryCounts) push(`Inventory: ${report.inventoryCounts.links} links, ${report.inventoryCounts.images} images`);
+  }
   gap();
   push(`File: ${report.fileName || "playground.html"}`);
   push(`Date: ${report.date}`);
@@ -100,7 +118,7 @@ export function buildPdf(report) {
   const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   const pageIds = [];
   for (const page of pages) {
-    const commands = ["BT"];
+    const commands = ["BT", "0.067 0.094 0.153 rg"];
     for (const line of page) {
       commands.push(`/F1 ${line.size} Tf`);
       commands.push(`1 0 0 1 46 ${line.y} Tm`);

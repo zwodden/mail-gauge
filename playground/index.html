@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Mail Gauge checks an HTML email in your browser. Nothing is uploaded.">
-  <title>Mail Gauge playground</title>
+  <meta name="description" content="PreMailCheck checks HTML email locally, before you send. Nothing is uploaded.">
+  <title>PreMailCheck — Email preflight</title>
+  <link rel="icon" type="image/svg+xml" href="./brand/mark-light.svg">
+  <meta name="theme-color" content="#FAF9F6">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -13,26 +15,30 @@
   <header class="site-header">
     <div class="wrap header-row">
       <div class="brand">
-        <div class="mark" aria-hidden="true">MG</div>
+        <div class="mark" aria-hidden="true"><img class="mark-light" src="./brand/mark-light.svg" alt="" width="36" height="36"><img class="mark-dark" src="./brand/mark-dark.svg" alt="" width="36" height="36"></div>
         <div>
-          <h1>Mail Gauge</h1>
-          <p class="tagline">Pre-send QA for HTML email, running entirely in this browser.</p>
+          <h1>PreMailCheck</h1>
+          <p class="tagline">Every campaign deserves a preflight.</p>
         </div>
       </div>
       <div class="header-meta">
+        <span class="local-label"><span aria-hidden="true">✓</span> Local processing</span>
         <span class="version" id="version">Version</span>
         <a href="https://github.com/zwodden/mail-gauge">GitHub</a>
         <button class="theme-toggle" id="theme" type="button" aria-pressed="false">Dark mode</button>
       </div>
     </div>
   </header>
+  <aside class="release-notice" aria-label="Product release status">
+    <div class="wrap release-notice-inner"><span class="release-label">Early access</span><span>PreMailCheck is evolving. Explore the email checker today as we build new capabilities.</span> <a href="https://github.com/zwodden/mail-gauge/issues">Share feedback</a></div>
+  </aside>
 
   <main id="main" class="wrap">
     <section class="card intake" aria-labelledby="intake-heading">
-      <h2 id="intake-heading">Template</h2>
+      <h2 id="intake-heading">Email preflight</h2>
       <div class="drop" id="drop">
         <strong>Drop an HTML file here</strong>
-        <span>Or paste the template, or load one of the repository samples. Nothing is uploaded.</span>
+        <span>Paste your source below or choose a sample. Nothing is uploaded.</span>
       </div>
       <div class="samples" id="samples" aria-label="Sample emails"></div>
       <div class="fields">
@@ -80,6 +86,8 @@
 
       <section class="card report-card" id="report-panel" tabindex="-1" aria-labelledby="report-heading">
         <h2 id="report-heading">Report</h2>
+        <label class="export-privacy"><input id="share-summary" type="checkbox" checked> Share-safe summary</label>
+        <p id="export-privacy-note" class="muted export-privacy-note">Omits source text, filenames, URLs and campaign values. Review every report before sharing.</p>
         <div class="exports">
           <button id="export-pdf" type="button" disabled>Export PDF</button>
           <button id="export-json" type="button" disabled>Export JSON</button>
@@ -98,6 +106,7 @@
 
       <section class="card preview-card" id="preview-panel" aria-labelledby="preview-heading" hidden>
         <h2 id="preview-heading">Preview</h2>
+        <p class="muted preview-note">Sandboxed browser approximation, not a real email-client render. Remote assets are blocked.</p>
         <div class="preview-tools" role="group" aria-label="Preview options">
           <button id="preview-desktop" type="button" aria-pressed="true">Desktop</button>
           <button id="preview-mobile" type="button" aria-pressed="false">Mobile</button>
@@ -114,7 +123,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <p>Runs in your browser, nothing uploaded. No tracking or analytics.</p>
-      <p>Mail Gauge is MIT licensed. <a href="https://github.com/zwodden/mail-gauge/blob/main/LICENSE">License</a> · <a href="https://github.com/zwodden/mail-gauge">Repository</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/rules/README.md">Rule docs</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/playground.md#score">How the score works</a></p>
+      <p>PreMailCheck uses the MIT-licensed Mail Gauge engine. <a href="https://github.com/zwodden/mail-gauge/blob/main/LICENSE">License</a> · <a href="https://github.com/zwodden/mail-gauge">Repository</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/rules/README.md">Rule docs</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/brand.md">Brand guidelines</a> · <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/playground.md#score">How the score works</a></p>
     </div>
   </footer>
 

@@ -5,7 +5,7 @@
 - Category: authentication
 - Default severity: error
 
-With --auth, Mail Gauge checks DMARC policy and alignment.
+With --auth, PreMailCheck checks DMARC policy and alignment.
 
 ## Why it matters
 

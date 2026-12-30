@@ -11,7 +11,7 @@
         {"id": "unsubscribe", "mode": "automated", "appliesTo": "marketing", "check": "unsubscribe", "text": "Marketing email should offer a way to object to further marketing."},
         {"id": "tracking", "mode": "automated", "appliesTo": "marketing", "check": "tracking", "text": "Open tracking is a privacy signal under the ePrivacy consent expectation."},
         {"id": "disclosure", "mode": "configurable", "appliesTo": "marketing", "check": "disclosure", "text": "Required sender identity and privacy notice text must be supplied by the team."},
-        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent or legitimate-interest records. Mail Gauge cannot see them."},
+        {"id": "consent-records", "mode": "manual", "appliesTo": "marketing", "text": "Keep consent or legitimate-interest records. PreMailCheck cannot see them."},
         {"id": "lawful-basis", "mode": "manual", "appliesTo": "both", "text": "Record the lawful basis for the send."},
         {"id": "opt-out-timing", "mode": "manual", "appliesTo": "marketing", "text": "Honour objections without undue delay."}
       ]

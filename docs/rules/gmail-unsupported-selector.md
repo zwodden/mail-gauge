@@ -9,7 +9,7 @@ Gmail keeps element, class, ID, and combinator selectors, but drops most attribu
 
 ## Why it matters
 
-Google documents that Gmail supports only [class~="value"] among attribute selectors, and only :hover among pseudo-classes. :is(), :where(), and :not(.a, .b) can discard the entire style block.
+Google documents that Gmail supports only [class~="value"] among attribute selectors, and only :hover among pseudo-classes (web and Android, not iOS). :is(), :where(), and :not(.a, .b) can discard the entire style block.
 
 ## Suggested fix
 

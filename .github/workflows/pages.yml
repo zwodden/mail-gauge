@@ -27,10 +27,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:playground
+      - run: npm run build:site
+      - name: Prepare legacy playground and branded website
+        run: |
+          mkdir -p pages-dist/site
+          cp -a playground/. pages-dist/
+          cp -a site-dist/. pages-dist/site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: playground
+          path: pages-dist
       - id: deployment
         uses: actions/deploy-pages@v4

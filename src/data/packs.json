@@ -1,6 +1,6 @@
 {
   "packs": [
-    {"id": "financial-services", "name": "Financial services and banking", "required": [], "banned": ["guaranteed return", "risk-free investment"], "notes": "Add approved disclosure text in config. Mail Gauge does not invent financial disclosures."},
+    {"id": "financial-services", "name": "Financial services and banking", "required": [], "banned": ["guaranteed return", "risk-free investment"], "notes": "Add approved disclosure text in config. PreMailCheck does not invent financial disclosures."},
     {"id": "insurance", "name": "Insurance", "required": [], "banned": ["guaranteed approval"], "notes": "Supply required policy disclosures in config."},
     {"id": "healthcare", "name": "Healthcare", "required": [], "banned": ["cure", "miracle"], "phi": true, "notes": "Flags PHI/PII leakage signals. Not a HIPAA determination."},
     {"id": "pharma", "name": "Pharma", "required": ["Important Safety Information"], "banned": ["no side effects"], "notes": "Checks for an ISI marker. Fair balance still needs human review."},

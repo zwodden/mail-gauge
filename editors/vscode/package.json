@@ -1,7 +1,7 @@
 {
   "name": "mail-gauge-vscode",
-  "displayName": "Mail Gauge",
-  "description": "Mail Gauge diagnostics for HTML email templates.",
+  "displayName": "PreMailCheck",
+  "description": "PreMailCheck diagnostics for HTML email templates.",
   "version": "0.5.2",
   "publisher": "zwodden",
   "engines": {
@@ -14,7 +14,7 @@
     "commands": [
       {
         "command": "mailGauge.checkFile",
-        "title": "Mail Gauge: Check Email"
+        "title": "PreMailCheck: Check Email"
       }
     ]
   }

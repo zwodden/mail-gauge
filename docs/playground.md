@@ -1,6 +1,6 @@
 # Playground
 
-The playground is a static page in [`playground/`](../playground/). It runs the Mail Gauge checker in the browser. HTML stays on the device. The page does not upload the template.
+The playground is a static page in [`playground/`](../playground/). It runs the PreMailCheck checker in the browser. HTML stays on the device. The page does not upload the template.
 
 Build the browser bundle from the repository root:
 
@@ -15,9 +15,13 @@ Open `playground/index.html` through a local static server, because the page loa
 npx --yes serve playground
 ```
 
+## Standalone website build
+
+Use `npm run build:site` to build the branded landing page with the full checker at `site-dist/check/`. Serve `site-dist/` locally for review. This build is intended for approved static hosting (including Hostinger); running the command locally does not alter DNS or publish a site. All fonts are self-hosted.
+
 ## GitHub Pages
 
-The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow builds `playground/` and deploys that folder. The published page must keep `index.html`, `mail-gauge.js` and `mail-gauge.generated.js` together. The generated module is rebuilt from locked dependencies for Pages and package builds. A fresh checkout needs the build step. Do not point Pages at the repository root.
+The intended public URL is `https://zwodden.github.io/mail-gauge/`. That URL works only after GitHub Pages is enabled: Settings, then Pages, then Source: GitHub Actions. The `Playground Pages` workflow preserves the legacy checker at the repository Pages root and includes the branded landing page under `site/`, with its checker at `site/check/`. The same standalone build can be deployed at the custom domain root after hosting is configured. The published page must keep `index.html`, `mail-gauge.js` and `mail-gauge.generated.js` together. The generated module is rebuilt from locked dependencies for Pages and package builds. A fresh checkout needs the build step. Do not point Pages at the repository root.
 
 ## Preview isolation
 
@@ -28,6 +32,10 @@ The preview rebuilds a passive document with a restrictive content policy in an 
 The playground runs the offline HTML rules. It does not run live link checks, DNS authentication, or Playwright layout checks. Those need Node.
 
 The page groups findings by category and shows severity, the source line, a snippet, why the rule matters, and how to fix it. Filters cover severity, category, and search. Clicking a line number highlights that line in the source view. The preview can switch between desktop and mobile width, and between light and dark. Subject and preheader fields are optional. Export PDF, JSON, and HTML are generated in the browser. Nothing is uploaded.
+
+### Sharing reports
+
+**Share-safe summary** is selected by default. JSON, HTML and PDF summary exports omit source snippets, filenames, URLs, campaign values and dynamic findings text; they retain counts, stable known rule IDs, line numbers and static rule-catalog guidance. The summary JSON has its own versioned schema and filename. Uncheck the option for the original detailed report and JSON structure. Detailed exports can include sensitive data. A share-safe summary is not a guarantee of anonymity; review before sharing. The on-screen checker and local source remain unchanged.
 
 The Inventory tab lists every link, UTM value, image, merge tag, colour, and footer signal in the email. `mail-gauge inventory email.html` prints the same inventory. Live HTTP status is not requested unless you run the CLI with `--live`.
 

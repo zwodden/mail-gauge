@@ -17,4 +17,4 @@ Add List-Unsubscribe with an https URI and List-Unsubscribe-Post: List-Unsubscri
 
 ## Limitations
 
-Mail Gauge checks header presence and syntax. It cannot verify the DKIM signature or the POST endpoint.
+PreMailCheck checks header presence and syntax. It cannot verify the DKIM signature or the POST endpoint.

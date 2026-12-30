@@ -43,22 +43,26 @@ export function formatHtml(results: CheckResult[]): string {
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Mail Gauge report</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PreMailCheck report</title>
   <style>
-    body { font-family: Georgia, serif; margin: 2rem; color: #1b1b1b; background: #f7f4ee; }
-    h1, h2 { font-family: "Trebuchet MS", sans-serif; }
+    body { font-family: Geist, "Segoe UI", system-ui, sans-serif; margin: 2rem auto; max-width: 70rem; padding: 0 1rem; color: #111827; background: #FAF9F6; }
+    h1, h2 { font-weight: 600; letter-spacing: -0.02em; }
     table { border-collapse: collapse; width: 100%; background: white; }
-    th, td { border: 1px solid #d7d0c4; padding: 0.5rem; vertical-align: top; text-align: left; }
-    .error { background: #fdecea; }
-    .warning { background: #fff6e0; }
-    .info { background: #eef5fb; }
-    .pass { color: #0b6b2c; }
-    .fail { color: #a32020; }
-    .fix { color: #555; margin-top: 0.25rem; }
+    th, td { border: 1px solid #E5E5E0; padding: 0.5rem; vertical-align: top; text-align: left; }
+    .error { background: #FEF2F2; }
+    .warning { background: #FFFBEB; }
+    .info { background: #F3F2EE; }
+    .pass { color: #047857; }
+    .fail { color: #B91C1C; }
+    table { table-layout: fixed; overflow-wrap: anywhere; }
+    th { background: #F3F2EE; }
+    code { font-family: "Geist Mono", Consolas, monospace; }
+    .fix { color: #57534E; margin-top: 0.25rem; }
   </style>
 </head>
 <body>
-  <h1>Mail Gauge</h1>
+  <h1>PreMailCheck</h1>
   <p>Pre-send report. A pass means the enabled rules found no blocking issues. No checker catches every client or data condition.</p>
   ${sections}
 </body>

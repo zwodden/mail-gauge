@@ -79,7 +79,7 @@ export type ReceiptReport = ReturnType<typeof inspectReceived> & { observedAt?: 
 
 export function formatReceipt(report: ReceiptReport): string {
   const lines = [
-    "Mail Gauge | Received message",
+    "PreMailCheck | Received message",
     `Message SHA-256: ${report.messageSha256}`,
     `Message-ID: ${report.messageId}`,
     `Observed folder: ${report.placement} (${report.placementSource})`,
@@ -98,5 +98,5 @@ export function formatReceiptHtml(report: ReceiptReport, png?: Buffer): string {
   if (report.capture && (!png || sha256(png) !== report.capture.sha256)) throw new Error("Screenshot differs from the inspected image.");
   const details = formatReceipt(report).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const image = report.capture && png ? `<h2>Supplied client screenshot</h2><img alt="Manually supplied message view" src="data:image/png;base64,${png.toString("base64")}">` : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Received message | Mail Gauge</title><style>body{max-width:70rem;margin:auto;padding:1rem;font:16px/1.6 system-ui;color:#172735}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style></head><body><main><h1>Received message</h1><pre>${details}</pre>${image}</main></body></html>\n`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Received message | PreMailCheck</title><style>body{max-width:70rem;margin:auto;padding:1rem;font:16px/1.6 Geist,"Segoe UI",system-ui,sans-serif;color:#111827;background:#FAF9F6}pre{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style></head><body><main><h1>Received message</h1><pre>${details}</pre>${image}</main></body></html>\n`;
 }

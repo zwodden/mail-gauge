@@ -184,7 +184,7 @@ export const templateRules: Rule[] = [
       summary: "If a field is not HTML-escaped, quotes and angle brackets can break the markup.",
       rationale: "Names and company fields regularly contain &, quotes, and occasionally pasted HTML.",
       fix: "Confirm the ESP escapes HTML in body fields, and never place raw fields inside unquoted attributes or JavaScript.",
-      limitations: "Mail Gauge simulates an unescaped substitution. Most ESPs escape body fields; URL fields and custom code may not.",
+      limitations: "PreMailCheck simulates an unescaped substitution. Most ESPs escape body fields; URL fields and custom code may not.",
     },
     (ctx) => {
       if (!ctx.config.scenarios) return [];
