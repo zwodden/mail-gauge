@@ -48,13 +48,15 @@ export function visibleText(ctx: CheckContext): string {
 }
 
 function originalAttr(ctx: CheckContext, element: HtmlElement, name: string): string | undefined {
-  const loc = element.sourceCodeLocation;
-  if (!loc) {
-    return getAttr(element, name);
-  }
+  const parsed = getAttr(element, name);
+  const loc = element.sourceCodeLocation?.attrs?.[name];
+  if (!loc) return parsed;
   const raw = ctx.source.slice(loc.startOffset, loc.endOffset);
-  const match = raw.match(new RegExp(`${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
-  return match?.[2] ?? match?.[3] ?? match?.[4] ?? getAttr(element, name);
+  // The parsed value is entity-decoded and belongs to this exact attribute.
+  // Recover original text only when the template masker changed its value.
+  if (raw === ctx.masked.slice(loc.startOffset, loc.endOffset)) return parsed;
+  const match = raw.match(/^[^=]+\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/);
+  return match?.[1] ?? match?.[2] ?? match?.[3] ?? parsed;
 }
 
 export function allHrefs(ctx: CheckContext): Array<{ element: HtmlElement; href: string }> {
