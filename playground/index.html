@@ -44,6 +44,7 @@
           <button id="tab-preview" type="button" role="tab" aria-selected="false" aria-controls="preview-panel"><span class="nav-icon" aria-hidden="true">▣</span> Preview</button>
           <button id="tab-inventory" type="button" role="tab" aria-selected="false" aria-controls="inventory-panel"><span class="nav-icon" aria-hidden="true">≡</span> Inventory</button>
         </div>
+        <a class="tools-jump" href="#review-tools">Review tools</a>
         <div class="sidebar-resources">
           <a href="https://github.com/zwodden/premailcheck/blob/main/docs/playground.md">Documentation</a>
           <a href="https://github.com/zwodden/premailcheck/issues">Share feedback</a>
@@ -71,26 +72,6 @@
           <input id="preheader" name="preheader" type="text" autocomplete="off" placeholder="Optional preheader">
         </label>
       </div>
-      <details class="inbox-tool" id="inbox-tool">
-        <summary>Inbox preview <span class="muted">Subject &amp; preheader</span></summary>
-        <div class="inbox-grid">
-          <div class="inbox-form">
-            <label>Sender name<input id="inbox-sender" type="text" autocomplete="off" placeholder="Optional sender name"></label>
-            <p class="muted">Uses the subject and preheader from campaign setup above. Sender name is not saved.</p>
-            <dl class="inbox-counts">
-              <div><dt>Subject</dt><dd id="inbox-subject-count">0 characters</dd></div>
-              <div><dt>Preheader</dt><dd id="inbox-preheader-count">0 characters</dd></div>
-            </dl>
-          </div>
-          <div class="inbox-card" aria-label="Approximate inbox row">
-            <span id="inbox-from-preview" class="inbox-from">(No sender)</span>
-            <strong id="inbox-subject-preview">(No subject)</strong>
-            <span id="inbox-preheader-preview" class="inbox-preheader">(No preheader)</span>
-            <p class="muted">Approximation only; actual clients truncate differently.</p>
-          </div>
-        </div>
-        <ul id="inbox-warnings" class="inbox-warnings" aria-live="polite" hidden></ul>
-      </details>
       <details class="brief-tool" id="brief-tool">
         <summary>Campaign brief <span class="muted">Optional requirements</span></summary>
         <p class="muted brief-help">Check the email source against your approved copy and campaign details. Enter one item per line. Blank fields are skipped; values stay in this tab and are not remembered.</p>
@@ -105,36 +86,6 @@
         </div>
         <div class="brief-actions"><span id="brief-count" class="muted" role="status">No requirements added</span><button id="brief-clear" type="button">Clear brief</button></div>
         <p class="muted brief-help">Checks source matches and expiration, not actual rendered or delivered copy. Results appear in the report under Brief. Detailed exports can include the entered values.</p>
-      </details>
-      <details class="ab-tool brief-tool" id="ab-tool">
-        <summary>A/B source comparison <span class="muted">Find unintended changes</span></summary>
-        <p class="muted brief-help">Variant A is the current email source. Paste variant B and optionally enter up to 20 literal text markers for intended changes (one per line). This compares matching line positions, not the actual rendered email or experiment performance.</p>
-        <div class="ab-grid">
-          <label>Variant B HTML<textarea id="ab-variant" rows="6" spellcheck="false" maxlength="250000" placeholder="Paste alternate email HTML…"></textarea></label>
-          <label>Intended change markers<textarea id="ab-markers" rows="6" maxlength="2000" placeholder="e.g. TASTING48"></textarea></label>
-        </div>
-        <div class="brief-actions"><button id="ab-compare" type="button">Compare variants</button><button id="ab-clear" type="button">Clear comparison</button></div>
-        <p id="ab-status" class="muted" role="status">No comparison yet.</p>
-        <div id="ab-results" hidden>
-          <p class="muted brief-help">A marker match is a review hint, not proof that the entire change is intentional. Inserted or deleted lines may shift comparison positions. Up to 100 changed lines shown, with long lines shortened.</p>
-          <ol id="ab-differences" class="ab-differences"></ol>
-        </div>
-      </details>
-      <details class="brief-tool" id="experiment-tool">
-        <summary>A/B experiment analysis <span class="muted">Compare observed outcomes</span></summary>
-        <p class="muted brief-help">Enter aggregate counts for one preselected binary metric, measured over the same fixed period in independent, randomized groups. Count each recipient at most once per metric.</p>
-        <label>Primary metric<select id="experiment-metric"><option value="clicks">Unique recipients who clicked</option><option value="conversions">Unique recipients who converted</option><option value="opens">Unique recipients with a recorded open</option></select></label>
-        <div class="brief-grid">
-          <label>Variant A recipients<input id="experiment-a-n" inputmode="numeric" type="number" min="1" max="1000000000" step="1" placeholder="1000"></label>
-          <label>Variant A recipients with outcome<input id="experiment-a-x" inputmode="numeric" type="number" min="0" max="1000000000" step="1" placeholder="50"></label>
-          <label>Variant B recipients<input id="experiment-b-n" inputmode="numeric" type="number" min="1" max="1000000000" step="1" placeholder="1000"></label>
-          <label>Variant B recipients with outcome<input id="experiment-b-x" inputmode="numeric" type="number" min="0" max="1000000000" step="1" placeholder="65"></label>
-        </div>
-        <div class="brief-actions"><button id="experiment-run" type="button">Analyze outcomes</button><button id="experiment-clear" type="button">Clear analysis</button></div>
-        <p id="experiment-status" class="muted" role="status">No outcome analysis yet.</p>
-        <dl id="experiment-results" class="audience-metrics" hidden></dl>
-        <p id="experiment-warning" class="muted brief-help" hidden></p>
-        <p class="muted brief-help">95% confidence intervals use Wilson scores and the Newcombe difference method. Use equivalent denominators and measurement rules; delivery differences can bias delivered-only denominators. Apple Mail Privacy Protection and automated scanners can distort opens and clicks. Not adjusted for repeated looks, multiple metrics, or unequal group eligibility. This is not a winner recommendation or causal proof. Counts are local and not remembered or exported.</p>
       </details>
       <details class="brief-tool" id="policy-tool">
         <summary>Team policy <span class="muted">Domains, claims &amp; UTMs</span></summary>
@@ -152,92 +103,6 @@
         <div class="brief-actions"><span id="policy-count" class="muted" role="status">No policy requirements added</span><button id="policy-clear" type="button">Clear policy</button></div>
         <p class="muted brief-help">UTM policy compares existing parameter values, not missing parameters; general tracking checks still apply. Hostname checks include subdomains. This is not a legal or live-link verification. Detailed reports may include policy values.</p>
       </details>
-      <details class="brief-tool" id="scenario-tool">
-        <summary>Personalization test <span class="muted">Synthetic profiles</span></summary>
-        <p class="muted brief-help">Check common risks with empty, long and special-character profile values. This is local token substitution, not execution of ESP templates, conditional branches or account-level defaults.</p>
-        <label class="scenario-opt"><input id="scenario-enabled" type="checkbox"> Include synthetic personalization checks in the next email check</label>
-        <p class="muted brief-help">After a check, use the Preview tab to inspect each synthetic profile. The preview remains isolated and blocks remote assets. No real recipient data is needed.</p>
-      </details>
-      <details class="brief-tool" id="landing-tool">
-        <summary>Landing-page alignment <span class="muted">Compare offer facts</span></summary>
-        <p class="muted brief-help">Paste landing-page HTML or its text to compare campaign prices, dates and offer codes from your email and brief. No URL requests or external assets are loaded.</p>
-        <label>Landing-page content<textarea id="landing-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste page HTML or copied text…"></textarea></label>
-        <div class="brief-actions"><button id="landing-compare" type="button">Compare landing page</button><button id="landing-clear" type="button">Clear comparison</button></div>
-        <p id="landing-status" class="muted" role="status">No comparison yet.</p>
-        <p id="landing-soft404" class="inbox-warnings" role="status" hidden>Static copy suggests a possible unavailable page.</p>
-        <ul id="landing-facts" class="landing-facts" hidden></ul>
-        <p class="muted brief-help">Literal static-text matches only; dynamic content, CSS visibility, links, eligibility and actual page availability need separate review. The comparison is not remembered or exported.</p>
-      </details>
-      <details class="brief-tool" id="version-tool">
-        <summary>Approved version comparison <span class="muted">Review changes before approval</span></summary>
-        <p class="muted brief-help">Paste the previously approved HTML. The current email source is the candidate. Compare parsed structure, copy, link and image references, CSS, and comments (including Outlook conditional markup).</p>
-        <label>Approved email HTML<textarea id="version-approved" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste previously approved HTML…"></textarea></label>
-        <div class="brief-actions"><button id="version-compare" type="button">Compare versions</button><button id="version-clear" type="button">Clear comparison</button></div>
-        <p id="version-status" class="muted" role="status">No comparison yet.</p>
-        <ul id="version-results" class="landing-facts" hidden></ul>
-        <p class="muted brief-help">Ordered static signals are compared, not visual equivalence or actual rendering. Differences may be intentional. Counts include repeated references; matching counts can still conceal changed values. Use A/B source comparison to inspect exact lines. No baseline is stored, uploaded, or exported.</p>
-      </details>
-      <details class="brief-tool" id="locale-tool">
-        <summary>Localization review <span class="muted">Check language variants</span></summary>
-        <p class="muted brief-help">Use the current source as reference and paste a localized email. Review differences in language and direction attributes, link destinations, prices or discounts, and possible untranslated copy.</p>
-        <label>Localized email HTML<textarea id="locale-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste localized email HTML…"></textarea></label>
-        <div class="brief-actions"><button id="locale-compare" type="button">Review localization</button><button id="locale-clear" type="button">Clear review</button></div>
-        <p id="locale-status" class="muted" role="status">No review yet.</p>
-        <ul id="locale-issues" class="landing-facts" hidden></ul>
-        <p class="muted brief-help">Differences may be intentional localization (including currencies and URLs). This is not translation quality, actual client rendering or legal verification. Nothing is uploaded, remembered or exported.</p>
-      </details>
-      <details class="brief-tool" id="received-tool">
-        <summary>Source vs. received HTML <span class="muted">Review platform changes</span></summary>
-        <p class="muted brief-help">Paste the HTML body from your authorized test message. The current email source is the reference. Review changed URLs, removed tags, styles, possible unresolved tokens and size growth. This accepts HTML, not complete EML files.</p>
-        <label>Received email HTML<textarea id="received-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste received HTML body…"></textarea></label>
-        <div class="brief-actions"><button id="received-compare" type="button">Compare received HTML</button><button id="received-clear" type="button">Clear comparison</button></div>
-        <p id="received-status" class="muted" role="status">No comparison yet.</p>
-        <ul id="received-changes" class="landing-facts" hidden></ul>
-        <p class="muted brief-help">Only static source differences; possible wrappers are based on exact query values, not verified redirects. This does not check delivery, authentication or actual client rendering. Redact personal data before use. No received content is uploaded, remembered or exported.</p>
-      </details>
-      <details class="brief-tool" id="audience-tool">
-        <summary>Audience safety <span class="muted">Exclusions &amp; sample impact</span></summary>
-        <h3>Overlap and exclusions</h3>
-        <p class="muted brief-help">Compare opaque, case-sensitive IDs, one per line. Blank lines are ignored; duplicates and excluded target counts are reported. Only counts are displayed. Do not paste customer email addresses or other direct identifiers.</p>
-        <div class="brief-grid">
-          <label>Target IDs<textarea id="audience-target" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-001&#10;sample-002"></textarea></label>
-          <label>Excluded IDs<textarea id="audience-excluded" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-002"></textarea></label>
-          <label>Second audience IDs (optional)<textarea id="audience-secondary" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-001"></textarea></label>
-        </div>
-        <div class="brief-actions"><button id="audience-overlap" type="button">Check audience lists</button><button id="audience-overlap-clear" type="button">Clear lists</button></div>
-        <p id="audience-overlap-status" class="muted" role="status">No audience comparison yet.</p>
-        <dl id="audience-overlap-results" class="audience-metrics" hidden></dl>
-        <p class="muted brief-help">Counts show exact local set matches, not consent, live segment logic, actual recipients or send eligibility.</p>
-        <h3>Synthetic profile impact</h3>
-        <p class="muted brief-help">Provide up to 20 fictional profile rows as CSV or JSON. The current source is checked after simple placeholder substitutions. Results contain aggregate rule IDs and counts only; no real recipient data is needed.</p>
-        <label>Synthetic profiles<textarea id="audience-profiles" rows="5" maxlength="15000" spellcheck="false" placeholder='[{"first_name":"Sample"},{"first_name":""}]'></textarea></label>
-        <div class="brief-actions"><button id="audience-impact" type="button">Check sample impact</button><button id="audience-impact-clear" type="button">Clear profiles</button></div>
-        <p id="audience-impact-status" class="muted" role="status">No sample impact check yet.</p>
-        <ul id="audience-impact-results" class="landing-facts" hidden></ul>
-        <p class="muted brief-help">Limits: 60,000 source characters, 100 detected tokens, 20 synthetic rows. Simple supported variable substitutions only, not actual ESP execution. Neither inputs nor results are uploaded, remembered or exported.</p>
-      </details>
-      <details class="brief-tool" id="journey-tool">
-        <summary>Campaign journey <span class="muted">Review email sequence</span></summary>
-        <p class="muted brief-help">Compare two to eight email steps. Paste each email's HTML and planned destination links; review repeated subjects, missing or wrong-step links, and literal offer text.</p>
-        <div id="journey-steps" class="journey-steps"></div>
-        <template id="journey-step-template">
-          <fieldset class="journey-step">
-            <legend>Step</legend>
-            <div class="brief-grid">
-              <label>Subject line (optional)<input class="journey-subject" maxlength="300" type="text" placeholder="Subject line"></label>
-              <label>Expected offer text (optional)<input class="journey-offer" maxlength="200" type="text" placeholder="e.g. 20% off"></label>
-              <label>Expected destination links (one per line)<textarea class="journey-links" rows="3" maxlength="5000" spellcheck="false" placeholder="https://example.com/offer"></textarea></label>
-              <label>Email HTML<textarea class="journey-html" rows="4" maxlength="60000" spellcheck="false" placeholder="Paste this step's HTML…"></textarea></label>
-            </div>
-            <button class="journey-remove" type="button">Remove step</button>
-          </fieldset>
-        </template>
-        <label class="remember"><input id="journey-consistency" type="checkbox" checked>Expect the same offer across steps</label>
-        <div class="brief-actions"><button id="journey-add" type="button">Add step</button><button id="journey-run" type="button">Review journey</button><button id="journey-clear" type="button">Clear journey</button></div>
-        <p id="journey-status" class="muted" role="status">No journey review yet.</p>
-        <ul id="journey-results" class="landing-facts" hidden></ul>
-        <p class="muted brief-help">Static parsed links only (extra tracking parameters allowed; required values must match). Does not resolve tracking wrappers, Outlook conditional markup, personalization, live automation logic, schedules or audience eligibility. Offers are literal text, not verified visibility. Nothing is uploaded, remembered or exported.</p>
-      </details>
       <label class="remember">
         <input id="remember" type="checkbox">
         Remember last email in this browser
@@ -246,6 +111,7 @@
         <button class="primary" id="run" type="button">Check email</button>
         <button id="choose-file" type="button">Choose file</button>
         <button id="download-fixed" type="button" disabled>Download fixed HTML</button>
+        <a class="tools-jump toolbar-tools" href="#review-tools">Review tools</a>
         <label class="hidden" for="file">Upload HTML file
           <input id="file" type="file" accept=".html,.htm,text/html">
         </label>
@@ -315,6 +181,166 @@
         </div>
       </section>
     </div>
+    <section class="card review-tools" id="review-tools" tabindex="-1" aria-labelledby="review-tools-heading">
+      <div class="review-tools-heading"><h2 id="review-tools-heading">Review tools</h2><a class="tools-jump" id="tools-back-source" href="#source-panel">Back to email source</a></div>
+      <p class="muted">Optional checks for campaign review. Campaign brief and team policy are available in setup above and apply to the main scan.</p>
+      <div class="tool-filters" role="group" aria-label="Filter review tools">
+        <button type="button" data-tool-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-tool-filter="content" aria-pressed="false">Content & variants</button>
+        <button type="button" data-tool-filter="delivery" aria-pressed="false">Delivery & destinations</button>
+        <button type="button" data-tool-filter="audience" aria-pressed="false">Audience & journey</button>
+        <button type="button" data-tool-filter="measurement" aria-pressed="false">Measurement</button>
+      </div>
+      <p class="muted tool-filter-status" id="tool-filter-status" role="status">10 tools</p>
+      <section class="tool-group" data-tool-group="content" aria-labelledby="tool-heading-content">
+        <h3 id="tool-heading-content">Content & variants</h3>
+        <details class="inbox-tool" id="inbox-tool">
+          <summary>Inbox preview <span class="muted">Subject &amp; preheader</span></summary>
+          <div class="inbox-grid">
+            <div class="inbox-form">
+              <label>Sender name<input id="inbox-sender" type="text" autocomplete="off" placeholder="Optional sender name"></label>
+              <p class="muted">Uses the subject and preheader from campaign setup above. Sender name is not saved.</p>
+              <dl class="inbox-counts">
+                <div><dt>Subject</dt><dd id="inbox-subject-count">0 characters</dd></div>
+                <div><dt>Preheader</dt><dd id="inbox-preheader-count">0 characters</dd></div>
+              </dl>
+            </div>
+            <div class="inbox-card" aria-label="Approximate inbox row">
+              <span id="inbox-from-preview" class="inbox-from">(No sender)</span>
+              <strong id="inbox-subject-preview">(No subject)</strong>
+              <span id="inbox-preheader-preview" class="inbox-preheader">(No preheader)</span>
+              <p class="muted">Approximation only; actual clients truncate differently.</p>
+            </div>
+          </div>
+          <ul id="inbox-warnings" class="inbox-warnings" aria-live="polite" hidden></ul>
+        </details>
+        <details class="brief-tool" id="scenario-tool">
+          <summary>Personalization test <span class="muted">Synthetic profiles</span></summary>
+          <p class="muted brief-help">Check common risks with empty, long and special-character profile values. This is local token substitution, not execution of ESP templates, conditional branches or account-level defaults.</p>
+          <label class="scenario-opt"><input id="scenario-enabled" type="checkbox"> Include synthetic personalization checks in the next email check</label>
+          <p class="muted brief-help">After a check, use the Preview tab to inspect each synthetic profile. The preview remains isolated and blocks remote assets. No real recipient data is needed.</p>
+        </details>
+        <details class="ab-tool brief-tool" id="ab-tool">
+          <summary>A/B source comparison <span class="muted">Find unintended changes</span></summary>
+          <p class="muted brief-help">Variant A is the current email source. Paste variant B and optionally enter up to 20 literal text markers for intended changes (one per line). This compares matching line positions, not the actual rendered email or experiment performance.</p>
+          <div class="ab-grid">
+            <label>Variant B HTML<textarea id="ab-variant" rows="6" spellcheck="false" maxlength="250000" placeholder="Paste alternate email HTML…"></textarea></label>
+            <label>Intended change markers<textarea id="ab-markers" rows="6" maxlength="2000" placeholder="e.g. TASTING48"></textarea></label>
+          </div>
+          <div class="brief-actions"><button id="ab-compare" type="button">Compare variants</button><button id="ab-clear" type="button">Clear comparison</button></div>
+          <p id="ab-status" class="muted" role="status">No comparison yet.</p>
+          <div id="ab-results" hidden>
+            <p class="muted brief-help">A marker match is a review hint, not proof that the entire change is intentional. Inserted or deleted lines may shift comparison positions. Up to 100 changed lines shown, with long lines shortened.</p>
+            <ol id="ab-differences" class="ab-differences"></ol>
+          </div>
+        </details>
+        <details class="brief-tool" id="version-tool">
+          <summary>Approved version comparison <span class="muted">Review changes before approval</span></summary>
+          <p class="muted brief-help">Paste the previously approved HTML. The current email source is the candidate. Compare parsed structure, copy, link and image references, CSS, and comments (including Outlook conditional markup).</p>
+          <label>Approved email HTML<textarea id="version-approved" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste previously approved HTML…"></textarea></label>
+          <div class="brief-actions"><button id="version-compare" type="button">Compare versions</button><button id="version-clear" type="button">Clear comparison</button></div>
+          <p id="version-status" class="muted" role="status">No comparison yet.</p>
+          <ul id="version-results" class="landing-facts" hidden></ul>
+          <p class="muted brief-help">Ordered static signals are compared, not visual equivalence or actual rendering. Differences may be intentional. Counts include repeated references; matching counts can still conceal changed values. Use A/B source comparison to inspect exact lines. No baseline is stored, uploaded, or exported.</p>
+        </details>
+        <details class="brief-tool" id="locale-tool">
+          <summary>Localization review <span class="muted">Check language variants</span></summary>
+          <p class="muted brief-help">Use the current source as reference and paste a localized email. Review differences in language and direction attributes, link destinations, prices or discounts, and possible untranslated copy.</p>
+          <label>Localized email HTML<textarea id="locale-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste localized email HTML…"></textarea></label>
+          <div class="brief-actions"><button id="locale-compare" type="button">Review localization</button><button id="locale-clear" type="button">Clear review</button></div>
+          <p id="locale-status" class="muted" role="status">No review yet.</p>
+          <ul id="locale-issues" class="landing-facts" hidden></ul>
+          <p class="muted brief-help">Differences may be intentional localization (including currencies and URLs). This is not translation quality, actual client rendering or legal verification. Nothing is uploaded, remembered or exported.</p>
+        </details>
+      </section>
+      <section class="tool-group" data-tool-group="delivery" aria-labelledby="tool-heading-delivery">
+        <h3 id="tool-heading-delivery">Delivery & destinations</h3>
+        <details class="brief-tool" id="landing-tool">
+          <summary>Landing-page alignment <span class="muted">Compare offer facts</span></summary>
+          <p class="muted brief-help">Paste landing-page HTML or its text to compare campaign prices, dates and offer codes from your email and brief. No URL requests or external assets are loaded.</p>
+          <label>Landing-page content<textarea id="landing-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste page HTML or copied text…"></textarea></label>
+          <div class="brief-actions"><button id="landing-compare" type="button">Compare landing page</button><button id="landing-clear" type="button">Clear comparison</button></div>
+          <p id="landing-status" class="muted" role="status">No comparison yet.</p>
+          <p id="landing-soft404" class="inbox-warnings" role="status" hidden>Static copy suggests a possible unavailable page.</p>
+          <ul id="landing-facts" class="landing-facts" hidden></ul>
+          <p class="muted brief-help">Literal static-text matches only; dynamic content, CSS visibility, links, eligibility and actual page availability need separate review. The comparison is not remembered or exported.</p>
+        </details>
+        <details class="brief-tool" id="received-tool">
+          <summary>Source vs. received HTML <span class="muted">Review platform changes</span></summary>
+          <p class="muted brief-help">Paste the HTML body from your authorized test message. The current email source is the reference. Review changed URLs, removed tags, styles, possible unresolved tokens and size growth. This accepts HTML, not complete EML files.</p>
+          <label>Received email HTML<textarea id="received-content" rows="5" maxlength="250000" spellcheck="false" placeholder="Paste received HTML body…"></textarea></label>
+          <div class="brief-actions"><button id="received-compare" type="button">Compare received HTML</button><button id="received-clear" type="button">Clear comparison</button></div>
+          <p id="received-status" class="muted" role="status">No comparison yet.</p>
+          <ul id="received-changes" class="landing-facts" hidden></ul>
+          <p class="muted brief-help">Only static source differences; possible wrappers are based on exact query values, not verified redirects. This does not check delivery, authentication or actual client rendering. Redact personal data before use. No received content is uploaded, remembered or exported.</p>
+        </details>
+      </section>
+      <section class="tool-group" data-tool-group="audience" aria-labelledby="tool-heading-audience">
+        <h3 id="tool-heading-audience">Audience & journey</h3>
+        <details class="brief-tool" id="audience-tool">
+          <summary>Audience safety <span class="muted">Exclusions &amp; sample impact</span></summary>
+          <h3>Overlap and exclusions</h3>
+          <p class="muted brief-help">Compare opaque, case-sensitive IDs, one per line. Blank lines are ignored; duplicates and excluded target counts are reported. Only counts are displayed. Do not paste customer email addresses or other direct identifiers.</p>
+          <div class="brief-grid">
+            <label>Target IDs<textarea id="audience-target" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-001&#10;sample-002"></textarea></label>
+            <label>Excluded IDs<textarea id="audience-excluded" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-002"></textarea></label>
+            <label>Second audience IDs (optional)<textarea id="audience-secondary" rows="4" maxlength="500000" spellcheck="false" placeholder="sample-001"></textarea></label>
+          </div>
+          <div class="brief-actions"><button id="audience-overlap" type="button">Check audience lists</button><button id="audience-overlap-clear" type="button">Clear lists</button></div>
+          <p id="audience-overlap-status" class="muted" role="status">No audience comparison yet.</p>
+          <dl id="audience-overlap-results" class="audience-metrics" hidden></dl>
+          <p class="muted brief-help">Counts show exact local set matches, not consent, live segment logic, actual recipients or send eligibility.</p>
+          <h3>Synthetic profile impact</h3>
+          <p class="muted brief-help">Provide up to 20 fictional profile rows as CSV or JSON. The current source is checked after simple placeholder substitutions. Results contain aggregate rule IDs and counts only; no real recipient data is needed.</p>
+          <label>Synthetic profiles<textarea id="audience-profiles" rows="5" maxlength="15000" spellcheck="false" placeholder='[{"first_name":"Sample"},{"first_name":""}]'></textarea></label>
+          <div class="brief-actions"><button id="audience-impact" type="button">Check sample impact</button><button id="audience-impact-clear" type="button">Clear profiles</button></div>
+          <p id="audience-impact-status" class="muted" role="status">No sample impact check yet.</p>
+          <ul id="audience-impact-results" class="landing-facts" hidden></ul>
+          <p class="muted brief-help">Limits: 60,000 source characters, 100 detected tokens, 20 synthetic rows. Simple supported variable substitutions only, not actual ESP execution. Neither inputs nor results are uploaded, remembered or exported.</p>
+        </details>
+        <details class="brief-tool" id="journey-tool">
+          <summary>Campaign journey <span class="muted">Review email sequence</span></summary>
+          <p class="muted brief-help">Compare two to eight email steps. Paste each email's HTML and planned destination links; review repeated subjects, missing or wrong-step links, and literal offer text.</p>
+          <div id="journey-steps" class="journey-steps"></div>
+          <template id="journey-step-template">
+            <fieldset class="journey-step">
+              <legend>Step</legend>
+              <div class="brief-grid">
+                <label>Subject line (optional)<input class="journey-subject" maxlength="300" type="text" placeholder="Subject line"></label>
+                <label>Expected offer text (optional)<input class="journey-offer" maxlength="200" type="text" placeholder="e.g. 20% off"></label>
+                <label>Expected destination links (one per line)<textarea class="journey-links" rows="3" maxlength="5000" spellcheck="false" placeholder="https://example.com/offer"></textarea></label>
+                <label>Email HTML<textarea class="journey-html" rows="4" maxlength="60000" spellcheck="false" placeholder="Paste this step's HTML…"></textarea></label>
+              </div>
+              <button class="journey-remove" type="button">Remove step</button>
+            </fieldset>
+          </template>
+          <label class="remember"><input id="journey-consistency" type="checkbox" checked>Expect the same offer across steps</label>
+          <div class="brief-actions"><button id="journey-add" type="button">Add step</button><button id="journey-run" type="button">Review journey</button><button id="journey-clear" type="button">Clear journey</button></div>
+          <p id="journey-status" class="muted" role="status">No journey review yet.</p>
+          <ul id="journey-results" class="landing-facts" hidden></ul>
+          <p class="muted brief-help">Static parsed links only (extra tracking parameters allowed; required values must match). Does not resolve tracking wrappers, Outlook conditional markup, personalization, live automation logic, schedules or audience eligibility. Offers are literal text, not verified visibility. Nothing is uploaded, remembered or exported.</p>
+        </details>
+      </section>
+      <section class="tool-group" data-tool-group="measurement" aria-labelledby="tool-heading-measurement">
+        <h3 id="tool-heading-measurement">Measurement</h3>
+        <details class="brief-tool" id="experiment-tool">
+          <summary>A/B experiment analysis <span class="muted">Compare observed outcomes</span></summary>
+          <p class="muted brief-help">Enter aggregate counts for one preselected binary metric, measured over the same fixed period in independent, randomized groups. Count each recipient at most once per metric.</p>
+          <label>Primary metric<select id="experiment-metric"><option value="clicks">Unique recipients who clicked</option><option value="conversions">Unique recipients who converted</option><option value="opens">Unique recipients with a recorded open</option></select></label>
+          <div class="brief-grid">
+            <label>Variant A recipients<input id="experiment-a-n" inputmode="numeric" type="number" min="1" max="1000000000" step="1" placeholder="1000"></label>
+            <label>Variant A recipients with outcome<input id="experiment-a-x" inputmode="numeric" type="number" min="0" max="1000000000" step="1" placeholder="50"></label>
+            <label>Variant B recipients<input id="experiment-b-n" inputmode="numeric" type="number" min="1" max="1000000000" step="1" placeholder="1000"></label>
+            <label>Variant B recipients with outcome<input id="experiment-b-x" inputmode="numeric" type="number" min="0" max="1000000000" step="1" placeholder="65"></label>
+          </div>
+          <div class="brief-actions"><button id="experiment-run" type="button">Analyze outcomes</button><button id="experiment-clear" type="button">Clear analysis</button></div>
+          <p id="experiment-status" class="muted" role="status">No outcome analysis yet.</p>
+          <dl id="experiment-results" class="audience-metrics" hidden></dl>
+          <p id="experiment-warning" class="muted brief-help" hidden></p>
+          <p class="muted brief-help">95% confidence intervals use Wilson scores and the Newcombe difference method. Use equivalent denominators and measurement rules; delivery differences can bias delivered-only denominators. Apple Mail Privacy Protection and automated scanners can distort opens and clicks. Not adjusted for repeated looks, multiple metrics, or unequal group eligibility. This is not a winner recommendation or causal proof. Counts are local and not remembered or exported.</p>
+        </details>
+      </section>
+    </section>
   </main>
   </div>
 
