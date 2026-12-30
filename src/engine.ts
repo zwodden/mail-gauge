@@ -37,6 +37,7 @@ export function createContext(html: string, options: CheckOptions = {}, fileConf
   const mso = scanMso(html);
   const maskedTemplates = maskTemplates(html, templates);
   const masked = maskMsoOnly(maskedTemplates, mso);
+  const parsed = parseHtml(masked);
   return {
     source: html,
     masked,
@@ -44,14 +45,14 @@ export function createContext(html: string, options: CheckOptions = {}, fileConf
     text: options.text,
     subject: options.subject,
     preheader: options.preheader,
-    parsed: parseHtml(masked),
+    parsed,
     mso,
     templates,
     config,
     htmlBytes: countBytes(html),
     headers: options.headers,
     kind: options.kind ?? "html",
-    disable: parseDisableComments(html),
+    disable: parseDisableComments(parsed.comments),
     rawEml: options.rawEml,
     now: parseNow(config.now ?? config.brief?.now),
     brief: config.brief,
@@ -134,6 +135,10 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
   };
 
   for (const rule of rules) {
+    if (ctx.disable.file.has("*") || ctx.disable.file.has(rule.meta.id.toLowerCase())) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "disabled by file-level comment" });
+      continue;
+    }
     const severity = ruleSeverity(rule.meta.id, rule.meta.severity, ctx.config);
     if (severity === "off") {
       coverage.rulesSkipped.push({ id: rule.meta.id, reason: "disabled by configuration or preset" });
