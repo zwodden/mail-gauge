@@ -1,6 +1,6 @@
 {
   "name": "mail-gauge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Deep pre-send checker for HTML email templates: clients, accessibility, templating, compliance, and more.",
   "keywords": [
     "email",
@@ -25,7 +25,8 @@
   "author": "Dineshkumar Manoharan",
   "type": "module",
   "bin": {
-    "mail-gauge": "./dist/cli.js"
+    "mail-gauge": "./dist/cli.js",
+    "mail-gauge-mcp": "./dist/mcp.js"
   },
   "exports": {
     ".": {
@@ -38,6 +39,7 @@
     "docs",
     "examples",
     "playground",
+    "editors",
     "action.yml",
     "LICENSE",
     "NOTICE",

@@ -179,6 +179,10 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
       coverage.rulesSkipped.push({ id: rule.meta.id, reason: "branch coverage is opt-in" });
       continue;
     }
+    if (rule.meta.id.startsWith("privacy-") && !ctx.config.region) {
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "privacy region profile was not selected" });
+      continue;
+    }
     coverage.rulesRun.push(rule.meta.id);
     const drafts = (await rule.check(ctx)).slice(0, MAX_FINDINGS_PER_RULE);
     for (const draft of drafts) {

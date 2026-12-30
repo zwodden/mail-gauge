@@ -53,4 +53,5 @@ export interface ResolvedConfig {
   brief?: CampaignBrief;
   policy?: TeamPolicy;
   branches: boolean;
+  region?: string;
 }

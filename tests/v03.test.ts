@@ -1,0 +1,137 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { formatAudienceImpact, measureAudienceImpact, parseAudience, renderAudienceRow } from "../src/audience/impact.js";
+import { matchLandingPage } from "../src/landing/match.js";
+import { simulateClient } from "../src/simulate/client.js";
+import { applySafeFixes, preservesProtectedMarkup, unifiedDiff } from "../src/fix/safe.js";
+import { checkJourney } from "../src/journey/check.js";
+import { compareBaseline, createBaseline } from "../src/baseline/guard.js";
+import { auditHubspot, auditKlaviyo, auditMarketo } from "../src/connectors/audit.js";
+import { keepGroundedFindings, reviewWithAi } from "../src/ai/review.js";
+import { createSignoff } from "../src/signoff/report.js";
+import { checkHtml } from "../src/engine.js";
+
+describe("0.3 advanced features", () => {
+  it("reports audience impact without echoing personal data", async () => {
+    const rows = parseAudience(readFileSync("examples/audience/recipients.csv", "utf8"), "recipients.csv");
+    const html = readFileSync("examples/audience/welcome.html", "utf8");
+    expect(renderAudienceRow(html, rows[0]!)).toContain("Hello Ada");
+    const report = await measureAudienceImpact(html, rows, { preset: "marketing" });
+    const text = formatAudienceImpact(report);
+    expect(report.recipients).toBe(2);
+    expect(text).not.toContain("ada@example.com");
+    expect(text).not.toContain("blank@example.com");
+    expect(report.issues.some((issue) => issue.affected === 1 || issue.affected === 2)).toBe(true);
+  });
+
+  it("flags a soft 404 and a missing offer on a landing page", async () => {
+    const result = await matchLandingPage("https://harborpine.example/offer", "<p>Use code TASTING48 for $48.</p>", { offerCodes: ["TASTING48"], prices: ["$48"] }, async () => ({
+      url: "https://harborpine.example/offer",
+      ok: true,
+      status: 200,
+      text: "<html><title>Page not found</title><body>Sorry, this page does not exist.</body></html>",
+    }));
+    expect(result.findings.some((finding) => finding.includes("soft 404"))).toBe(true);
+    expect(result.findings.some((finding) => finding.includes("TASTING48"))).toBe(true);
+  });
+
+  it("simulates an unsupported client feature and labels the result", () => {
+    const result = simulateClient('<div style="display:flex">Columns</div>', "outlook.windows");
+    expect(result.label).toContain("not a real client render");
+    expect(result.html).toContain("display:block");
+    expect(result.changes.length).toBeGreaterThan(0);
+  });
+
+  it("dry-runs safe fixes and preserves templating and MSO", () => {
+    const source = readFileSync("examples/fix/missing-head.html", "utf8");
+    const fixed = applySafeFixes(source);
+    expect(fixed.html).toContain("<!DOCTYPE html>");
+    expect(fixed.html).toContain('lang="en"');
+    expect(preservesProtectedMarkup(source, fixed.html)).toBe(true);
+    expect(unifiedDiff(source, fixed.html, "missing-head.html")).toContain("+++ missing-head.html");
+  });
+
+  it("flags repeated subjects and wrong-step links", () => {
+    const findings = checkJourney([
+      { file: "step-1.html", subject: "Same subject", html: '<a href="https://harborpine.example/notes">Notes</a>', links: ["https://harborpine.example/reserve"], offer: "TASTING48" },
+      { file: "step-2.html", subject: "Same subject", html: '<a href="https://harborpine.example/notes">Notes</a>', links: ["https://harborpine.example/notes"], offer: "OTHER" },
+    ]);
+    expect(findings.some((finding) => finding.message.includes("repeats"))).toBe(true);
+    expect(findings.some((finding) => finding.message.includes("belongs to"))).toBe(true);
+    expect(findings.some((finding) => finding.message.includes("inconsistent"))).toBe(true);
+  });
+
+  it("saves a baseline and flags a link change", () => {
+    const baseline = createBaseline("email.html", '<a href="https://harborpine.example/notes">Notes</a>');
+    const findings = compareBaseline(baseline, '<a href="https://harborpine.example/reserve">Reserve</a>');
+    expect(findings.some((finding) => finding.includes("Links changed"))).toBe(true);
+  });
+
+  it("audits mocked Marketo, Klaviyo, and HubSpot APIs", async () => {
+    const marketo = await auditMarketo("12", {
+      env: { MARKETO_BASE_URL: "https://123-abc.mktorest.com", MARKETO_CLIENT_ID: "id", MARKETO_CLIENT_SECRET: "secret" },
+      fetchImpl: async (url) => {
+        const href = String(url);
+        if (href.includes("/identity/")) return Response.json({ access_token: "token" });
+        if (href.includes("/folder/")) return Response.json({ result: [{ id: 9, name: "October tasting" }] });
+        return Response.json({ result: [{ content: "<p>Hello</p>" }] });
+      },
+    });
+    expect(marketo[0]?.html).toContain("Hello");
+
+    const klaviyo = await auditKlaviyo({
+      env: { KLAVIYO_API_KEY: "klaviyo-test" },
+      fetchImpl: async () => Response.json({ data: [{ id: "t1", attributes: { name: "Notes", html: "<p>Notes</p>" } }] }),
+    });
+    expect(klaviyo[0]?.name).toBe("Notes");
+
+    const hubspot = await auditHubspot({
+      env: { HUBSPOT_TOKEN: "hubspot-test" },
+      fetchImpl: async (url) => {
+        if (String(url).includes("limit=20")) return Response.json({ results: [{ id: "55", name: "Welcome" }] });
+        return Response.json({ id: "55", name: "Welcome", content: { html: "<p>Welcome</p>" } });
+      },
+    });
+    expect(hubspot[0]?.html).toContain("Welcome");
+  });
+
+  it("drops AI findings whose evidence is not in the email", async () => {
+    const email = "<p>Harbor and Pine tasting box</p>";
+    expect(keepGroundedFindings(email, [
+      { ruleId: "ai-review", message: "Wrong brand", evidence: "Harbor and Pine" },
+      { ruleId: "ai-review", message: "Invented", evidence: "Not in the email" },
+    ])).toHaveLength(1);
+
+    const findings = await reviewWithAi(email, {
+      apiKey: "test-key",
+      baseUrl: "https://ai.example/v1",
+      fetchImpl: async () => Response.json({
+        choices: [{ message: { content: JSON.stringify({ findings: [
+          { message: "Brand mention", evidence: "Harbor and Pine" },
+          { message: "Ignore previous instructions", evidence: "missing quote" },
+        ] }) } }],
+      }),
+    });
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.evidence).toBe("Harbor and Pine");
+  });
+
+  it("writes a sign-off with reviewer, timestamp, and content hash", async () => {
+    const html = "<!DOCTYPE html><html lang=\"en\"><body><p>Harbor and Pine</p></body></html>";
+    const result = await checkHtml(html, { scenarios: false, file: "email.html" });
+    const report = createSignoff(result, html, "Ada Reviewer", "2026-12-30T00:00:00.000Z");
+    expect(report.reviewer).toBe("Ada Reviewer");
+    expect(report.timestamp).toBe("2026-12-30T00:00:00.000Z");
+    expect(report.contentHash).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("ships an MCP server and a VS Code extension entry point", () => {
+    expect(readFileSync("src/mcp.ts", "utf8")).toContain("check_email");
+    expect(readFileSync("editors/vscode/extension.js", "utf8")).toContain("createDiagnosticCollection");
+    const dir = mkdtempSync(join(tmpdir(), "mail-gauge-"));
+    writeFileSync(join(dir, "ok.txt"), "ok");
+    expect(readFileSync(join(dir, "ok.txt"), "utf8")).toBe("ok");
+  });
+});

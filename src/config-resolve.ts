@@ -23,6 +23,7 @@ export interface FileConfig {
   brief?: CampaignBrief;
   policy?: TeamPolicy;
   branches?: boolean;
+  region?: string;
 }
 
 function envValue(name: string): string | undefined {
@@ -60,6 +61,7 @@ export function resolveConfig(options: CheckOptions = {}, fileConfig: FileConfig
     brief: options.brief ?? fileConfig.brief,
     policy: options.policy ?? fileConfig.policy,
     branches: options.branches ?? fileConfig.branches ?? false,
+    region: options.region ?? fileConfig.region,
   };
 }
 

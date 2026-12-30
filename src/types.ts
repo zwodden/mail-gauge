@@ -127,6 +127,7 @@ export interface CheckOptions {
   policy?: TeamPolicy;
   branches?: boolean;
   branchCoverage?: BranchCoverage;
+  region?: string;
 }
 
 export interface CampaignBrief {

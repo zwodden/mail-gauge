@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-30
+
+- Audience impact from a local CSV or JSON export, without echoing personal data by default
+- Opt-in landing page match for soft 404s and missing offer, price, or date
+- Labelled client simulation using the compatibility snapshot
+- Safe auto-fix with a dry-run diff, and `--write` required to overwrite
+- Journey checks for repeated subjects, wrong-step links, and inconsistent offers
+- Regression baseline for structure, links, and an optional visual hash
+- Read-only Marketo, Klaviyo, and HubSpot audits with mocked API tests
+- Privacy and consent signals with region profiles, labelled as signals rather than legal advice
+- Optional AI review with an OpenAI-compatible endpoint and grounded evidence
+- MCP server, VS Code diagnostics extension, and QA sign-off report
+
 ## 0.2.0 — 2026-12-30
 
 Pre-send QA for marketing operations.

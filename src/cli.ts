@@ -25,6 +25,16 @@ Usage:
   mail-gauge branches <file>
   mail-gauge compare <source.html> <received.eml>
   mail-gauge locale <variant.html...>
+  mail-gauge audience <email> --audience <csv|json>
+  mail-gauge landing <email> --url <https://...>
+  mail-gauge simulate <email> --client outlook.windows
+  mail-gauge fix <email> [--write]
+  mail-gauge journey <step...> --journey <file>
+  mail-gauge baseline save|check <email> --baseline <file>
+  mail-gauge audit-platform marketo|klaviyo|hubspot [--folder id]
+  mail-gauge ai-review <email>
+  mail-gauge signoff <email> --reviewer <name>
+  mail-gauge mcp
 
 Options:
   --text <file>           Plain-text part for cross-checks
@@ -45,6 +55,16 @@ Options:
   --brief <file>          Campaign brief JSON
   --now <date>            Fixed current date for brief and offer checks
   --branches              Generate and run conditional branch scenarios
+  --audience <file>       CSV or JSON audience export
+  --url <url>             Landing page URL for the landing command
+  --client <name>         Client id for simulate, for example outlook.windows
+  --write                 Write safe fixes; default is a dry-run diff
+  --journey <file>        Journey definition JSON
+  --baseline <file>       Approved baseline JSON
+  --folder <id>           Marketo folder id
+  --reviewer <name>       Reviewer name for sign-off
+  --region <name>         Privacy region profile: eu | uk | us | ca
+  --ai                    Include optional AI review during check
   --browser               Enable optional Playwright layout checks
   --screenshots <dir>     Write browser screenshots to a directory
   --no-scenarios          Disable personalisation scenarios
@@ -98,6 +118,16 @@ async function main(): Promise<number> {
       coverage: { type: "boolean", default: false },
       quiet: { type: "boolean", default: false },
       ignore: { type: "string", multiple: true },
+      audience: { type: "string" },
+      url: { type: "string" },
+      client: { type: "string" },
+      write: { type: "boolean", default: false },
+      journey: { type: "string" },
+      baseline: { type: "string" },
+      folder: { type: "string" },
+      reviewer: { type: "string" },
+      region: { type: "string" },
+      ai: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
       version: { type: "boolean", short: "v", default: false },
     },
@@ -108,7 +138,7 @@ async function main(): Promise<number> {
     return 0;
   }
   if (values.version) {
-    process.stdout.write("mail-gauge 0.2.0\n");
+    process.stdout.write("mail-gauge 0.3.0\n");
     return 0;
   }
 
@@ -124,7 +154,17 @@ async function main(): Promise<number> {
     positionals[0] === "compat-info" ||
     positionals[0] === "branches" ||
     positionals[0] === "compare" ||
-    positionals[0] === "locale"
+    positionals[0] === "locale" ||
+    positionals[0] === "audience" ||
+    positionals[0] === "landing" ||
+    positionals[0] === "simulate" ||
+    positionals[0] === "fix" ||
+    positionals[0] === "journey" ||
+    positionals[0] === "baseline" ||
+    positionals[0] === "audit-platform" ||
+    positionals[0] === "ai-review" ||
+    positionals[0] === "signoff" ||
+    positionals[0] === "mcp"
       ? positionals[0]
       : "check";
   const rest = command === "check" && positionals[0] !== "check" ? positionals : positionals.slice(1);
@@ -251,6 +291,179 @@ async function main(): Promise<number> {
     return 0;
   }
 
+  if (command === "mcp") {
+    await import("./mcp.js");
+    return 0;
+  }
+
+  if (command === "audience") {
+    const file = rest[0];
+    if (!file || !values.audience) {
+      process.stderr.write("audience requires an email and --audience.\n");
+      return 2;
+    }
+    const { parseAudience, measureAudienceImpact, formatAudienceImpact } = await import("./audience/impact.js");
+    const loaded = loadInput(file);
+    const rows = parseAudience(readFileSync(values.audience, "utf8"), values.audience);
+    const report = await measureAudienceImpact(loaded.html, rows, { file: loaded.file, preset: values.preset as PresetName | undefined });
+    process.stdout.write(formatAudienceImpact(report));
+    return report.issues.length === 0 ? 0 : 1;
+  }
+
+  if (command === "landing") {
+    const file = rest[0];
+    if (!file || !values.url) {
+      process.stderr.write("landing requires an email and --url.\n");
+      return 2;
+    }
+    const { matchLandingPage } = await import("./landing/match.js");
+    const loaded = loadInput(file);
+    const brief = values.brief ? JSON.parse(readFileSync(values.brief, "utf8")) : undefined;
+    const result = await matchLandingPage(values.url, loaded.html, brief);
+    for (const finding of result.findings) process.stdout.write(`${finding}\n`);
+    if (result.ok) process.stdout.write("Landing page matches the email facts that were checked.\n");
+    return result.ok ? 0 : 1;
+  }
+
+  if (command === "simulate") {
+    const file = rest[0];
+    const client = values.client ?? "outlook.windows";
+    if (!file) {
+      process.stderr.write("simulate requires an email.\n");
+      return 2;
+    }
+    const { simulateClient } = await import("./simulate/client.js");
+    const loaded = loadInput(file);
+    const result = simulateClient(loaded.html, client);
+    process.stdout.write(`${result.label}\n`);
+    for (const change of result.changes) process.stdout.write(`- ${change}\n`);
+    if (values.output) writeFileSync(values.output, result.html);
+    else process.stdout.write(result.html);
+    return 0;
+  }
+
+  if (command === "fix") {
+    const file = rest[0];
+    if (!file) {
+      process.stderr.write("fix requires an email.\n");
+      return 2;
+    }
+    const { applySafeFixes, unifiedDiff, preservesProtectedMarkup } = await import("./fix/safe.js");
+    const loaded = loadInput(file);
+    const fixed = applySafeFixes(loaded.html);
+    if (!preservesProtectedMarkup(loaded.html, fixed.html)) {
+      process.stderr.write("Safe fix refused to change templating or MSO conditionals.\n");
+      return 2;
+    }
+    process.stdout.write(unifiedDiff(loaded.html, fixed.html, loaded.file));
+    if (values.write) {
+      writeFileSync(file, fixed.html);
+      process.stdout.write(`Wrote ${file}\n`);
+    } else {
+      process.stdout.write("Dry run. Pass --write to overwrite the file.\n");
+    }
+    return 0;
+  }
+
+  if (command === "journey") {
+    if (!values.journey || rest.length === 0) {
+      process.stderr.write("journey requires step files and --journey.\n");
+      return 2;
+    }
+    const { checkJourney } = await import("./journey/check.js");
+    const definition = JSON.parse(readFileSync(values.journey, "utf8")) as {
+      steps: Array<{ file: string; subject?: string; links?: string[]; offer?: string }>;
+    };
+    const steps = definition.steps.map((step) => {
+      const loaded = loadInput(step.file);
+      return { ...step, html: loaded.html, subject: step.subject ?? loaded.subject };
+    });
+    const findings = checkJourney(steps);
+    for (const finding of findings) process.stdout.write(`${finding.file}: ${finding.message}\n`);
+    if (findings.length === 0) process.stdout.write("Journey checks passed.\n");
+    return findings.length === 0 ? 0 : 1;
+  }
+
+  if (command === "baseline") {
+    const action = rest[0];
+    const file = rest[1];
+    if ((action !== "save" && action !== "check") || !file || !values.baseline) {
+      process.stderr.write("baseline requires save|check, an email, and --baseline.\n");
+      return 2;
+    }
+    const { createBaseline, compareBaseline, hashText } = await import("./baseline/guard.js");
+    const loaded = loadInput(file);
+    let visualHash: string | undefined;
+    if (values.browser) {
+      const { runBrowserLayout } = await import("./browser/layout.js");
+      visualHash = hashText(JSON.stringify(await runBrowserLayout(loaded.html)));
+    }
+    if (action === "save") {
+      writeFileSync(values.baseline, `${JSON.stringify(createBaseline(loaded.file, loaded.html, visualHash), null, 2)}\n`);
+      process.stdout.write(`Wrote ${values.baseline}\n`);
+      return 0;
+    }
+    const baseline = JSON.parse(readFileSync(values.baseline, "utf8"));
+    const findings = compareBaseline(baseline, loaded.html, visualHash);
+    for (const finding of findings) process.stdout.write(`${finding}\n`);
+    if (findings.length === 0) process.stdout.write("Baseline matches.\n");
+    return findings.length === 0 ? 0 : 1;
+  }
+
+  if (command === "audit-platform") {
+    const platform = rest[0];
+    const connectors = await import("./connectors/audit.js");
+    const emails =
+      platform === "marketo"
+        ? await connectors.auditMarketo(values.folder ?? "")
+        : platform === "klaviyo"
+          ? await connectors.auditKlaviyo()
+          : platform === "hubspot"
+            ? await connectors.auditHubspot()
+            : undefined;
+    if (!emails) {
+      process.stderr.write("audit-platform supports marketo, klaviyo, or hubspot.\n");
+      return 2;
+    }
+    let failed = false;
+    for (const email of emails) {
+      const result = await checkHtml(email.html || "<html></html>", { file: `${platform}:${email.name}`, scenarios: false });
+      process.stdout.write(`${email.name}: ${result.summary.errors} error(s), ${result.summary.warnings} warning(s)\n`);
+      if (!result.summary.passed) failed = true;
+    }
+    return failed ? 1 : 0;
+  }
+
+  if (command === "ai-review") {
+    const file = rest[0];
+    if (!file) {
+      process.stderr.write("ai-review requires an email.\n");
+      return 2;
+    }
+    const { reviewWithAi } = await import("./ai/review.js");
+    const loaded = loadInput(file);
+    const findings = await reviewWithAi(loaded.html);
+    for (const finding of findings) process.stdout.write(`${finding.message} [${finding.evidence}]\n`);
+    if (findings.length === 0) process.stdout.write("No grounded AI findings.\n");
+    return findings.length === 0 ? 0 : 1;
+  }
+
+  if (command === "signoff") {
+    const file = rest[0];
+    if (!file || !values.reviewer) {
+      process.stderr.write("signoff requires an email and --reviewer.\n");
+      return 2;
+    }
+    const { createSignoff } = await import("./signoff/report.js");
+    const loaded = loadInput(file);
+    const result = await checkHtml(loaded.html, { file: loaded.file, subject: loaded.subject, text: loaded.text });
+    const report = createSignoff(result, loaded.html, values.reviewer);
+    const output = `${JSON.stringify(report, null, 2)}\n`;
+    if (values.output) writeFileSync(values.output, output);
+    else process.stdout.write(output);
+    return result.summary.passed ? 0 : 1;
+  }
+
   const files = expandInputs(rest);
   if (files.length === 0) {
     process.stderr.write(HELP);
@@ -288,6 +501,7 @@ async function main(): Promise<number> {
       now: values.now,
       brief: values.brief ? JSON.parse(readFileSync(values.brief, "utf8")) : undefined,
       branches: values.branches,
+      region: values.region,
       scenarios: values["no-scenarios"] ? false : undefined,
       compat: values.compat as CompatMode | undefined,
       ignore: values.ignore,
@@ -297,6 +511,25 @@ async function main(): Promise<number> {
     };
     const result = await checkHtml(loaded.html, baseOptions, fileConfig);
     results.push(result);
+    if (values.ai) {
+      const { reviewWithAi } = await import("./ai/review.js");
+      const aiFindings = await reviewWithAi(loaded.html);
+      for (const finding of aiFindings) {
+        result.findings.push({
+          ruleId: finding.ruleId,
+          severity: "warning",
+          message: `${finding.message} Evidence: ${finding.evidence}`,
+          fix: "Review the quoted email text.",
+          file: loaded.file,
+          line: 1,
+          column: 1,
+        });
+      }
+      result.summary.warnings += aiFindings.length;
+      if (aiFindings.length > 0 && (result.summary.passed === false || fileConfig.failOn === "warning")) {
+        result.summary.passed = false;
+      }
+    }
 
     if (scenarioVariants.length > 0) {
       const execute = await import("./templating/execute.js");

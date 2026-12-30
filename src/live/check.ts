@@ -69,7 +69,8 @@ function requestPinned(
   target: ResolvedTarget,
   method: "HEAD" | "GET",
   timeoutMs: number,
-): Promise<{ status: number; location?: string }> {
+  collectBody = false,
+): Promise<{ status: number; location?: string; body?: string }> {
   const lib = target.url.protocol === "https:" ? https : http;
   return new Promise((resolve, reject) => {
     const req = lib.request(
@@ -92,8 +93,12 @@ function requestPinned(
       },
       (response) => {
         let received = 0;
+        const chunks: Buffer[] = [];
         response.on("data", (chunk: Buffer) => {
           received += chunk.length;
+          if (collectBody && received <= MAX_BODY_BYTES) {
+            chunks.push(chunk);
+          }
           if (received > MAX_BODY_BYTES) {
             response.destroy();
           }
@@ -102,6 +107,7 @@ function requestPinned(
           resolve({
             status: response.statusCode ?? 0,
             location: typeof response.headers.location === "string" ? response.headers.location : undefined,
+            body: collectBody ? Buffer.concat(chunks).toString("utf8") : undefined,
           });
         });
         response.on("error", reject);
@@ -148,6 +154,45 @@ export async function checkLiveUrl(raw: string, timeoutMs = 5000): Promise<LiveC
         url: raw,
         ok: response.status >= 200 && response.status < 400,
         status: response.status,
+        reason: response.status >= 400 ? `HTTP ${response.status}` : undefined,
+      };
+    }
+    return { url: raw, ok: false, reason: "Too many redirects." };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Request failed.";
+    return { url: raw, ok: false, reason };
+  }
+}
+
+export async function fetchPublicPage(
+  raw: string,
+  timeoutMs = 5000,
+): Promise<{ url: string; ok: boolean; status?: number; text?: string; reason?: string; skipped?: boolean }> {
+  const safety = isSafePublicUrl(raw);
+  if (!safety.ok || !safety.url) {
+    return { url: raw, ok: false, skipped: true, reason: safety.reason };
+  }
+  try {
+    let current = await pin(safety.url);
+    for (let hop = 0; hop < 4; hop += 1) {
+      const response = await requestPinned(current, "GET", timeoutMs, true);
+      if (response.status >= 300 && response.status < 400) {
+        if (!response.location) {
+          return { url: raw, ok: false, status: response.status, reason: "Redirect without a Location header." };
+        }
+        const next = new URL(response.location, current.url);
+        const nextSafety = isSafePublicUrl(next.href);
+        if (!nextSafety.ok || !nextSafety.url) {
+          return { url: raw, ok: false, status: response.status, reason: nextSafety.reason ?? "Unsafe redirect." };
+        }
+        current = await pin(nextSafety.url);
+        continue;
+      }
+      return {
+        url: raw,
+        ok: response.status >= 200 && response.status < 400,
+        status: response.status,
+        text: response.body ?? "",
         reason: response.status >= 400 ? `HTTP ${response.status}` : undefined,
       };
     }

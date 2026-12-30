@@ -112,7 +112,7 @@ examples/broken/campaign.html
 | Authentication | Offline `Authentication-Results` reporting; opt-in DKIM, SPF, DMARC, BIMI, and alignment |
 | Browser | Opt-in Playwright layout checks for overflow, overlap, clipped text, tiny text, tap targets, and dark-mode contrast |
 
-Mail Gauge ships 145 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md). The default run stays offline and does not launch a browser.
+Mail Gauge ships 148 rules. Rule documentation lives in [`docs/rules`](docs/rules/README.md). The default run stays offline and does not launch a browser.
 
 ## Campaign brief
 
@@ -163,6 +163,47 @@ node dist/cli.js examples/clean/welcome.html --config examples/policy/mail-gauge
 ```bash
 node dist/cli.js examples/platforms/braze.html --esp braze
 ```
+
+## 0.3 review commands
+
+These commands stay off the default check unless noted.
+
+```bash
+node dist/cli.js audience examples/audience/welcome.html --audience examples/audience/recipients.csv --preset marketing
+node dist/cli.js landing examples/brief/october.html --url https://harborpine.example/reserve --brief examples/brief/october.json
+node dist/cli.js simulate examples/clean/welcome.html --client outlook.windows --output /tmp/outlook-approx.html
+node dist/cli.js fix examples/fix/missing-head.html
+node dist/cli.js journey --journey examples/journey/journey.json
+node dist/cli.js baseline save examples/clean/welcome.html --baseline /tmp/welcome.baseline.json
+node dist/cli.js baseline check examples/clean/welcome.html --baseline /tmp/welcome.baseline.json
+node dist/cli.js examples/privacy/eu.html --region eu
+node dist/cli.js signoff examples/clean/welcome.html --reviewer "Ada Reviewer"
+```
+
+`fix` prints a diff and does not overwrite unless `--write` is set. `landing` uses the SSRF-safe fetcher and is opt-in. `simulate` is an approximation, not a real client render. Privacy output is a signal, not legal advice.
+
+Platform audits read credentials from the environment and only call read endpoints:
+
+```bash
+# MARKETO_BASE_URL, MARKETO_CLIENT_ID, MARKETO_CLIENT_SECRET
+node dist/cli.js audit-platform marketo --folder 12
+# KLAVIYO_API_KEY
+node dist/cli.js audit-platform klaviyo
+# HUBSPOT_TOKEN
+node dist/cli.js audit-platform hubspot
+```
+
+These connectors were tested with mocked APIs, not live accounts.
+
+Optional AI review is off by default. Set `MAIL_GAUGE_AI_KEY` or `OPENAI_API_KEY`, and optionally `MAIL_GAUGE_AI_BASE_URL` for an OpenAI-compatible endpoint:
+
+```bash
+node dist/cli.js ai-review examples/clean/welcome.html
+```
+
+Findings whose quoted evidence is not in the email are dropped. Email content is treated as untrusted input.
+
+`mail-gauge-mcp` exposes `check_email` and `list_rules` over stdio. The VS Code extension in `editors/vscode` shows the same findings as diagnostics. Neither is published.
 
 ## Playground
 

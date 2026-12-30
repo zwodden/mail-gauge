@@ -1,6 +1,6 @@
 # Mail Gauge rules
 
-Mail Gauge ships 145 rules. Each rule has a stable id, a default severity, and a suggested fix.
+Mail Gauge ships 148 rules. Each rule has a stable id, a default severity, and a suggested fix.
 
 A pass means the enabled rules found no blocking issues. No checker catches every client, data condition, or legal requirement.
 
@@ -31,6 +31,7 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - brief: 4
 - policy: 4
 - platform: 7
+- privacy: 3
 
 ## Rule index
 
@@ -179,3 +180,6 @@ A pass means the enabled rules found no blocking issues. No checker catches ever
 - [`platform-klaviyo-unsubscribe`](./platform-klaviyo-unsubscribe.md) — Klaviyo unsubscribe tag
 - [`platform-iterable-unsubscribe`](./platform-iterable-unsubscribe.md) — Iterable unsubscribe merge tag
 - [`platform-pardot-hml`](./platform-pardot-hml.md) — Account Engagement HML syntax
+- [`privacy-tracking-pixel`](./privacy-tracking-pixel.md) — Tracking pixel signal
+- [`privacy-prefilled-link`](./privacy-prefilled-link.md) — Prefilled personal data in a link
+- [`privacy-region-note`](./privacy-region-note.md) — Privacy region profile

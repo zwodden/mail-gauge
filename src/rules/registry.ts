@@ -21,6 +21,7 @@ import { authRules } from "./auth.js";
 import { browserRules } from "./browser.js";
 import { reviewRules } from "./review.js";
 import { platformRules } from "./platform.js";
+import { privacyRules } from "./privacy.js";
 
 export const builtinRules: Rule[] = [
   ...htmlRules,
@@ -45,6 +46,7 @@ export const builtinRules: Rule[] = [
   ...browserRules,
   ...reviewRules,
   ...platformRules,
+  ...privacyRules,
 ];
 
 export function rulesById(extra: Rule[] = []): Map<string, Rule> {

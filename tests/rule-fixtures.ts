@@ -702,6 +702,18 @@ export const fixtures: Record<string, RuleFixture> = {
     pass: { html: shell(`${okLink}<p>{{firstName}}</p><a href="{{unsubscribeUrl}}">Leave this list</a>`), options: { esp: "iterable" } },
     fail: { html: shell(`${okLink}<p>{{firstName}}</p>`), options: { esp: "iterable" } },
   },
+  "privacy-tracking-pixel": {
+    pass: { html: base, options: { region: "eu" } },
+    fail: { html: shell(`${okLink}<img src="https://harborpine.example/open/pixel.gif" width="1" height="1" alt="">`), options: { region: "eu" } },
+  },
+  "privacy-prefilled-link": {
+    pass: { html: base, options: { region: "eu" } },
+    fail: { html: shell(`${okLink}<a href="https://harborpine.example/account?email=reader@example.com">Account</a>`), options: { region: "eu" } },
+  },
+  "privacy-region-note": {
+    pass: { html: base },
+    fail: { html: base, options: { region: "us" } },
+  },
   "platform-pardot-hml": {
     pass: { html: shell(`${okLink}<p>{{#if Recipient.FirstName}}Hi {{Recipient.FirstName}}{{else}}Hello{{/if}}</p>`), options: { esp: "pardot" } },
     fail: { html: shell(`${okLink}<p>{{Recipient.FirstName}} %%first_name%%</p>`), options: { esp: "pardot" } },
