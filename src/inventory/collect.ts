@@ -128,18 +128,20 @@ function schemeOf(url: string): string {
 function parseUtm(url: string): { values: Record<string, string>; issues: InventoryIssue[] } {
   const values: Record<string, string> = {};
   const issues: InventoryIssue[] = [];
-  const query = url.split("?")[1]?.split("#")[0] ?? "";
+  const queryStart = url.indexOf("?");
+  const query = queryStart < 0 ? "" : url.slice(queryStart + 1).split("#")[0] ?? "";
   if (!query) return { values, issues };
   const seen = new Set<string>();
-  for (const part of query.split("&")) {
-    const [rawKey, ...rest] = part.split("=");
-    const key = decodeURIComponent(rawKey ?? "").toLowerCase();
+  // URLSearchParams preserves literal plus/space semantics and does not
+  // throw on malformed percent escapes in user-supplied URLs.
+  for (const [rawKey, value] of new URLSearchParams(query)) {
+    const key = rawKey.toLowerCase();
     if (!key.startsWith("utm_")) continue;
-    const value = decodeURIComponent(rest.join("=") ?? "");
     if (seen.has(key)) issues.push({ ruleId: "tracking-utm-inconsistent", message: `Duplicate ${key} parameter.` });
     seen.add(key);
     values[key] = value;
     if (!value) issues.push({ ruleId: "tracking-utm-missing", message: `${key} is empty.` });
+    if (/\uFFFD|%(?![0-9a-f]{2})/i.test(value)) issues.push({ ruleId: "tracking-utm-inconsistent", message: `${key} may contain malformed percent encoding.` });
     if (/\s/.test(value)) issues.push({ ruleId: "tracking-utm-inconsistent", message: `${key} contains a space.` });
     if (value && value !== value.toLowerCase()) issues.push({ ruleId: "tracking-utm-inconsistent", message: `${key} is not lowercase.` });
   }
