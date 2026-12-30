@@ -24,54 +24,69 @@ function wrap(text, width) {
 }
 
 export function buildPdf(report) {
-  const pages = [];
-  let lines = [];
-  const push = (text, size = 11) => {
-    for (const line of wrap(text, size >= 16 ? 62 : 92)) {
-      lines.push({ text: line, size });
-    }
+  const lines = [];
+  const push = (text, size = 10) => {
+    for (const line of wrap(text, size >= 16 ? 64 : 96)) lines.push({ text: line, size });
   };
-  const gap = () => lines.push({ text: "", size: 8 });
+  const gap = () => lines.push({ text: "", size: 7 });
 
-  push("Mail Gauge", 20);
-  push("Pre-send report", 13);
+  push("Mail Gauge", 18);
+  push("Pre-send summary", 12);
   gap();
   push(`File: ${report.fileName || "playground.html"}`);
   push(`Date: ${report.date}`);
-  push(`Mail Gauge version: ${report.version}`);
-  push(`Score: ${report.score}`);
-  push(`${report.errors} errors, ${report.warnings} warnings, ${report.infos} info`);
+  push(`Version: ${report.version}`);
+  push(`Score: ${report.score}  Grade: ${report.grade || ""}`);
+  push(`${report.passed ?? 0} passed, ${report.issues ?? 0} issues, ${report.skipped ?? 0} skipped`);
+  for (const category of report.categories ?? []) {
+    push(`${category.category}: ${category.score}`);
+  }
   gap();
-
-  if (!report.groups.length) {
-    push("No findings.");
+  push("Top fixes", 13);
+  for (const fix of report.topFixes ?? []) {
+    push(`${fix.ruleId}: ${fix.fix} (${fix.points} points)`);
   }
 
-  for (const group of report.groups) {
-    push(group.label, 14);
-    for (const finding of group.findings) {
-      push(`${finding.severity.toUpperCase()}  ${finding.ruleId}  line ${finding.line}`);
-      push(finding.message);
-      if (finding.snippet) push(`Snippet: ${finding.snippet}`);
-      if (finding.why) push(`Why it matters: ${finding.why}`);
-      if (finding.fix) push(`How to fix: ${finding.fix}`);
-      gap();
+  gap();
+  push("Findings", 13);
+  for (const rule of report.rules ?? []) {
+    push(`${rule.severity.toUpperCase()} ${rule.ruleId} (${rule.occurrences.length})`);
+    if (rule.why) push(`Why: ${rule.why}`);
+    if (rule.fix) push(`Fix: ${rule.fix}`);
+    for (const occurrence of rule.occurrences.slice(0, 8)) {
+      push(`  Line ${occurrence.line}: ${occurrence.snippet || occurrence.message}`);
     }
+    if (rule.occurrences.length > 8) push(`  ${rule.occurrences.length - 8} more occurrences`);
+    gap();
   }
 
-  const pageHeight = 792;
-  const top = 748;
-  const bottom = 48;
-  let y = top;
+  push("Passed checks", 13);
+  push((report.passedChecks ?? []).join(", ") || "None");
+
+  const inventory = report.inventory;
+  if (inventory) {
+    gap();
+    push("Inventory", 13);
+    push(`${inventory.links.length} links, ${inventory.images.length} images, ${inventory.content.wordCount} words, ${inventory.content.sizeKb} KB`);
+    push(`Gmail clipping: ${inventory.content.gmailClipping}. Tracking pixels: ${inventory.images.filter((image) => image.trackingPixel).length}`);
+    push(`UTM campaigns: ${(inventory.utm.unique.utm_campaign || []).join(", ") || "none"}`);
+    for (const link of inventory.links.slice(0, 40)) {
+      push(`L${link.line} ${link.type} ${link.passed ? "pass" : "issue"} ${link.url}`);
+    }
+    if (inventory.links.length > 40) push(`${inventory.links.length - 40} more links`);
+  }
+
+  const pages = [];
   let current = [];
+  let y = 748;
   const flush = () => {
     pages.push(current);
     current = [];
-    y = top;
+    y = 748;
   };
   for (const line of lines) {
-    const step = line.size + 4;
-    if (y - step < bottom) flush();
+    const step = line.size + 3;
+    if (y - step < 46) flush();
     current.push({ ...line, y });
     y -= step;
   }
@@ -82,42 +97,31 @@ export function buildPdf(report) {
     objects.push(body);
     return objects.length;
   };
-
   const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   const pageIds = [];
   for (const page of pages) {
     const commands = ["BT"];
     for (const line of page) {
       commands.push(`/F1 ${line.size} Tf`);
-      commands.push(`1 0 0 1 48 ${line.y} Tm`);
+      commands.push(`1 0 0 1 46 ${line.y} Tm`);
       commands.push(`(${pdfEscape(line.text)}) Tj`);
     }
     commands.push("ET");
     const stream = commands.join("\n");
     const contentId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-    const pageId = add(
-      `<< /Type /Page /Parent PAGES /MediaBox [0 0 612 ${pageHeight}] /Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontId} 0 R >> >> >>`,
+    pageIds.push(
+      add(`<< /Type /Page /Parent PAGES /MediaBox [0 0 612 792] /Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontId} 0 R >> >> >>`),
     );
-    pageIds.push(pageId);
   }
   const pagesId = add(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`);
   const catalogId = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
-
-  const rendered = objects.map((body, index) => {
-    const id = index + 1;
-    const fixed = body.replace("/Parent PAGES", `/Parent ${pagesId} 0 R`);
-    return `${id} 0 obj\n${fixed}\nendobj\n`;
-  });
-
-  let offset = 0;
-  const header = "%PDF-1.4\n";
-  offset = header.length;
+  const rendered = objects.map((body, index) => `${index + 1} 0 obj\n${body.replace("/Parent PAGES", `/Parent ${pagesId} 0 R`)}\nendobj\n`);
+  let offset = "%PDF-1.4\n".length;
   const offsets = [0];
   for (const object of rendered) {
     offsets.push(offset);
     offset += object.length;
   }
-  const xrefStart = offset;
   const xref = [
     "xref",
     `0 ${rendered.length + 1}`,
@@ -126,9 +130,8 @@ export function buildPdf(report) {
     "trailer",
     `<< /Size ${rendered.length + 1} /Root ${catalogId} 0 R >>`,
     "startxref",
-    String(xrefStart),
+    String(offset),
     "%%EOF",
   ].join("\n");
-
-  return new Blob([header, ...rendered, xref], { type: "application/pdf" });
+  return new Blob(["%PDF-1.4\n", ...rendered, xref], { type: "application/pdf" });
 }

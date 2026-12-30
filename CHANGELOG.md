@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 — 2026-12-30
+
+- Playground report uses a 0 to 100 score with a letter grade, category bars, grouped rule cards, top fixes, and a passed-checks list
+- Source stays in a fixed-height editor so the report is visible after a check
+- Inventory tab, PDF, JSON, HTML, and `mail-gauge inventory` list links, UTMs, images, merge tags, and footer signals
+- Safe auto-fix download, copy-fix buttons, and an optional local remember checkbox
+
 ## 0.5.1 — 2026-12-30
 
 - `spam-hidden-text` ignores standard preheader spacers made of zero-width characters, combining marks, `&zwnj;`, and `&nbsp;`

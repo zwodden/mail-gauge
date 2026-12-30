@@ -8,6 +8,6 @@ It is not published to the Visual Studio Marketplace.
 npm install github:zwodden/mail-gauge#v0.5.0
 ```
 
-Then load `editors/vscode` as an unpacked extension, or set `MAIL_GAUGE_CLI` to the CLI path. The extension version is 0.5.1.
+Then load `editors/vscode` as an unpacked extension, or set `MAIL_GAUGE_CLI` to the CLI path. The extension version is 0.5.2.
 
 The extension checks on open and save. It does not upload the email.

@@ -56,7 +56,7 @@ describe("0.2 review features", () => {
     expect(page).toMatch(/nothing uploaded/i);
     expect(page).toContain('sandbox="allow-same-origin"');
     expect(page).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/);
-    expect(app).toContain("escapeHtml(finding.message)");
+    expect(app).toContain("escapeHtml(rule.findings[0].message)");
     expect(app).toContain("Content-Security-Policy");
     expect(app).not.toMatch(/sendBeacon|XMLHttpRequest/);
     expect(bundle).toContain("checkHtml");

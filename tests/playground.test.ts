@@ -19,6 +19,9 @@ describe("playground assets", () => {
     expect(app).toContain("filter-category");
     expect(app).toContain("filter-search");
     expect(app).toContain("buildPdf");
+    expect(app).toContain("collectInventory");
+    expect(page).toContain("Inventory");
+    expect(css).toContain("height: 360px");
     expect(css).toContain("prefers-color-scheme: dark");
     expect(css).toContain("@media print");
   });
@@ -27,33 +30,37 @@ describe("playground assets", () => {
     const blob = buildPdf({
       fileName: "welcome.html",
       date: "2026-12-30",
-      version: "0.5.1",
+      version: "0.5.2",
       score: 88,
-      errors: 0,
-      warnings: 1,
-      infos: 2,
-      groups: [
+      grade: "B",
+      passed: 110,
+      issues: 1,
+      skipped: 20,
+      categories: [{ category: "Links", score: 96 }],
+      topFixes: [{ ruleId: "img-src-unencoded", fix: "Percent-encode the URL.", points: 4 }],
+      rules: [
         {
-          label: "Images",
-          findings: [
-            {
-              severity: "warning",
-              ruleId: "img-src-unencoded",
-              line: 12,
-              message: "Image URL contains unencoded parentheses",
-              snippet: '<img src="https://cdn.example/hero (final).png">',
-              why: "A raw parenthesis can break the URL.",
-              fix: "Percent-encode the URL.",
-            },
-          ],
+          ruleId: "img-src-unencoded",
+          severity: "warning",
+          why: "A raw parenthesis can break the URL.",
+          fix: "Percent-encode the URL.",
+          occurrences: [{ line: 12, snippet: '<img src="https://cdn.example/hero (final).png">', message: "unencoded" }],
         },
       ],
+      passedChecks: ["html-lang"],
+      inventory: {
+        links: [{ line: 4, type: "web", passed: true, url: "https://harborpine.example/notes" }],
+        images: [],
+        content: { wordCount: 40, sizeKb: 4, gmailClipping: "ok" },
+        utm: { unique: { utm_campaign: ["october"] } },
+      },
     });
     const text = await blob.text();
     expect(text.startsWith("%PDF-1.4")).toBe(true);
     expect(text).toContain("Mail Gauge");
     expect(text).toContain("welcome.html");
     expect(text).toContain("img-src-unencoded");
+    expect(text).toContain("Inventory");
     expect(text).toContain("%%EOF");
   });
 });

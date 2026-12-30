@@ -1,4 +1,13 @@
-import { checkHtml, formatHtml, ruleCatalog, MAIL_GAUGE_VERSION } from "./mail-gauge.js";
+import {
+  checkHtml,
+  formatHtml,
+  ruleCatalog,
+  MAIL_GAUGE_VERSION,
+  scoreFindings,
+  pointsRecovered,
+  applySafeFixes,
+  collectInventory,
+} from "./mail-gauge.js";
 import { buildPdf } from "./report-pdf.js";
 
 const CATEGORY_LABELS = {
@@ -30,32 +39,29 @@ const CATEGORY_LABELS = {
   privacy: "Privacy",
 };
 
-const CATEGORY_ORDER = [
-  "Accessibility",
-  "Outlook",
-  "Dark mode",
-  "Links",
-  "Images",
-  "Content",
-  "Compliance",
-  "Security",
-];
-
 const source = document.getElementById("source");
 const sourceView = document.getElementById("source-view");
+const editor = document.getElementById("editor");
 const report = document.getElementById("report");
+const summaryBar = document.getElementById("summary-bar");
 const preview = document.getElementById("preview");
 const previewFrame = document.getElementById("preview-frame");
 const drop = document.getElementById("drop");
 const subject = document.getElementById("subject");
 const preheader = document.getElementById("preheader");
+const remember = document.getElementById("remember");
+const workspace = document.querySelector(".workspace");
 const catalog = new Map(ruleCatalog().map((rule) => [rule.id, rule]));
+const STORE_KEY = "mail-gauge-playground";
 
 let lastResult = null;
 let lastHtml = "";
 let fileName = "playground.html";
 let previewWidth = "desktop";
 let previewScheme = "light";
+let pendingFix = null;
+let lastInventory = null;
+let revealTimer = 0;
 
 document.getElementById("version").textContent = `Version ${MAIL_GAUGE_VERSION}`;
 
@@ -66,10 +72,6 @@ function escapeHtml(value) {
 function categoryLabel(ruleId) {
   const category = catalog.get(ruleId)?.category ?? "content";
   return CATEGORY_LABELS[category] ?? category;
-}
-
-function scoreFor(summary) {
-  return Math.max(0, 100 - summary.errors * 12 - summary.warnings * 4 - summary.infos);
 }
 
 function download(filename, blob) {
@@ -101,7 +103,9 @@ function renderSource(html, highlightLine) {
   source.classList.add("hidden");
   sourceView.classList.remove("hidden");
   if (highlightLine) {
-    document.getElementById(`source-line-${highlightLine}`)?.scrollIntoView({ block: "center" });
+    const line = document.getElementById(`source-line-${highlightLine}`);
+    line?.scrollIntoView({ block: "center" });
+    sourceView.focus();
   }
 }
 
@@ -111,40 +115,125 @@ function showEditor() {
   source.focus();
 }
 
-function groupedFindings(findings) {
-  const groups = new Map();
-  for (const finding of findings) {
-    const label = categoryLabel(finding.ruleId);
-    const list = groups.get(label) ?? [];
-    list.push(finding);
-    groups.set(label, list);
+function showTab(name) {
+  workspace.classList.remove("show-report", "show-preview", "show-source", "show-inventory");
+  workspace.classList.add(`show-${name}`);
+  for (const tab of ["report", "preview", "source", "inventory"]) {
+    document.getElementById(`tab-${tab}`).setAttribute("aria-selected", tab === name ? "true" : "false");
   }
-  return [...groups.entries()].sort((a, b) => {
-    const ai = CATEGORY_ORDER.indexOf(a[0]);
-    const bi = CATEGORY_ORDER.indexOf(b[0]);
-    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) || a[0].localeCompare(b[0]);
-  });
+  document.getElementById("preview-panel").hidden = name !== "preview";
+  document.getElementById("inventory-panel").hidden = name !== "inventory";
 }
 
-function findingMatches(finding, severity, category, query) {
-  if (severity !== "all" && finding.severity !== severity) return false;
-  if (category !== "all" && categoryLabel(finding.ruleId) !== category) return false;
-  if (!query) return true;
-  const haystack = `${finding.ruleId} ${finding.message} ${finding.fix} ${finding.snippet ?? ""}`.toLowerCase();
-  return haystack.includes(query);
+function looksLikeMarketo(html) {
+  return /\b(?:mkto(?:Text|Img|Snippet|Module|Container)|mktEditable)\b/.test(html) || /\{\{\s*(?:lead|company|system|my)\./i.test(html);
+}
+
+function checklistRows(result, html) {
+  const failed = new Map();
+  for (const finding of result.findings) {
+    const list = failed.get(finding.ruleId) ?? [];
+    list.push(finding);
+    failed.set(finding.ruleId, list);
+  }
+  const skipped = new Map(result.coverage.rulesSkipped.map((item) => [item.id, item.reason]));
+  const rows = [];
+  for (const rule of ruleCatalog()) {
+    if (skipped.has(rule.id)) {
+      rows.push({ id: rule.id, category: categoryLabel(rule.id), status: "skipped", reason: skipped.get(rule.id) });
+      continue;
+    }
+    if (!result.coverage.rulesRun.includes(rule.id)) continue;
+    if (rule.id.startsWith("marketo-") && !looksLikeMarketo(html)) {
+      rows.push({ id: rule.id, category: categoryLabel(rule.id), status: "skipped", reason: "not a Marketo template" });
+      continue;
+    }
+    if (rule.id === "content-subject" && !subject.value.trim()) {
+      rows.push({ id: rule.id, category: categoryLabel(rule.id), status: "skipped", reason: "no subject supplied" });
+      continue;
+    }
+    const findings = failed.get(rule.id) ?? [];
+    if (!findings.length) {
+      rows.push({ id: rule.id, category: categoryLabel(rule.id), status: "passed", reason: "No issue found" });
+      continue;
+    }
+    const severity = findings.some((finding) => finding.severity === "error")
+      ? "error"
+      : findings.some((finding) => finding.severity === "warning")
+        ? "warning"
+        : "info";
+    rows.push({
+      id: rule.id,
+      category: categoryLabel(rule.id),
+      status: "failed",
+      severity,
+      reason: `${findings.length} occurrence${findings.length === 1 ? "" : "s"}`,
+      findings,
+    });
+  }
+  return rows;
+}
+
+function groupedRules(findings) {
+  const groups = new Map();
+  for (const finding of findings) {
+    const list = groups.get(finding.ruleId) ?? [];
+    list.push(finding);
+    groups.set(finding.ruleId, list);
+  }
+  return [...groups.entries()].map(([ruleId, items]) => ({
+    ruleId,
+    findings: items,
+    severity: items.some((item) => item.severity === "error") ? "error" : items.some((item) => item.severity === "warning") ? "warning" : "info",
+    category: categoryLabel(ruleId),
+  }));
+}
+
+function renderSummary(result, scored) {
+  summaryBar.hidden = false;
+  summaryBar.innerHTML = `
+    <div class="score-row">
+      <div><b id="score">${scored.score}</b> <span class="grade" id="grade">${scored.grade}</span></div>
+      <div class="muted">${result.summary.errors} error findings, ${result.summary.warnings} warnings, ${result.summary.infos} info. Info does not reduce the score.</div>
+      <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/playground.md#score">How the score is calculated</a>
+    </div>
+    <div class="bars" id="category-bars">
+      ${scored.categories
+        .map(
+          (item) => `<div class="bar"><span>${escapeHtml(item.category)}</span><i><span style="width:${item.score}%"></span></i><span>${item.score}</span></div>`,
+        )
+        .join("")}
+    </div>
+  `;
 }
 
 function renderReport(result) {
-  const summary = result.summary;
-  const score = scoreFor(summary);
-  const categories = [...new Set(result.findings.map((finding) => categoryLabel(finding.ruleId)))].sort();
+  const scored = scoreFindings(result.findings, catalog);
+  const rules = groupedRules(result.findings);
+  const rows = checklistRows(result, lastHtml);
+  const passed = rows.filter((row) => row.status === "passed").length;
+  const issues = rows.filter((row) => row.status === "failed" && row.severity !== "info").length;
+  const skipped = rows.filter((row) => row.status === "skipped").length;
+  const top = scored.impacts.slice(0, 5).map((impact) => ({
+    ...impact,
+    recovered: pointsRecovered(result.findings, catalog, impact.ruleId),
+  }));
+
+  renderSummary(result, scored);
   report.innerHTML = `
-    <div class="summary">
-      <div class="stat"><b id="score">${score}</b><span>Score</span></div>
-      <div class="stat"><b>${summary.errors}</b><span>Errors</span></div>
-      <div class="stat"><b>${summary.warnings}</b><span>Warnings</span></div>
-      <div class="stat"><b>${summary.infos}</b><span>Info</span></div>
-    </div>
+    <section>
+      <h3>Top fixes</h3>
+      ${
+        top.length
+          ? `<ol id="top-fixes">${top
+              .map(
+                (item) =>
+                  `<li><strong>${escapeHtml(item.ruleId)}</strong> — ${escapeHtml(item.fix)} <span class="muted">Recovers about ${item.recovered} point${item.recovered === 1 ? "" : "s"}.</span></li>`,
+              )
+              .join("")}</ol>`
+          : "<p>No scoring issues.</p>"
+      }
+    </section>
     <div class="filters">
       <label>Severity
         <select id="filter-severity">
@@ -157,7 +246,7 @@ function renderReport(result) {
       <label>Category
         <select id="filter-category">
           <option value="all">All categories</option>
-          ${categories.map((label) => `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`).join("")}
+          ${[...new Set(rules.map((rule) => rule.category))].map((label) => `<option>${escapeHtml(label)}</option>`).join("")}
         </select>
       </label>
       <label>Search
@@ -165,51 +254,148 @@ function renderReport(result) {
       </label>
     </div>
     <div id="finding-groups"></div>
+    <section>
+      <div class="check-tools">
+        <h3>Checks</h3>
+        <p id="check-totals">${passed} passed, ${issues} issues, ${skipped} skipped</p>
+        <button id="show-passed" type="button" aria-pressed="true">Show passed</button>
+        <button id="show-issues" type="button" aria-pressed="false">Show issues only</button>
+        <button id="skip-animation" type="button">Skip animation</button>
+      </div>
+      <div id="checklist"></div>
+    </section>
   `;
-  const paint = () => {
+
+  const paintFindings = () => {
     const severity = document.getElementById("filter-severity").value;
     const category = document.getElementById("filter-category").value;
     const query = document.getElementById("filter-search").value.trim().toLowerCase();
-    const visible = result.findings.filter((finding) => findingMatches(finding, severity, category, query));
     const host = document.getElementById("finding-groups");
+    const visible = rules.filter((rule) => {
+      if (severity !== "all" && rule.severity !== severity) return false;
+      if (category !== "all" && rule.category !== category) return false;
+      if (!query) return true;
+      const haystack = `${rule.ruleId} ${rule.findings.map((finding) => `${finding.message} ${finding.fix} ${finding.snippet ?? ""}`).join(" ")}`.toLowerCase();
+      return haystack.includes(query);
+    });
     if (!visible.length) {
-      host.innerHTML = `<p>No findings match these filters.</p>`;
+      host.innerHTML = "<p>No findings match these filters.</p>";
       return;
     }
-    host.innerHTML = groupedFindings(visible)
-      .map(([label, findings]) => {
-        const cards = findings
-          .map((finding) => {
-            const meta = catalog.get(finding.ruleId);
-            const doc = `https://github.com/zwodden/mail-gauge/blob/main/docs/rules/${encodeURIComponent(finding.ruleId)}.md`;
-            return `<article class="finding ${finding.severity}">
-              <span class="finding-top">
-                <span class="badge ${finding.severity}">${escapeHtml(finding.severity)}</span>
-                <strong>${escapeHtml(finding.ruleId)}</strong>
-                <button class="line-jump" type="button" data-line="${finding.line}">Line ${finding.line}</button>
-              </span>
-              <span>${escapeHtml(finding.message)}</span>
-              ${finding.snippet ? `<code class="snippet">${escapeHtml(finding.snippet)}</code>` : ""}
-              <span class="why">Why it matters: ${escapeHtml(meta?.rationale ?? finding.message)}</span>
-              <span class="fix">How to fix: ${escapeHtml(finding.fix)}</span>
-              <a href="${doc}" target="_blank" rel="noreferrer">Rule doc</a>
-            </article>`;
-          })
+    host.innerHTML = visible
+      .map((rule) => {
+        const meta = catalog.get(rule.ruleId);
+        const open = rule.severity === "error" ? " open" : "";
+        const occurrences = rule.findings
+          .map(
+            (finding) => `<div class="occurrence">
+              <button class="line-jump" type="button" data-line="${finding.line}">Line ${finding.line}</button>
+              <code class="snippet">${escapeHtml(finding.snippet || finding.message)}</code>
+              <button class="copy-fix" type="button" data-copy="${escapeHtml(finding.snippet || finding.fix)}">Copy fix</button>
+            </div>`,
+          )
           .join("");
-        return `<section class="group"><h3>${escapeHtml(label)}</h3>${cards}</section>`;
+        const partial = rule.severity === "warning" ? rule.findings.slice(0, 2) : rule.findings;
+        const partialHtml =
+          rule.severity === "warning"
+            ? partial
+                .map(
+                  (finding) => `<div class="occurrence">
+                    <button class="line-jump" type="button" data-line="${finding.line}">Line ${finding.line}</button>
+                    <code class="snippet">${escapeHtml(finding.snippet || finding.message)}</code>
+                  </div>`,
+                )
+                .join("")
+            : "";
+        return `<article class="rule-card finding ${rule.severity}" data-rule="${escapeHtml(rule.ruleId)}" tabindex="-1">
+          <div class="finding-top">
+            <span class="badge ${rule.severity}">${escapeHtml(rule.severity)}</span>
+            <strong>${escapeHtml(rule.ruleId)}</strong>
+            <span>${rule.findings.length} occurrence${rule.findings.length === 1 ? "" : "s"}</span>
+          </div>
+          <p>${escapeHtml(rule.findings[0].message)}</p>
+          <p class="why">Why it matters: ${escapeHtml(meta?.rationale ?? rule.findings[0].message)}</p>
+          <p class="fix">How to fix: ${escapeHtml(rule.findings[0].fix)}</p>
+          <button class="copy-fix" type="button" data-copy="${escapeHtml(rule.findings[0].fix)}">Copy fix</button>
+          <a href="https://github.com/zwodden/mail-gauge/blob/main/docs/rules/${encodeURIComponent(rule.ruleId)}.md" target="_blank" rel="noreferrer">Rule doc</a>
+          ${partialHtml}
+          <details${open}>
+            <summary>${rule.findings.length} occurrence${rule.findings.length === 1 ? "" : "s"}</summary>
+            ${occurrences}
+          </details>
+        </article>`;
       })
       .join("");
   };
-  paint();
-  document.getElementById("filter-severity").addEventListener("change", paint);
-  document.getElementById("filter-category").addEventListener("change", paint);
-  document.getElementById("filter-search").addEventListener("input", paint);
-  document.getElementById("finding-groups").addEventListener("click", (event) => {
-    const link = event.target.closest("a");
-    if (link) return;
-    const jump = event.target.closest(".line-jump");
-    if (!jump) return;
-    renderSource(lastHtml, Number(jump.dataset.line));
+
+  const paintChecks = (animate) => {
+    const host = document.getElementById("checklist");
+    const issuesOnly = document.getElementById("show-issues").getAttribute("aria-pressed") === "true";
+    const showPassed = document.getElementById("show-passed").getAttribute("aria-pressed") === "true";
+    const visible = rows.filter((row) => {
+      if (issuesOnly) return row.status === "failed";
+      if (!showPassed && row.status === "passed") return false;
+      return true;
+    });
+    const grouped = new Map();
+    for (const row of visible) {
+      const list = grouped.get(row.category) ?? [];
+      list.push(row);
+      grouped.set(row.category, list);
+    }
+    host.innerHTML = [...grouped.entries()]
+      .map(([label, items]) => {
+        const checks = items
+          .map((row) => {
+            const icon = row.status === "passed" ? "✓" : row.status === "skipped" ? "–" : row.severity === "error" ? "✕" : "!";
+            const iconClass = row.status === "passed" ? "icon-pass" : row.status === "skipped" ? "icon-skip" : row.severity === "error" ? "icon-fail" : "icon-warn";
+            return `<div class="check${animate ? " pending" : ""}" data-rule="${escapeHtml(row.id)}">
+              <span class="${iconClass}" aria-hidden="true">${icon}</span>
+              <span><strong>${escapeHtml(row.id)}</strong> <span class="badge ${row.status === "passed" ? "pass" : row.status === "skipped" ? "skip" : row.severity}">${escapeHtml(row.status)}</span><br><span class="muted">${escapeHtml(row.reason ?? "")}</span></span>
+            </div>`;
+          })
+          .join("");
+        return `<section class="group"><h3>${escapeHtml(label)}</h3>${checks}</section>`;
+      })
+      .join("");
+    if (!animate) return;
+    const checks = [...host.querySelectorAll(".check")];
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !checks.length) {
+      checks.forEach((node) => node.classList.remove("pending"));
+      return;
+    }
+    const step = Math.max(8, Math.min(30, Math.floor(2800 / checks.length)));
+    let index = 0;
+    const tick = () => {
+      if (index >= checks.length) return;
+      checks[index].classList.remove("pending");
+      index += 1;
+      revealTimer = window.setTimeout(tick, step);
+    };
+    tick();
+  };
+
+  paintFindings();
+  paintChecks(true);
+  document.getElementById("filter-severity").addEventListener("change", paintFindings);
+  document.getElementById("filter-category").addEventListener("change", paintFindings);
+  document.getElementById("filter-search").addEventListener("input", paintFindings);
+  document.getElementById("show-passed").addEventListener("click", () => {
+    const button = document.getElementById("show-passed");
+    const next = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", next ? "true" : "false");
+    paintChecks(false);
+  });
+  document.getElementById("show-issues").addEventListener("click", () => {
+    const button = document.getElementById("show-issues");
+    const next = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", next ? "true" : "false");
+    paintChecks(false);
+  });
+  document.getElementById("skip-animation").addEventListener("click", () => {
+    window.clearTimeout(revealTimer);
+    document.querySelectorAll(".check.pending").forEach((node) => node.classList.remove("pending"));
   });
 }
 
@@ -227,48 +413,175 @@ function applyPreviewChrome() {
   if (lastHtml) preview.srcdoc = previewDocument(lastHtml);
 }
 
+function persist() {
+  if (!remember.checked) {
+    localStorage.removeItem(STORE_KEY);
+    return;
+  }
+  localStorage.setItem(
+    STORE_KEY,
+    JSON.stringify({ html: source.value, subject: subject.value, preheader: preheader.value, fileName }),
+  );
+}
+
 async function run() {
   lastHtml = source.value;
-  fileName = fileName || "playground.html";
   const options = { file: fileName, scenarios: false };
   if (subject.value.trim()) options.subject = subject.value.trim();
   if (preheader.value.trim()) options.preheader = preheader.value.trim();
   lastResult = await checkHtml(lastHtml, options);
+  lastInventory = collectInventory(lastHtml, { subject: options.subject, preheader: options.preheader });
   renderSource(lastHtml);
   renderReport(lastResult);
+  renderInventory(lastInventory, lastResult);
   preview.srcdoc = previewDocument(lastHtml);
-  for (const id of ["export-pdf", "export-json", "export-html"]) {
-    document.getElementById(id).disabled = false;
-  }
+  pendingFix = applySafeFixes(lastHtml);
+  document.getElementById("download-fixed").disabled = false;
+  for (const id of ["export-pdf", "export-json", "export-html"]) document.getElementById(id).disabled = false;
+  persist();
+  showTab("report");
+  const panel = document.getElementById("report-panel");
+  panel.focus();
+  if (window.matchMedia("(max-width: 900px)").matches) panel.scrollIntoView({ block: "start" });
 }
 
 function exportPayload() {
   if (!lastResult) return null;
-  const groups = groupedFindings(lastResult.findings).map(([label, findings]) => ({
-    label,
-    findings: findings.map((finding) => ({
-      ...finding,
-      why: catalog.get(finding.ruleId)?.rationale ?? "",
-    })),
-  }));
+  const scored = scoreFindings(lastResult.findings, catalog);
+  const rows = checklistRows(lastResult, lastHtml);
   return {
     fileName,
     date: new Date().toISOString().slice(0, 10),
     version: MAIL_GAUGE_VERSION,
-    score: scoreFor(lastResult.summary),
-    errors: lastResult.summary.errors,
-    warnings: lastResult.summary.warnings,
-    infos: lastResult.summary.infos,
-    groups,
+    score: scored.score,
+    grade: scored.grade,
+    categories: scored.categories,
+    passed: rows.filter((row) => row.status === "passed").length,
+    issues: rows.filter((row) => row.status === "failed" && row.severity !== "info").length,
+    skipped: rows.filter((row) => row.status === "skipped").length,
+    topFixes: scored.impacts.slice(0, 5).map((impact) => ({
+      ruleId: impact.ruleId,
+      fix: impact.fix,
+      points: pointsRecovered(lastResult.findings, catalog, impact.ruleId),
+    })),
+    rules: groupedRules(lastResult.findings).map((rule) => ({
+      ruleId: rule.ruleId,
+      severity: rule.severity,
+      why: catalog.get(rule.ruleId)?.rationale ?? "",
+      fix: rule.findings[0]?.fix ?? "",
+      occurrences: rule.findings.map((finding) => ({ line: finding.line, snippet: finding.snippet ?? "", message: finding.message })),
+    })),
+    passedChecks: rows.filter((row) => row.status === "passed").map((row) => row.id),
+    inventory: lastInventory,
     result: lastResult,
   };
+}
+
+function inventoryHtml(inventory) {
+  if (!inventory) return "";
+  const rows = inventory.links
+    .map((link) => `<tr><td>${link.line}</td><td>${escapeHtml(link.text)}</td><td>${escapeHtml(link.url)}</td><td>${escapeHtml(link.type)}</td><td>${link.passed ? "pass" : escapeHtml(link.issues.map((issue) => issue.message).join("; "))}</td></tr>`)
+    .join("");
+  return `<section><h2>Inventory</h2><p>${inventory.links.length} links, ${inventory.images.length} images, ${inventory.content.wordCount} words.</p><table><thead><tr><th>Line</th><th>Text</th><th>URL</th><th>Type</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+}
+
+function statusCell(passed, issues) {
+  if (passed) return `<span class="icon-pass" aria-label="Passed">✓</span>`;
+  return issues
+    .map((issue) => `<button class="finding-jump" type="button" data-rule="${escapeHtml(issue.ruleId)}">${escapeHtml(issue.message)}</button>`)
+    .join(" ");
+}
+
+function renderInventory(inventory, result) {
+  const host = document.getElementById("inventory");
+  const linkRows = inventory.links
+    .map(
+      (link) => `<tr>
+        <td>${link.line}</td>
+        <td>${escapeHtml(link.text)}</td>
+        <td>${escapeHtml(link.url)}</td>
+        <td>${escapeHtml(link.domain)}</td>
+        <td>${escapeHtml(link.scheme)}${link.scheme === "http" ? " !" : ""}</td>
+        <td>${escapeHtml(link.type)}</td>
+        <td>${escapeHtml(link.target)}</td>
+        <td>${statusCell(link.passed, link.issues)}</td>
+      </tr>`,
+    )
+    .join("");
+  const utmRows = inventory.utm.rows
+    .map(
+      (row) => `<tr>
+        <td>${row.line}</td>
+        <td>${escapeHtml(row.values.utm_source ?? "")}</td>
+        <td>${escapeHtml(row.values.utm_medium ?? "")}</td>
+        <td>${escapeHtml(row.values.utm_campaign ?? "")}</td>
+        <td>${escapeHtml(row.values.utm_content ?? "")}</td>
+        <td>${escapeHtml(row.values.utm_term ?? "")}</td>
+        <td>${statusCell(row.issues.length === 0, row.issues)}</td>
+      </tr>`,
+    )
+    .join("");
+  const imageRows = inventory.images
+    .map(
+      (image) => `<tr>
+        <td>${image.line}</td>
+        <td>${escapeHtml(image.src)}</td>
+        <td>${escapeHtml(image.altState)}${image.alt ? `: ${escapeHtml(image.alt)}` : ""}</td>
+        <td>${escapeHtml(image.width)}×${escapeHtml(image.height)}</td>
+        <td>${escapeHtml(image.display)}</td>
+        <td>${escapeHtml(image.fileType)}</td>
+        <td>${image.trackingPixel ? "tracking pixel" : ""}</td>
+        <td>${statusCell(image.passed, image.issues)}</td>
+      </tr>`,
+    )
+    .join("");
+  const content = inventory.content;
+  host.innerHTML = `
+    <p class="muted">Live HTTP checks are not run here. Use the CLI with <code>--live</code> when you want network status. Browser fetch cannot read cross-origin status reliably.</p>
+    <h3>Links</h3>
+    <table><thead><tr><th>Line</th><th>Text</th><th>URL</th><th>Domain</th><th>Scheme</th><th>Type</th><th>Target</th><th>Status</th></tr></thead><tbody>${linkRows}</tbody></table>
+    <h3>UTM audit</h3>
+    <p>Required: ${escapeHtml(inventory.utm.required.join(", "))}. Unique campaigns: ${escapeHtml((inventory.utm.unique.utm_campaign ?? []).join(", ") || "none")}.</p>
+    ${inventory.utm.issues.map((issue) => `<p>${statusCell(false, [issue])}</p>`).join("")}
+    <table><thead><tr><th>Line</th><th>Source</th><th>Medium</th><th>Campaign</th><th>Content</th><th>Term</th><th>Status</th></tr></thead><tbody>${utmRows}</tbody></table>
+    <h3>Images</h3>
+    <p>${inventory.images.filter((image) => image.trackingPixel).length} tracking pixel${inventory.images.filter((image) => image.trackingPixel).length === 1 ? "" : "s"}.</p>
+    <table><thead><tr><th>Line</th><th>Src</th><th>Alt</th><th>Size</th><th>Display</th><th>Type</th><th>Pixel</th><th>Status</th></tr></thead><tbody>${imageRows}</tbody></table>
+    <h3>Content summary</h3>
+    <ul>
+      <li>Subject: ${escapeHtml(content.subject || "not supplied")}</li>
+      <li>Preheader: ${escapeHtml(content.preheader || content.detectedPreheader || "not found")}</li>
+      <li>Words: ${content.wordCount}. Links/text: ${content.linksTextRatio}. Images/text: ${content.imagesTextRatio}.</li>
+      <li>Size: ${content.sizeKb} KB. Gmail clipping: ${escapeHtml(content.gmailClipping)}.</li>
+      <li>Footer: address ${content.footer.address ? "yes" : "no"}, unsubscribe ${content.footer.unsubscribe ? "yes" : "no"}, preferences ${content.footer.preferences ? "yes" : "no"}.</li>
+    </ul>
+    <p>Headings: ${content.headings.map((heading) => escapeHtml(`${heading.level} ${heading.text}`)).join("; ") || "none"}</p>
+    <p>CTAs: ${content.ctas.map((cta) => escapeHtml(`${cta.text} → ${cta.url}`)).join("; ") || "none"}</p>
+    <p>Merge tags: ${content.mergeTags.map((tag) => escapeHtml(`${tag.platform} ${tag.tag}`)).join("; ") || "none"}</p>
+    <p>Marketo regions: ${content.marketoRegions.map((region) => escapeHtml(`${region.kind}#${region.id}`)).join(", ") || "none"}</p>
+    <p>Fonts: ${content.fonts.map((font) => escapeHtml(font)).join("; ") || "none"}</p>
+    <p>Colours: ${content.colours.map((colour) => `<span class="swatch" style="background:${escapeHtml(colour)}"></span>${escapeHtml(colour)}`).join(" ") || "none"}</p>
+  `;
+  host.querySelectorAll(".finding-jump").forEach((button) => {
+    button.addEventListener("click", () => {
+      showTab("report");
+      const card = document.querySelector(`[data-rule="${button.getAttribute("data-rule")}"]`);
+      card?.scrollIntoView({ block: "center" });
+      if (card instanceof HTMLElement) card.focus();
+    });
+  });
+  void result;
 }
 
 document.getElementById("run").addEventListener("click", () => {
   void run();
 });
-document.getElementById("edit-source").addEventListener("click", showEditor);
 document.getElementById("choose-file").addEventListener("click", () => document.getElementById("file").click());
+document.getElementById("toggle-source").addEventListener("click", () => {
+  const expanded = editor.classList.toggle("expanded");
+  document.getElementById("toggle-source").setAttribute("aria-expanded", expanded ? "true" : "false");
+  document.getElementById("toggle-source").textContent = expanded ? "Collapse source" : "Expand source";
+});
 document.getElementById("file").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -286,6 +599,36 @@ drop.addEventListener("drop", async (event) => {
   fileName = file.name;
   source.value = await file.text();
   await run();
+});
+
+for (const tab of ["report", "preview", "source", "inventory"]) {
+  document.getElementById(`tab-${tab}`).addEventListener("click", () => showTab(tab));
+}
+document.querySelector(".tabs").addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+  const tabs = ["report", "preview", "source", "inventory"];
+  const current = tabs.findIndex((tab) => document.getElementById(`tab-${tab}`).getAttribute("aria-selected") === "true");
+  const next = event.key === "ArrowRight" ? (current + 1) % tabs.length : (current + tabs.length - 1) % tabs.length;
+  showTab(tabs[next]);
+  document.getElementById(`tab-${tabs[next]}`).focus();
+});
+
+document.getElementById("report").addEventListener("click", async (event) => {
+  const jump = event.target.closest(".line-jump");
+  if (jump) {
+    showTab("source");
+    renderSource(lastHtml, Number(jump.dataset.line));
+    return;
+  }
+  const copy = event.target.closest(".copy-fix");
+  if (!copy) return;
+  const value = copy.getAttribute("data-copy") ?? "";
+  try {
+    await navigator.clipboard.writeText(value);
+    copy.textContent = "Copied";
+  } catch {
+    copy.textContent = "Copy failed";
+  }
 });
 
 document.getElementById("preview-desktop").addEventListener("click", () => {
@@ -315,28 +658,48 @@ document.getElementById("theme").addEventListener("click", () => {
 document.getElementById("export-json").addEventListener("click", () => {
   const payload = exportPayload();
   if (!payload) return;
-  download("mail-gauge-report.json", new Blob([JSON.stringify(payload.result, null, 2)], { type: "application/json" }));
+  download("mail-gauge-report.json", new Blob([JSON.stringify({ ...payload.result, score: payload.score, grade: payload.grade, inventory: payload.inventory }, null, 2)], { type: "application/json" }));
 });
-
 document.getElementById("export-html").addEventListener("click", () => {
   const payload = exportPayload();
   if (!payload) return;
-  download("mail-gauge-report.html", new Blob([formatHtml([payload.result])], { type: "text/html" }));
+  download("mail-gauge-report.html", new Blob([`${formatHtml([payload.result])}${inventoryHtml(payload.inventory)}`], { type: "text/html" }));
 });
-
 document.getElementById("export-pdf").addEventListener("click", () => {
   const payload = exportPayload();
   if (!payload) return;
   download("mail-gauge-report.pdf", buildPdf(payload));
 });
 
+document.getElementById("download-fixed").addEventListener("click", () => {
+  if (!pendingFix) return;
+  const box = document.getElementById("fix-preview");
+  box.hidden = false;
+  box.classList.remove("hidden");
+  if (!pendingFix.changes.length) {
+    box.innerHTML = "<p>No safe automatic fixes apply to this HTML.</p>";
+    return;
+  }
+  if (box.dataset.confirmed === "yes") {
+    download(fileName.replace(/\.html?$/i, "") + ".fixed.html", new Blob([pendingFix.html], { type: "text/html" }));
+    box.dataset.confirmed = "";
+    return;
+  }
+  box.innerHTML = `<p>These safe fixes will be applied:</p><ul>${pendingFix.changes.map((change) => `<li>${escapeHtml(change)}</li>`).join("")}</ul><button id="confirm-fix" type="button">Download fixed HTML</button>`;
+  document.getElementById("confirm-fix").addEventListener("click", () => {
+    box.dataset.confirmed = "yes";
+    download(fileName.replace(/\.html?$/i, "") + ".fixed.html", new Blob([pendingFix.html], { type: "text/html" }));
+  });
+});
+
+remember.addEventListener("change", persist);
+source.addEventListener("input", persist);
+
 async function loadSamples() {
   const response = await fetch("./samples/index.json");
   const samples = await response.json();
   const host = document.getElementById("samples");
-  host.innerHTML = samples
-    .map((sample) => `<button type="button" data-sample="${escapeHtml(sample.file)}">${escapeHtml(sample.label)}</button>`)
-    .join("");
+  host.innerHTML = samples.map((sample) => `<button type="button" data-sample="${escapeHtml(sample.file)}">${escapeHtml(sample.label)}</button>`).join("");
   host.addEventListener("click", async (event) => {
     const button = event.target.closest("button");
     if (!button) return;
@@ -352,4 +715,22 @@ async function loadSamples() {
   });
 }
 
+function restore() {
+  remember.checked = false;
+  const raw = localStorage.getItem(STORE_KEY);
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw);
+    remember.checked = true;
+    source.value = saved.html ?? "";
+    subject.value = saved.subject ?? "";
+    preheader.value = saved.preheader ?? "";
+    fileName = saved.fileName ?? "playground.html";
+  } catch {
+    localStorage.removeItem(STORE_KEY);
+  }
+}
+
+showTab("source");
+restore();
 void loadSamples();
