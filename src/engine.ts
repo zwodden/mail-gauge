@@ -197,7 +197,7 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
       }
       findings.push({
         ruleId: rule.meta.id,
-        severity: (draft.severity ?? severity) as Severity,
+        severity: (ctx.config.rules[rule.meta.id] ?? draft.severity ?? severity) as Severity,
         message: draft.message,
         fix: draft.fix ?? rule.meta.fix,
         file: ctx.file,
@@ -227,7 +227,10 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
 export async function runRule(ruleId: string, html: string, options: CheckOptions = {}): Promise<Finding[]> {
   const result = await checkHtml(html, {
     ...options,
-    rules: Object.fromEntries(builtinRules.concat(options.customRules ?? []).map((rule) => [rule.meta.id, rule.meta.id === ruleId ? rule.meta.severity : "off"])),
+    rules: {
+      ...Object.fromEntries(builtinRules.concat(options.customRules ?? []).filter((rule) => rule.meta.id !== ruleId).map((rule) => [rule.meta.id, "off"])),
+      ...(options.rules?.[ruleId] ? { [ruleId]: options.rules[ruleId] } : {}),
+    },
   });
   return result.findings.filter((finding) => finding.ruleId === ruleId);
 }
