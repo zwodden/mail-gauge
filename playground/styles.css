@@ -397,3 +397,65 @@ textarea#source, .source-view {
   .workspace { display: block; }
   .report-card { display: block !important; box-shadow: none; }
 }
+
+/* Workspace usability: keep the editor and results close, with compact setup. */
+@media screen {
+  .wrap { width: min(1600px, calc(100% - 2rem)); }
+  .header-row { padding: .75rem 0; }
+  .header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  .tagline { font-size: .875rem; }
+  .brand { min-width: 0; }
+  .mark { flex-shrink: 0; }
+  main { gap: .75rem; padding-top: .85rem; }
+  .card { min-width: 0; box-shadow: none; border-radius: 12px; }
+  .card h2 { font-size: 1.125rem; }
+  button { border-radius: 8px; min-height: 40px; }
+  button:not(:disabled):hover { border-color: var(--brand); }
+  .drop { margin: 0; padding: .65rem .85rem; }
+  .drop span { display: block; font-size: .85rem; color: var(--muted); }
+  .fields { margin: 0; }
+  .remember { margin: 0; font-size: .85rem; }
+  .intake { display: grid; gap: .75rem; align-items: center; }
+  .intake h2 { margin: 0; }
+  .toolbar { gap: .5rem; }
+  .toolbar .primary { padding-inline: 1.5rem; }
+  .tabs { padding: .25rem; background: var(--bg-elev); border: 1px solid var(--line); border-radius: 10px; }
+  .tabs button { flex: 1 1 auto; border-color: transparent; }
+  .tabs button[aria-selected="true"] { background: var(--brand); color: var(--brand-ink); }
+  .panel-head { justify-content: space-between; margin-bottom: .5rem; }
+  .panel-head h2 { margin: 0; }
+  .editor { margin-top: .4rem; }
+  .editor, .source-view, textarea#source { height: clamp(360px, 55vh, 680px); max-height: none; }
+  .report-card, .inventory-card { overflow-wrap: anywhere; }
+  .exports { margin-bottom: .75rem; }
+  .exports button, .preview-tools button { font-size: .85rem; }
+  .preview-tools { margin-bottom: .75rem; }
+  .preview-frame.mobile iframe { max-width: 100%; }
+  .summary-bar { position: static; }
+  .bar { grid-template-columns: minmax(6rem, 8rem) minmax(0, 1fr) 2.2rem; }
+  .inventory-card table { table-layout: fixed; overflow-wrap: anywhere; }
+  .filters label { min-width: min(9rem, 100%); }
+  .fix-preview { grid-column: 1 / -1; margin: 0; }
+}
+@media screen and (min-width: 901px) {
+  .intake { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .intake h2, .toolbar { grid-column: 1 / -1; }
+  .intake .drop { grid-column: 1; grid-row: 2; }
+  .intake .samples { grid-column: 1; grid-row: 3; }
+  .intake .fields { grid-column: 2; grid-row: 2; }
+  .intake .remember { grid-column: 2; grid-row: 3; }
+  .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .workspace.show-report .source-card { position: sticky; top: .75rem; }
+  .workspace.show-source { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+@media screen and (max-width: 600px) {
+  .wrap { width: calc(100% - 1rem); }
+  .card { padding: .8rem; }
+  .header-row { gap: .65rem; }
+  .tabs { gap: .2rem; }
+  .tabs button { padding: .5rem .35rem; font-size: .85rem; }
+  .toolbar .primary { flex: 1 1 100%; }
+  .toolbar button:not(.primary) { flex: 1 1 auto; }
+  .editor, .source-view, textarea#source { height: 45vh; min-height: 260px; }
+  .exports button { flex: 1 1 auto; }
+}
