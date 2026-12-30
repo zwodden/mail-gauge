@@ -40,6 +40,17 @@ describe("0.2 review features", () => {
     expect(issues.some((issue) => issue.message.includes('dir="rtl"'))).toBe(true);
   });
 
+  it("does not mistake hidden text, comment markup or same-language copy for untranslated content", () => {
+    const reference = '<html lang="en-US"><p>Original campaign sentence with a long offer description.</p><p>₹48</p><a href=https://example.com/offer>Offer</a></html>';
+    const localized = '<html lang="fr"><!-- Original campaign sentence with a long offer description. <a href="https://fake.example"> --><script>Original campaign sentence with a long offer description.</script><p>Une offre en français.</p><p>₹480</p><a href="https://example.com/offer">Offre</a></html>';
+    const findings = auditLocales([{file:"reference",html:reference},{file:"localized",html:localized}], "reference");
+    expect(findings.some((item) => item.message.includes("Prices or numbers differ"))).toBe(true);
+    expect(findings.some((item) => item.message.includes("Untranslated leftover"))).toBe(false);
+    expect(findings.some((item) => item.message.includes("Missing link") || item.message.includes("Extra link"))).toBe(false);
+    expect(auditLocales([{file:"reference",html:reference},{file:"localized",html:reference.replace("en-US","en-GB")}])).toHaveLength(0);
+    expect(auditLocales([{file:"reference",html:reference},{file:"localized",html:'<!-- <html lang="ar" dir="rtl"> --><p>Text</p>'}]).some((item) => item.message.includes("missing html lang"))).toBe(true);
+  });
+
   it("applies a declarative team policy", async () => {
     const result = await checkHtml('<!DOCTYPE html><html lang="en"><body><p>We guarantee delivery.</p><a href="https://offers.example.net/deal">Deal</a></body></html>', {
       scenarios: false,

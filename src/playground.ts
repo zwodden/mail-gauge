@@ -1,3 +1,4 @@
+export { auditLocales } from "./locale/audit.js";
 export { compareLandingContent } from "./landing/facts.js";
 export { scanTemplates, isPersonalizationField } from "./templating/scan.js";
 export { applyScenario } from "./templating/scenarios.js";
