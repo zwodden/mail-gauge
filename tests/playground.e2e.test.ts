@@ -266,9 +266,9 @@ describe("playground e2e", () => {
       await page.locator("#score").waitFor();
       await page.getByRole("button", { name: "Skip animation" }).click();
       expect(await page.locator(".rule-card[data-rule='policy-utm']").innerText()).toContain('utm_medium "eXmail"');
-      expect(await page.locator(".check[data-rule='policy-footer-link']").innerText()).toContain("skipped");
-      expect(await page.locator(".check[data-rule='policy-banned-word']").innerText()).toContain("skipped");
-      expect(await page.locator(".check[data-rule='policy-approved-domain']").innerText()).toContain("passed");
+      expect(await page.locator(".check[data-rule='policy-footer-link']").innerText()).toMatch(/skipped/i);
+      expect(await page.locator(".check[data-rule='policy-banned-word']").innerText()).toMatch(/skipped/i);
+      expect(await page.locator(".check[data-rule='policy-approved-domain']").innerText()).toMatch(/passed/i);
       expect(await page.evaluate(() => localStorage.getItem("mail-gauge-playground"))).not.toContain("e.mail");
       const downloadPromise = page.waitForEvent("download");
       await page.getByRole("button", { name: "Export JSON" }).click();
