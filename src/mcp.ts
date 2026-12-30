@@ -22,7 +22,7 @@ async function handle(request: RpcRequest): Promise<void> {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "mail-gauge", version: "0.3.0" },
+        serverInfo: { name: "mail-gauge", version: "0.5.0" },
       },
     });
     return;

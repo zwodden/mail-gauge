@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- README rewritten as the v0.5.0 usage guide
+- VS Code extension version set to 0.5.0
+
 ## 0.5.0 — 2026-12-30
 
 - `mail-gauge render` sends through the user's SMTP or ESP API and captures screenshots through pluggable adapters
