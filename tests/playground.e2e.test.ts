@@ -649,6 +649,49 @@ describe("playground e2e", () => {
     }
   });
 
+  it("opens any review tool directly from the navigation and preserves in-tab input", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({viewport:{width:1280,height:900}});
+      await page.goto(server.url, {waitUntil:"networkidle"});
+      const links = page.locator("[data-review-link]");
+      expect(await links.count()).toBe(10);
+      for (const link of await links.all()) {
+        const hash = await link.getAttribute("href");
+        await link.click();
+        expect(new URL(page.url()).hash).toBe(hash);
+        expect(await page.locator(hash!).getAttribute("open")).not.toBeNull();
+        expect(await page.locator(hash!).isVisible()).toBe(true);
+        expect(await link.getAttribute("aria-current")).toBe("location");
+        expect(await page.locator(hash! + " > summary").evaluate((node) => document.activeElement === node)).toBe(true);
+      }
+      await page.locator('[data-review-link][href="#ab-tool"]').click();
+      await page.locator("#ab-variant").fill("fictional alternate");
+      await page.locator('[data-review-link][href="#experiment-tool"]').click();
+      expect(await page.locator("#ab-tool").isVisible()).toBe(false);
+      await page.locator('[data-review-link][href="#ab-tool"]').click();
+      expect(await page.locator("#ab-variant").inputValue()).toBe("fictional alternate");
+      await page.goBack();
+      expect(await page.locator("#experiment-tool").isVisible()).toBe(true);
+      await page.locator(".review-nav-all").click();
+      expect(await page.locator("#tool-filter-status").innerText()).toBe("10 tools");
+      await page.setViewportSize({width:375,height:812});
+      await page.goto(server.url + "#experiment-tool", {waitUntil:"networkidle"});
+      expect(await page.locator("#experiment-tool").getAttribute("open")).not.toBeNull();
+      expect(await page.locator("#experiment-tool").isVisible()).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.locator('[data-review-link][href="#ab-tool"]').click();
+      expect(await page.locator("#ab-variant").isVisible()).toBe(true);
+      await page.locator("#review-navigation > summary").click();
+      expect(await page.locator('[data-review-link][href="#ab-tool"]').isVisible()).toBe(false);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("compares approved versions locally and invalidates changed source", async () => {
     if (!requireBrowser) return;
     const server = await startServer();
