@@ -839,6 +839,27 @@ document.getElementById("received-compare").addEventListener("click", () => {
   }
 });
 
+document.getElementById("tools-back-source").addEventListener("click", (event) => {
+  event.preventDefault();
+  showTab("source");
+  document.getElementById("source-panel").scrollIntoView({block:"start"});
+  (source.classList.contains("hidden") ? sourceView : source).focus({preventScroll:true});
+});
+const toolFilters = [...document.querySelectorAll("[data-tool-filter]")];
+const toolGroups = [...document.querySelectorAll("[data-tool-group]")];
+const toolFilterStatus = document.getElementById("tool-filter-status");
+for (const button of toolFilters) button.addEventListener("click", () => {
+  const selected = button.dataset.toolFilter;
+  let count = 0;
+  for (const candidate of toolFilters) candidate.setAttribute("aria-pressed", String(candidate === button));
+  for (const group of toolGroups) {
+    const visible = selected === "all" || group.dataset.toolGroup === selected;
+    group.hidden = !visible;
+    if (visible) count += group.querySelectorAll("details").length;
+  }
+  toolFilterStatus.textContent = count + (count === 1 ? " tool" : " tools");
+});
+
 const versionApproved = document.getElementById("version-approved");
 const versionStatus = document.getElementById("version-status");
 const versionResults = document.getElementById("version-results");

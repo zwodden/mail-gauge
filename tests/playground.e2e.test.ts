@@ -522,6 +522,37 @@ describe("playground e2e", () => {
     }
   });
 
+  it("groups optional tools below the primary workspace and preserves values while filtering", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({viewport:{width:375,height:812}});
+      await page.goto(server.url, {waitUntil:"networkidle"});
+      expect(await page.locator(".intake #brief-tool").count()).toBe(1);
+      expect(await page.locator(".intake #policy-tool").count()).toBe(1);
+      expect(await page.locator(".intake #journey-tool").count()).toBe(0);
+      expect(await page.locator("#review-tools details").count()).toBe(10);
+      await page.locator(".toolbar-tools").click();
+      await page.locator('[data-tool-filter="audience"]').click();
+      expect(await page.locator("#tool-filter-status").innerText()).toBe("2 tools");
+      expect(await page.locator("#journey-tool").isVisible()).toBe(true);
+      expect(await page.locator("#version-tool").isVisible()).toBe(false);
+      await page.locator("#audience-tool summary").click();
+      await page.locator("#audience-target").fill("fictional-sample");
+      await page.locator('[data-tool-filter="measurement"]').click();
+      expect(await page.locator("#tool-filter-status").innerText()).toBe("1 tool");
+      expect(await page.locator("#experiment-tool").isVisible()).toBe(true);
+      await page.locator('[data-tool-filter="all"]').click();
+      expect(await page.locator("#tool-filter-status").innerText()).toBe("10 tools");
+      expect(await page.locator("#audience-target").inputValue()).toBe("fictional-sample");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("compares approved versions locally and invalidates changed source", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

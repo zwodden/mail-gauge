@@ -660,3 +660,26 @@ textarea#source, .source-view {
 .journey-step { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: .65rem; }
 .journey-step legend { font-size: .83rem; font-weight: 600; padding: 0 .3rem; }
 .journey-step .journey-remove { margin-top: .5rem; font-size: .75rem; }
+
+/* Keep the core scan above the optional campaign review tools. */
+.review-tools { margin-top: 1rem; scroll-margin-top: 1rem; }
+.review-tools-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+.review-tools-heading h2 { margin:0; }
+.review-tools > p { font-size:.875rem; margin:.65rem 0; }
+.tool-filters { display:flex; flex-wrap:wrap; gap:.4rem; }
+.tool-filters button { font-size:.8rem; min-height:40px; }
+.tool-filters button[aria-pressed="true"] { border-color:var(--brand); background:var(--pass-bg); color:var(--pass); font-weight:600; }
+.tool-filter-status { font-size:.75rem !important; }
+.tool-group { display:grid; grid-template-columns:minmax(0,1fr); gap:.55rem; margin-top:1rem; min-width:0; }
+.tool-group[hidden] { display:none !important; }
+.tool-group > h3 { grid-column:1/-1; font-size:.9rem; margin:0 !important; }
+.tool-group > details { grid-column:1/-1; min-width:0; }
+.tools-jump { display:inline-flex; align-items:center; color:var(--brand); font-size:.85rem; font-weight:600; text-decoration:none; min-height:40px; }
+.tools-jump:hover { text-decoration:underline; }
+.workspace-sidebar .tools-jump { padding:.35rem .6rem; }
+.toolbar-tools { padding-inline:.5rem; }
+@media (min-width:1150px) {
+  .tool-group { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tool-group > details:not([open]) { grid-column:auto; }
+}
+@media print { .review-tools, .tools-jump { display:none !important; } }

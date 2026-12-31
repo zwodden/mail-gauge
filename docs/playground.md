@@ -35,6 +35,10 @@ Open **Inbox preview** in Campaign setup to see a local approximation of sender 
 
 Open **Campaign brief** to enter expected dates, prices, offer codes, link destinations, required/forbidden text and an optional expiration date. Enter one value per line. Rechecking uses the existing `brief-match` rule; an empty brief is skipped, not counted as a pass. These are source-level checks and do not prove the content is visible or that a destination works. Edits invalidate the current report. Brief values are not remembered even when **Remember last email** is selected. Detailed exports can contain brief values; the default share-safe summary omits them.
 
+### Review tools navigation
+
+Campaign brief and team policy stay in Campaign setup because their requirements apply to the main scan. Other specialist checks live in **Review tools**, below the core workspace. Use its category filters to narrow by content and variants, delivery and destinations, audience and journey, or measurement. Filter changes preserve current in-tab inputs, and no selections are persisted. The sidebar and the main scan toolbar link directly to Review tools.
+
 ### A/B source comparison
 
 Open **A/B source comparison** to compare the current HTML source (variant A) with pasted variant B. Optionally enter up to 20 literal markers associated with intended changes. The existing line-position comparator flags changes that do not contain a marker; a marker match is not proof that an entire line change is intended. Additions or deletions can shift line positions. This does not evaluate test metrics or real-client rendering. Both inputs are processed locally; variant B and markers are not remembered or exported. Changes to either variant invalidate comparison results.
