@@ -289,6 +289,23 @@ function renderSummary(result, scored) {
   `;
 }
 
+function coverageRows(result) {
+  const { inputs, rulesRun } = result.coverage;
+  return [
+    ["Source HTML", inputs.html ? "Supplied" : "Not supplied"],
+    ["Subject", inputs.subject ? "Supplied" : "Not supplied"],
+    ["Preheader", inputs.preheader ? "Supplied" : "Not supplied"],
+    ["Plain-text alternative", inputs.text ? "Supplied" : "Not supplied"],
+    ["Detected ESP syntax", result.detectedEsp.join(", ") || "None detected"],
+    ["Synthetic personalization", rulesRun.some((id) => id.startsWith("template-scenario-")) ? "Source-based synthetic checks ran; no ESP execution" : "Not run"],
+    ["Live destinations", rulesRun.includes("link-live") ? "Opt-in check ran" : "Not checked"],
+    ["Received message headers", inputs.headers ? "Supplied" : "Not supplied"],
+    ["DNS and message authentication", inputs.auth ? "Opt-in checks requested; see findings" : "Not verified"],
+    ["Browser layout checks", inputs.browser ? "Opt-in checks requested" : "Not run; preview is an approximation"],
+    ["Actual email-client rendering / inbox placement", "Not verified"],
+  ];
+}
+
 function renderReport(result) {
   const scored = scoreFindings(result.findings, catalog);
   const rules = groupedRules(result.findings);
@@ -316,6 +333,13 @@ function renderReport(result) {
           : "<p>No scoring issues.</p>"
       }
     </section>
+    <details class="evidence-coverage" id="evidence-coverage">
+      <summary>Evidence and coverage · ${result.coverage.rulesRun.length} rules run, ${result.coverage.rulesSkipped.length} skipped</summary>
+      <p class="muted">A passed check means that an applicable rule ran and reported no issue, not that the email is certified.</p>
+      <dl class="coverage-grid">${coverageRows(result).map(([name, value]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
+      <h4>Outside this checker's coverage</h4>
+      <ul>${result.coverage.notCovered.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+    </details>
     <div class="filters">
       <label>Severity
         <select id="filter-severity">
@@ -368,27 +392,18 @@ function renderReport(result) {
       .map((rule) => {
         const meta = catalog.get(rule.ruleId);
         const open = rule.severity === "error" ? " open" : "";
-        const occurrences = rule.findings
-          .map(
-            (finding) => `<div class="occurrence">
-              <button class="line-jump" type="button" data-line="${finding.line}">Line ${finding.line}</button>
-              <code class="snippet">${escapeHtml(finding.snippet || finding.message)}</code>
-              <button class="copy-fix" type="button" data-copy="${escapeHtml(finding.snippet || finding.fix)}">Copy fix</button>
-            </div>`,
-          )
-          .join("");
-        const partial = rule.severity === "warning" ? rule.findings.slice(0, 2) : rule.findings;
-        const partialHtml =
-          rule.severity === "warning"
-            ? partial
-                .map(
-                  (finding) => `<div class="occurrence">
-                    <button class="line-jump" type="button" data-line="${finding.line}">Line ${finding.line}</button>
-                    <code class="snippet">${escapeHtml(finding.snippet || finding.message)}</code>
-                  </div>`,
-                )
-                .join("")
-            : "";
+        const occurrenceMarkup = (finding, withCopy) => `<div class="occurrence">
+          <button class="line-jump" type="button" data-line="${finding.line}">Line ${finding.line}</button>
+          <div class="occurrence-evidence">
+            <p>${escapeHtml(finding.message)}</p>
+            ${finding.clients?.length ? `<p class="muted">Target clients: ${finding.clients.map((id) => escapeHtml(clientLabels.get(id) ?? id)).join(", ")}</p>` : ""}
+            ${finding.scenario ? `<p class="muted">Synthetic scenario: ${escapeHtml(finding.scenario)}</p>` : ""}
+            ${finding.snippet ? `<code class="snippet">${escapeHtml(finding.snippet)}</code>` : ""}
+            ${withCopy ? `<button class="copy-fix" type="button" data-copy="${escapeHtml(finding.fix)}">Copy fix</button>` : ""}
+          </div>
+        </div>`;
+        const occurrences = rule.findings.map((finding) => occurrenceMarkup(finding, true)).join("");
+        const partialHtml = rule.severity === "warning" ? rule.findings.slice(0, 2).map((finding) => occurrenceMarkup(finding, false)).join("") : "";
         return `<article class="rule-card finding ${rule.severity}" data-rule="${escapeHtml(rule.ruleId)}" tabindex="-1">
           <div class="finding-top">
             <span class="badge ${rule.severity}">${escapeHtml(rule.severity)}</span>
@@ -398,6 +413,7 @@ function renderReport(result) {
           <p>${escapeHtml(rule.findings[0].message)}</p>
           <p class="why">Why it matters: ${escapeHtml(meta?.rationale ?? rule.findings[0].message)}</p>
           <p class="fix">How to fix: ${escapeHtml(rule.findings[0].fix)}</p>
+          ${meta?.limitations ? `<p class="muted rule-limitations">Limitation: ${escapeHtml(meta.limitations)}</p>` : ""}
           <button class="copy-fix" type="button" data-copy="${escapeHtml(rule.findings[0].fix)}">Copy fix</button>
           <a href="https://github.com/zwodden/premailcheck/blob/main/docs/rules/${encodeURIComponent(rule.ruleId)}.md" target="_blank" rel="noreferrer">Rule doc</a>
           ${partialHtml}
@@ -1293,12 +1309,14 @@ function exportPayload() {
       ruleId: rule.ruleId,
       severity: rule.severity,
       why: catalog.get(rule.ruleId)?.rationale ?? "",
+      limitations: catalog.get(rule.ruleId)?.limitations ?? "",
       fix: rule.findings[0]?.fix ?? "",
-      occurrences: rule.findings.map((finding) => ({ line: finding.line, snippet: finding.snippet ?? "", message: finding.message })),
+      occurrences: rule.findings.map((finding) => ({ line: finding.line, snippet: finding.snippet ?? "", message: finding.message, fix: finding.fix, clients: finding.clients, scenario: finding.scenario })),
     })),
     passedChecks: rows.filter((row) => row.status === "passed").map((row) => row.id),
     inventory: lastInventory,
     result: lastResult,
+    coverageRows: coverageRows(lastResult),
     compatibilityScope: `Targets: ${lastResult.coverage.clients.map((id) => clientLabels.get(id) ?? id).join(", ") || "None"}; ${campaignCompat.selectedOptions[0].textContent}; bundled Can I email data: ${snapshotDate}. Unknown support is not verified; other client safeguards are independent.`,
   };
 }
@@ -1309,9 +1327,10 @@ function styledReport(p) {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PreMailCheck QA report</title><style>
   *{box-sizing:border-box}body{font:15px/1.6 Geist, "Segoe UI", system-ui, sans-serif;color:#111827;background:#FAF9F6;margin:0}main{max-width:1000px;margin:auto;padding:24px}header,section,article{background:white;border:1px solid #E5E5E0;border-radius:10px;padding:20px;margin-bottom:16px}header{border-top:6px solid #059669}h1,h2,h3,p{margin:0 0 12px}small{color:#57534E}.metrics{display:flex;flex-wrap:wrap;gap:24px}.metrics strong{display:block;font-size:28px}.error{border-left:5px solid #B91C1C}.warning{border-left:5px solid #92400E}.info{border-left:5px solid #57534E}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#FAF9F6;padding:12px}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:8px;border-bottom:1px solid #E5E5E0;overflow-wrap:anywhere;text-align:left}progress{width:100%;accent-color:#059669} @media print{body{background:white}main{padding:0}article{break-inside:avoid}header,section,article{box-shadow:none}}
   </style><main><header><small>PREMAILCHECK / EMAIL PREFLIGHT</small><h1>${p.shareSafe ? "Share-safe email quality summary" : "Email quality report"}</h1><p>${e(p.fileName)} · ${e(p.date)} · v${e(p.version)}</p><div class="metrics"><div><strong>${e(String(p.score))}/100</strong>Score · ${e(p.grade)}</div><div><strong>${p.passed}</strong>Passed checks</div><div><strong>${p.issues}</strong>Failed checks</div><div><strong>${p.skipped}</strong>Skipped checks</div></div><p>Static analysis is not proof of inbox placement, actual email-client rendering, or legal compliance.</p>${p.compatibilityScope ? `<p>Compatibility: ${e(p.compatibilityScope)}</p>` : "<p>Target-client scope omitted in this summary.</p>"}${p.shareSafe ? `<p>${p.blocking ? "Blocking findings detected." : "No blocking findings detected."} Source-derived details omitted. Review before sharing. ${p.inventoryCounts ? `Inventory: ${p.inventoryCounts.links} links, ${p.inventoryCounts.images} images.` : ""} ${p.omittedRules ? `${p.omittedRules} unrecognized rule groups omitted.` : ""}</p>` : "<p>Detailed report may contain sensitive campaign data. Review before sharing.</p>"}</header>
+  ${p.coverageRows ? `<section><h2>Evidence and coverage</h2><p>Passed means a rule ran and no issue was reported, not certification.</p><table><tbody>${p.coverageRows.map(([name,value]) => `<tr><th scope="row">${e(name)}</th><td>${e(value)}</td></tr>`).join("")}</tbody></table><h3>Not covered</h3><ul>${(p.result.coverage.notCovered ?? []).map(item=>`<li>${e(item)}</li>`).join("")}</ul></section>` : ""}
   <section><h2>Category breakdown</h2>${p.categories.map(c=>`<p>${e(String(c.category))}: ${e(String(c.score))}/100 <progress max="100" value="${Number(c.score)}"></progress></p>`).join("")}</section>
   <section><h2>Recommended priorities</h2>${p.topFixes.length?p.topFixes.map(f=>`<p><strong>${e(f.ruleId)}</strong> — ${e(f.fix || "Review the finding below.")} (potential score recovery: ${f.points})</p>`).join(""):"<p>No scored fixes identified.</p>"}</section>
-  <h2>Detailed findings</h2>${sorted.map(r=>`<article class="${e(r.severity)}"><small>${e(r.severity.toUpperCase())}</small><h3>${e(r.ruleId)}</h3><p>${e(r.why)}</p><p><strong>Recommended fix:</strong> ${e(r.fix || "Review the affected markup and rule documentation.")}</p>${r.occurrences.map(o=>`<p>Line ${e(String(o.line))}: ${e(o.message)}</p>${o.snippet?`<pre>${e(o.snippet)}</pre>`:""}`).join("")}</article>`).join("") || "<p>No findings.</p>"}
+  <h2>Detailed findings</h2>${sorted.map(r=>`<article class="${e(r.severity)}"><small>${e(r.severity.toUpperCase())}</small><h3>${e(r.ruleId)}</h3><p>${e(r.why)}</p><p><strong>Recommended fix:</strong> ${e(r.fix || "Review the affected markup and rule documentation.")}</p>${r.limitations ? `<p><strong>Limitation:</strong> ${e(r.limitations)}</p>` : ""}${r.occurrences.map(o=>`<p>Line ${e(String(o.line))}: ${e(o.message)}</p>${o.clients?.length ? `<p>Target clients: ${e(o.clients.join(", "))}</p>` : ""}${o.scenario ? `<p>Synthetic scenario: ${e(o.scenario)}</p>` : ""}${o.fix && o.fix !== r.fix ? `<p>Fix: ${e(o.fix)}</p>` : ""}${o.snippet?`<pre>${e(o.snippet)}</pre>`:""}`).join("")}</article>`).join("") || "<p>No findings.</p>"}
   <section><h2>Passed checks</h2><p>${p.passedChecks.map(e).join(", ") || "None"}</p><h2>Skipped checks</h2>${(p.result.coverage.rulesSkipped || []).map(r=>`<p>${e(r.id)} — ${e(r.reason)}</p>`).join("")}</section>${inventoryHtml(p.inventory)}</main></html>`;
 }
 

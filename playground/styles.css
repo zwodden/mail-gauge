@@ -623,6 +623,16 @@ textarea#source, .source-view {
 .brief-grid textarea { resize: vertical; min-height: 4rem; }
 .brief-grid input { min-width: 0; }
 .client-targets { min-width: 0; margin: .8rem 0 0; padding: .6rem .75rem .75rem; border: 1px solid var(--line); border-radius: var(--pmc-radius-sm); }
+.evidence-coverage { border: 1px solid var(--line); border-radius: var(--pmc-radius-sm); padding: .75rem; margin: .75rem 0; font-size: .8rem; }
+.evidence-coverage summary { cursor: pointer; font-weight: 600; }
+.coverage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: .75rem 0; }
+.coverage-grid div { min-width: 0; }
+.coverage-grid dt { font-weight: 600; }
+.coverage-grid dd { color: var(--muted); margin: .15rem 0 0; overflow-wrap: anywhere; }
+.evidence-coverage ul { padding-left: 1.1rem; }
+.occurrence-evidence { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.occurrence-evidence p { margin: 0 0 .25rem; }
+@media screen and (max-width: 440px) { .coverage-grid { grid-template-columns: minmax(0, 1fr); } }
 .client-targets legend { padding: 0 .35rem; font-size: .875rem; font-weight: 600; }
 .client-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem .75rem; }
 .client-options label { display: flex; align-items: center; gap: .5rem; min-width: 0; font-size: .8rem; font-weight: 400; }
