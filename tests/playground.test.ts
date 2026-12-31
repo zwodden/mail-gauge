@@ -72,3 +72,24 @@ describe("playground assets", () => {
     expect(text).toContain("%%EOF");
   });
 });
+
+describe("PDF text boundaries", () => {
+  it("wraps wide ASCII and preserves non-ASCII code points explicitly", async () => {
+    const wide = "W".repeat(120);
+    const report = {
+      fileName: "தமிழ் हिन्दी 日本語 🙂.html", date: "2026-12-31", version: "0.6.0",
+      score: 80, grade: "B", passed: 0, issues: 1, skipped: 0,
+      rules: [{ ruleId: "example", severity: "warning", occurrences: [{ line: 1, message: wide }] }],
+      passedChecks: [],
+    };
+    const text = await buildPdf(report).text();
+    expect(text).toContain("[U+0BA4]");
+    expect(text).toContain("[U+0939]");
+    expect(text).toContain("[U+65E5]");
+    expect(text).toContain("[U+1F642]");
+    expect(text).toContain("code-point markers");
+    const chunks = [...text.matchAll(/\((W+)\) Tj/g)].map((match) => match[1]);
+    expect(chunks.join("")).toBe(wide);
+    expect(Math.max(...chunks.map((chunk) => chunk.length))).toBeLessThanOrEqual(51);
+  });
+});
