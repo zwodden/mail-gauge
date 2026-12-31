@@ -37,3 +37,22 @@ it("distinguishes missing headers, quoted comments and real failures", async () 
   expect(findings[0]?.message).toContain("spf=fail");
   expect(findings[0]?.message).not.toContain("private@");
 });
+
+it("only reports platform and Marketo checks as run when applicable", async () => {
+  const html = shell("<p>Note</p>");
+  const plain = await checkHtml(html);
+  for (const id of ["platform-eloqua-syntax", "platform-sfmc-footer", "platform-hubspot-required", "platform-braze-syntax", "platform-klaviyo-unsubscribe", "platform-iterable-unsubscribe", "platform-pardot-hml", "marketo-element-id", "marketo-container", "marketo-module", "marketo-variable", "marketo-token-default"]) {
+    expect(plain.coverage.rulesRun).not.toContain(id);
+    expect(plain.coverage.rulesSkipped.some((item) => item.id === id && item.reason)).toBe(true);
+  }
+  const selected = await checkHtml(html, { esp: "hubspot" });
+  expect(selected.coverage.rulesRun).toContain("platform-hubspot-required");
+  expect(selected.findings.some((item) => item.ruleId === "platform-hubspot-required")).toBe(true);
+  const detected = await checkHtml(shell('<span class="eloquaemail"></span>'), { esp: "hubspot" });
+  expect(detected.coverage.rulesRun).toContain("platform-eloqua-syntax");
+  expect(detected.findings.some((item) => item.ruleId === "platform-eloqua-syntax")).toBe(true);
+  const token = await checkHtml(shell("<p>{{lead.First Name}}</p>"));
+  expect(token.coverage.rulesRun).toContain("marketo-token-default");
+  expect(token.coverage.rulesRun).not.toContain("marketo-element-id");
+  expect(token.findings.some((item) => item.ruleId === "marketo-token-default")).toBe(true);
+});

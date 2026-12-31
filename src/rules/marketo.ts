@@ -10,7 +10,7 @@ function classTokens(value: string | undefined): string[] {
   return (value ?? "").split(/\s+/).filter(Boolean);
 }
 
-function looksLikeMarketoTemplate(ctx: { source: string }): boolean {
+export function looksLikeMarketoTemplate(ctx: { source: string }): boolean {
   return /\b(?:mkto(?:Text|Img|Snippet|Module|Container|Video|String|List|Number|Color|Boolean|HTML)|mktEditable)\b/.test(ctx.source);
 }
 

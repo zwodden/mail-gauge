@@ -72,6 +72,37 @@
           <input id="preheader" name="preheader" type="text" autocomplete="off" placeholder="Optional preheader">
         </label>
       </div>
+      <details class="brief-tool" id="campaign-settings">
+        <summary>Check settings <span class="muted">Campaign type, email platform &amp; plain text</span></summary>
+        <p class="muted brief-help">Choose the rules for your campaign. Settings and plain text stay in this tab and are not remembered.</p>
+        <div class="brief-grid">
+          <label>Campaign profile
+            <select id="campaign-preset">
+              <option value="standard">Standard</option><option value="marketing">Marketing</option>
+              <option value="transactional">Transactional</option><option value="strict">Strict</option>
+            </select>
+          </label>
+          <label>Email platform
+            <select id="campaign-esp">
+              <option value="auto">Auto-detect</option><option value="generic">Generic HTML</option>
+              <option value="marketo">Adobe Marketo Engage</option><option value="eloqua">Oracle Eloqua</option>
+              <option value="ampscript">Salesforce Marketing Cloud</option><option value="pardot">Account Engagement (Pardot)</option>
+              <option value="hubspot">HubSpot</option><option value="braze">Braze</option>
+              <option value="klaviyo">Klaviyo</option><option value="iterable">Iterable</option>
+              <option value="mailchimp">Mailchimp</option><option value="liquid">Liquid</option>
+              <option value="handlebars">Handlebars</option><option value="velocity">Velocity</option>
+            </select>
+          </label>
+          <label>Compatibility checks
+            <select id="campaign-compat">
+              <option value="critical">Critical risks</option><option value="full">Full supported CSS checks</option>
+            </select>
+          </label>
+          <label>Plain-text part (optional)
+            <textarea id="campaign-text" maxlength="100000" rows="3" placeholder="Paste the actual plain-text alternative"></textarea>
+          </label>
+        </div>
+      </details>
       <details class="brief-tool" id="brief-tool">
         <summary>Campaign brief <span class="muted">Optional requirements</span></summary>
         <p class="muted brief-help">Check the email source against your approved copy and campaign details. Enter one item per line. Blank fields are skipped; values stay in this tab and are not remembered.</p>
