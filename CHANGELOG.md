@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased — PreMailCheck distribution preparation
+## 0.6.0 — release preparation (not yet published)
 
 - Branded repository, local web checker and categorized campaign review tools.
 - Audience safety, campaign journey, approved version and aggregate A/B outcome comparisons.
-- New preferred npm package identity and CLI/MCP entry points; existing command names, configuration and machine-readable contracts retained. VS Code accepts the new CLI override and falls back to existing installations. Registry publication remains pending.
+- New preferred npm package identity and CLI/MCP entry points; existing command names, configuration and machine-readable contracts retained. VS Code accepts the new CLI override and falls back to existing installations. Registry and marketplace publication remain pending.
+- Reproducible npm and VSIX package-artifact workflow; no publishing credentials or deployment included.
 
 ## 0.5.2 — 2026-12-30
 

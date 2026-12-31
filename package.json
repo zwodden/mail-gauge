@@ -1,6 +1,6 @@
 {
   "name": "premailcheck",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "PreMailCheck: privacy-first pre-send checker for HTML email templates.",
   "keywords": [
     "premailcheck",

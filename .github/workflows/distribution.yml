@@ -1,0 +1,50 @@
+name: Build distribution artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build:playground
+      - run: npm test
+      - name: Validate consistent package versions
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { PREMAILCHECK_VERSION } from "./dist/version.js";
+            const read = p => JSON.parse(readFileSync(p, "utf8"));
+            if ([read("package.json").version, read("package-lock.json").version, read("editors/vscode/package.json").version, readFileSync("playground/version.txt","utf8").trim()].some(v => v !== PREMAILCHECK_VERSION)) throw new Error("Version mismatch");
+            if (process.env.GITHUB_REF_TYPE === "tag" && process.env.GITHUB_REF_NAME !== "v" + PREMAILCHECK_VERSION) throw new Error("Tag does not match package version");
+          '
+      - name: Build npm tarball and VSIX (no publication)
+        shell: bash
+        run: |
+          target="$RUNNER_TEMP/premailcheck-artifacts"
+          mkdir -p "$target"
+          npm pack --ignore-scripts --pack-destination "$target"
+          npm install --prefix "$RUNNER_TEMP/vsce-tool" --ignore-scripts --no-audit --no-fund @vscode/vsce@4.1.1
+          version=$(node -p "require('./package.json').version")
+          (cd editors/vscode && "$RUNNER_TEMP/vsce-tool/node_modules/.bin/vsce" package --no-dependencies --out "$target/premailcheck-vscode-$version.vsix")
+          unzip -t "$target/premailcheck-vscode-$version.vsix"
+          tar -tzf "$target/premailcheck-$version.tgz" >/dev/null
+          (cd "$target" && sha256sum ./*.tgz ./*.vsix > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: premailcheck-distribution
+          path: ${{ runner.temp }}/premailcheck-artifacts/
+          if-no-files-found: error
+          retention-days: 7

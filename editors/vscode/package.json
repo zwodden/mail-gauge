@@ -2,7 +2,7 @@
   "name": "mail-gauge-vscode",
   "displayName": "PreMailCheck",
   "description": "PreMailCheck diagnostics for HTML email templates.",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "publisher": "zwodden",
   "engines": {
     "vscode": "^1.85.0"
