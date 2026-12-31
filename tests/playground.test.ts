@@ -48,6 +48,8 @@ describe("playground assets", () => {
         },
       ],
       passedChecks: ["html-lang"],
+      coverageRows: [["Received message headers", "Not supplied"]],
+      result: { coverage: { notCovered: ["Actual email-client rendering"], rulesSkipped: [{ id: "auth-results", reason: "Header not supplied" }] } },
       inventory: {
         links: [{ line: 4, type: "web", passed: true, url: "https://harborpine.example/notes" }],
         images: [],
@@ -57,6 +59,12 @@ describe("playground assets", () => {
     });
     const text = await blob.text();
     expect(text.startsWith("%PDF-1.4")).toBe(true);
+    expect(text).toContain("Evidence and coverage");
+    expect(text).toContain("Received message headers: Not supplied");
+    expect(text).toContain("Skipped checks");
+    expect(text).toContain("auth-results: Header not supplied");
+    expect(text).toContain("Not covered: Actual email-client rendering");
+    expect(text).toContain("Line 12: unencoded");
     expect(text).toContain("PreMailCheck");
     expect(text).toContain("welcome.html");
     expect(text).toContain("img-src-unencoded");

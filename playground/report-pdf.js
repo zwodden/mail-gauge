@@ -57,6 +57,11 @@ export function buildPdf(report) {
   push("Static analysis is not proof of actual email-client rendering, inbox placement or legal compliance.");
   if (report.compatibilityScope) push(`Compatibility: ${report.compatibilityScope}`);
   else if (report.shareSafe) push("Target-client scope omitted in this summary.");
+  if (report.coverageRows) {
+    push("Evidence and coverage", 13);
+    for (const [name, value] of report.coverageRows) push(`${name}: ${value}`);
+    for (const item of report.result?.coverage?.notCovered ?? []) push(`Not covered: ${item}`);
+  }
   push(`Score: ${report.score}  Grade: ${report.grade || ""}`);
   push(`${report.passed ?? 0} passed, ${report.issues ?? 0} issues, ${report.skipped ?? 0} skipped`);
   for (const category of report.categories ?? []) {
@@ -74,8 +79,13 @@ export function buildPdf(report) {
     push(`${rule.severity.toUpperCase()} ${rule.ruleId} (${rule.occurrences.length})`);
     if (rule.why) push(`Why: ${rule.why}`);
     if (rule.fix) push(`Fix: ${rule.fix}`);
+    if (rule.limitations) push(`Limitation: ${rule.limitations}`);
     for (const occurrence of rule.occurrences.slice(0, 8)) {
-      push(`  Line ${occurrence.line}: ${occurrence.snippet || occurrence.message}`);
+      push(`  Line ${occurrence.line}: ${occurrence.message}`);
+      if (occurrence.snippet) push(`  Source: ${occurrence.snippet}`);
+      if (occurrence.clients?.length) push(`  Target clients: ${occurrence.clients.join(", ")}`);
+      if (occurrence.scenario) push(`  Synthetic scenario: ${occurrence.scenario}`);
+      if (occurrence.fix && occurrence.fix !== rule.fix) push(`  Fix: ${occurrence.fix}`);
     }
     if (rule.occurrences.length > 8) push(`  ${rule.occurrences.length - 8} more occurrences`);
     gap();
@@ -83,6 +93,12 @@ export function buildPdf(report) {
 
   push("Passed checks", 13);
   push((report.passedChecks ?? []).join(", ") || "None");
+  push("A passed check means no issue reported by a rule that ran; not certification.");
+  gap();
+  push("Skipped checks", 13);
+  const skipped = report.result?.coverage?.rulesSkipped ?? [];
+  if (!skipped.length) push("None listed");
+  for (const { id, reason } of skipped) push(`${id}: ${reason}`);
 
   const inventory = report.inventory;
   if (inventory) {

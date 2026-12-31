@@ -7,6 +7,7 @@
 - New preferred npm package identity and CLI/MCP entry points; existing command names, configuration and machine-readable contracts retained. VS Code accepts the new CLI override and falls back to existing installations. Registry and marketplace publication remain pending.
 - Reproducible npm and VSIX package-artifact workflow; no publishing credentials or deployment included.
 - Campaign profile, ESP, plain-text and target client selection in the browser; explicit compatibility scope and snapshot date, with empty client selection marked skipped.
+- Evidence and coverage manifest in the browser and detailed exports, per-occurrence explanations, limitations and correct fix copying; PDF includes skipped checks and reasons.
 
 ## 0.5.2 — 2026-12-30
 

@@ -19,7 +19,8 @@ describe("share-safe report projection", () => {
       topFixes: [{ ruleId: "link-https", fix: secret, points: 4 }],
       passedChecks: ["link-https", secret],
       inventory: { links: [{ url: secret }], images: [{ alt: secret }], subject: secret },
-      result: { summary: { passed: false }, coverage: { rulesSkipped: [{ id: "link-https", reason: secret }] } },
+      compatibilityScope: secret, coverageRows: [["Private", secret]],
+      result: { summary: { passed: false }, coverage: { notCovered: [secret], rulesSkipped: [{ id: "link-https", reason: secret }] } },
     };
     const summary = buildShareSummary(payload, catalog);
     expect(summary.schema).toBe("premailcheck-share-summary/v1");
@@ -31,6 +32,8 @@ describe("share-safe report projection", () => {
     expect(JSON.stringify(summary)).not.toContain(secret);
     const pdf = await buildPdf(shareSummaryForReport(summary)).text();
     expect(pdf).toContain("Share-safe email quality summary");
+    expect(pdf).toContain("Skipped checks");
+    expect(pdf).toContain("Source-specific reason omitted");
     expect(pdf).not.toContain(secret);
     expect(payload.fileName).toBe(secret);
   });

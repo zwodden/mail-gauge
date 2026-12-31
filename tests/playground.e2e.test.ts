@@ -126,6 +126,10 @@ describe("playground e2e", () => {
       expect(await page.locator("#scan-clients").innerText()).toContain("Classic Outlook (Windows)");
       expect(await page.locator("#scan-clients").innerText()).not.toContain("Gmail (web)");
       expect(await page.locator(".check[data-rule='compat-unsupported']").innerText()).not.toMatch(/passed|skipped/i);
+      const compatCard = page.locator(".rule-card[data-rule='compat-unsupported']");
+      expect(await compatCard.locator(".rule-limitations").innerText()).toContain("does not render the email");
+      expect(await compatCard.locator(".occurrence-evidence").first().innerText()).toContain("Classic Outlook (Windows)");
+      expect(await compatCard.locator(".occurrence .copy-fix").first().getAttribute("data-copy")).toBe(catalog.get("compat-unsupported")?.fix);
       await page.locator('input[name="campaign-client"][value="outlook.windows"]').uncheck();
       expect(await page.locator("#summary-bar").isVisible()).toBe(false);
       expect(await page.locator("#client-count").innerText()).toContain("skipped");
@@ -190,6 +194,12 @@ describe("playground e2e", () => {
       expect(await page.locator(".rule-card[data-rule='a11y-contrast']").count()).toBe(1);
       expect(await page.getByText("passed,").count()).toBeGreaterThan(0);
       expect(await page.locator(".check .icon-pass").count()).toBeGreaterThan(10);
+      await page.locator("#evidence-coverage summary").click();
+      expect(await page.locator("#evidence-coverage").innerText()).toContain("Actual email-client rendering / inbox placement");
+      expect(await page.locator("#evidence-coverage").innerText()).toContain("Not verified");
+      expect(await page.locator("#evidence-coverage").innerText()).toContain("Received message headers");
+      expect(await page.locator("#evidence-coverage").innerText()).toContain("Not supplied");
+      await page.locator("#evidence-coverage summary").click();
 
       const score = Number(await page.locator("#score").textContent());
       expect(score).toBeGreaterThanOrEqual(55);
@@ -218,7 +228,16 @@ describe("playground e2e", () => {
       expect(pdf.startsWith("%PDF-1.4")).toBe(true);
       expect(pdf).toContain("Inventory");
       expect(pdf).toContain("Top fixes");
-
+      expect(pdf).toContain("Evidence and coverage");
+      expect(pdf).toContain("Skipped checks");
+      expect(pdf).toContain("plain text was not supplied");
+      const htmlDownloadPromise = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Export HTML" }).click();
+      const htmlDownload = await htmlDownloadPromise;
+      const exportedHtml = readFileSync((await htmlDownload.path())!, "utf8");
+      expect(exportedHtml).toContain("Evidence and coverage");
+      expect(exportedHtml).toContain("Not covered");
+      expect(exportedHtml).toContain("Plain-text alternative");
       await page.getByRole("tab", { name: "Email checker" }).click();
       await page.getByRole("button", { name: "Edit source" }).click();
       await page.locator("#source").fill(realistic + "<!-- edit -->");
