@@ -7,15 +7,27 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "categories": ["Linters"],
-  "activationEvents": ["onLanguage:html"],
+  "categories": [
+    "Linters"
+  ],
+  "activationEvents": [
+    "onLanguage:html",
+    "onCommand:mailGauge.checkFile"
+  ],
   "main": "./extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "mailGauge.checkFile",
+        "command": "premailcheck.checkFile",
         "title": "PreMailCheck: Check Email"
       }
     ]
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zwodden/premailcheck.git",
+    "directory": "editors/vscode"
+  },
+  "homepage": "https://zwodden.github.io/premailcheck/",
+  "license": "MIT"
 }

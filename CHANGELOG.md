@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — PreMailCheck distribution preparation
+
+- Branded repository, local web checker and categorized campaign review tools.
+- Audience safety, campaign journey, approved version and aggregate A/B outcome comparisons.
+- New preferred npm package identity and CLI/MCP entry points; existing command names, configuration and machine-readable contracts retained. VS Code accepts the new CLI override and falls back to existing installations. Registry publication remains pending.
+
 ## 0.5.2 — 2026-12-30
 
 - Playground report uses a 0 to 100 score with a letter grade, category bars, grouped rule cards, top fixes, and a passed-checks list

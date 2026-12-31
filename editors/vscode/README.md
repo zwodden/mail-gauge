@@ -1,13 +1,11 @@
 # PreMailCheck VS Code extension
 
-This extension runs the local `mail-gauge` CLI and shows findings as diagnostics on HTML files.
+The extension runs the local PreMailCheck CLI and shows findings as diagnostics on HTML files. It does not upload the email.
 
-It is not published to the Visual Studio Marketplace.
+It is not published to the Visual Studio Marketplace. For the current development build:
 
 ```bash
-npm install github:zwodden/premailcheck#v0.5.0
+npm install github:zwodden/premailcheck
 ```
 
-Then load `editors/vscode` as an unpacked extension, or set `MAIL_GAUGE_CLI` to the CLI path. The extension version is 0.5.2.
-
-The extension checks on open and save. It does not upload the email.
+Load `editors/vscode` as an unpacked extension. The extension uses `PREMAILCHECK_CLI` if set, then the existing `MAIL_GAUGE_CLI`, otherwise tries the `premailcheck` command and falls back to `mail-gauge` if the first executable is missing. The command **PreMailCheck: Check Email** is available; the old command ID remains registered for existing keybindings. Extension version: 0.5.2.
