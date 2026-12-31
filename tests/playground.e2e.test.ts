@@ -107,6 +107,48 @@ describe("playground e2e", () => {
     }
   });
 
+  it("scopes compatibility checks to selected clients and invalidates stale reports", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    try {
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill(realistic.replace("<h1>Hello friend", '<h1 style="display:flex">Hello friend'));
+      await page.locator("#campaign-settings summary").click();
+      const clients = page.locator("#client-options input");
+      expect(await page.locator("#client-options input:checked").count()).toBe(7);
+      for (const input of await clients.all()) await input.uncheck();
+      await page.locator('input[name="campaign-client"][value="outlook.windows"]').check();
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.getByRole("button", { name: "Skip animation" }).click();
+      expect(await page.locator("#scan-clients").innerText()).toContain("Classic Outlook (Windows)");
+      expect(await page.locator("#scan-clients").innerText()).not.toContain("Gmail (web)");
+      expect(await page.locator(".check[data-rule='compat-unsupported']").innerText()).not.toMatch(/passed|skipped/i);
+      await page.locator('input[name="campaign-client"][value="outlook.windows"]').uncheck();
+      expect(await page.locator("#summary-bar").isVisible()).toBe(false);
+      expect(await page.locator("#client-count").innerText()).toContain("skipped");
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.getByRole("button", { name: "Skip animation" }).click();
+      expect(await page.locator("#scan-clients").innerText()).toContain("None");
+      expect(await page.locator(".check[data-rule='compat-unsupported']").innerText()).toMatch(/skipped/i);
+      await page.locator("#client-reset").click();
+      expect(await page.locator("#client-options input:checked").count()).toBe(7);
+      expect(await page.locator("#summary-bar").isVisible()).toBe(false);
+      await page.locator('input[name="campaign-client"][value="gmail.android"]').check();
+      await page.locator("#remember").check();
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator("#campaign-settings summary").click();
+      expect(await page.locator("#client-options input:checked").count()).toBe(7);
+      expect(await page.locator('input[name="campaign-client"][value="gmail.android"]').isChecked()).toBe(false);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("shows a scrollable source, grouped report, passed checks, inventory, and PDF", async () => {
     if (!requireBrowser) return;
     const server = await startServer();

@@ -10,6 +10,7 @@ import { looksLikeMarketoTemplate } from "./rules/marketo.js";
 import { isPersonalizationField, maskTemplates, scanTemplates } from "./templating/scan.js";
 import type { CheckOptions, CheckResult, CoverageManifest, Finding, Rule, Severity } from "./types.js";
 import { NOT_COVERED } from "./types.js";
+import { clientHasSupportData } from "./compat/data.js";
 import { snippetAt } from "./locations.js";
 import { parseAuthenticationResults } from "./auth/results.js";
 
@@ -144,6 +145,7 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
   await attachOptionalChecks(ctx, options);
   const rules: Rule[] = [...builtinRules, ...ctx.config.customRules];
   const findings: Finding[] = [];
+  const clientsWithData = ctx.config.compat === "off" ? [] : ctx.config.clients.filter(clientHasSupportData);
   const coverage: CoverageManifest = {
     rulesRun: [],
     rulesSkipped: [],
@@ -160,7 +162,9 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
     },
     detectedEsp: ctx.templates.detected,
     clients: ctx.config.clients,
-    notCovered: NOT_COVERED,
+    notCovered: ctx.config.compat !== "off" && clientsWithData.length !== ctx.config.clients.length
+      ? [...NOT_COVERED, "One or more configured clients have no recognized support data in the bundled compatibility snapshot"]
+      : NOT_COVERED,
   };
 
   for (const rule of rules) {
@@ -177,8 +181,10 @@ export async function checkHtml(html: string, options: CheckOptions = {}, fileCo
       coverage.rulesSkipped.push({ id: rule.meta.id, reason: "live link checks are opt-in" });
       continue;
     }
-    if (rule.meta.id === "compat-unsupported" && ctx.config.compat === "off") {
-      coverage.rulesSkipped.push({ id: rule.meta.id, reason: "compatibility checks disabled" });
+    if (rule.meta.id === "compat-unsupported" && clientsWithData.length === 0) {
+      const reason = ctx.config.compat === "off" ? "compatibility checks disabled"
+        : ctx.config.clients.length === 0 ? "no target clients selected" : "no selected clients have recognized support data";
+      coverage.rulesSkipped.push({ id: rule.meta.id, reason });
       continue;
     }
     if (rule.meta.id.startsWith("template-scenario-") && !ctx.config.scenarios) {

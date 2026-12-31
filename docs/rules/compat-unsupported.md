@@ -17,4 +17,4 @@ Provide a fallback, or drop the feature for the clients you must support.
 
 ## Limitations
 
-This uses the latest bundled Can I email result per client platform. It does not render the email. Partial support is reported only in full compatibility mode.
+This uses the latest bundled Can I email result per client platform. It does not render the email. Partial support is reported only in full compatibility mode. Missing or unknown support data is not verified. Other client-specific safeguards run independently.

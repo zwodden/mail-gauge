@@ -56,3 +56,24 @@ it("only reports platform and Marketo checks as run when applicable", async () =
   expect(token.coverage.rulesRun).not.toContain("marketo-element-id");
   expect(token.findings.some((item) => item.ruleId === "marketo-token-default")).toBe(true);
 });
+
+it("reports compatibility evidence for selected clients and skips unsupported scope", async () => {
+  const html = shell('<div style="display:flex">Hello</div>');
+  const classic = await checkHtml(html, { clients: ["outlook.windows"], compat: "critical" });
+  const flex = classic.findings.find((finding) => finding.ruleId === "compat-unsupported" && /flex/i.test(finding.message));
+  expect(flex?.clients).toEqual(["outlook.windows"]);
+  const apple = await checkHtml(html, { clients: ["apple-mail.macos"], compat: "critical" });
+  expect(apple.findings.some((finding) => finding.ruleId === "compat-unsupported" && /flex/i.test(finding.message))).toBe(false);
+  expect(apple.coverage.clients).toEqual(["apple-mail.macos"]);
+  for (const clients of [[], ["unknown.client"], ["outlook.windows.extra"]]) {
+    const result = await checkHtml(html, { clients });
+    expect(result.coverage.rulesRun).not.toContain("compat-unsupported");
+    expect(result.coverage.rulesSkipped.find((item) => item.id === "compat-unsupported")?.reason).toMatch(/no (target|selected) clients/);
+    expect(result.coverage.rulesRun).toContain("outlook-border-radius");
+  }
+  const mixed = await checkHtml(html, { clients: ["unknown.client", "outlook.windows"] });
+  expect(mixed.coverage.notCovered).toContain("One or more configured clients have no recognized support data in the bundled compatibility snapshot");
+  expect(mixed.findings.find((finding) => finding.ruleId === "compat-unsupported" && /flex/i.test(finding.message))?.clients).toEqual(["outlook.windows"]);
+  const off = await checkHtml(html, { compat: "off" });
+  expect(off.coverage.rulesSkipped.find((item) => item.id === "compat-unsupported")?.reason).toBe("compatibility checks disabled");
+});

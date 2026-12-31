@@ -622,6 +622,13 @@ textarea#source, .source-view {
 .brief-grid label { min-width: 0; align-content: start; }
 .brief-grid textarea { resize: vertical; min-height: 4rem; }
 .brief-grid input { min-width: 0; }
+.client-targets { min-width: 0; margin: .8rem 0 0; padding: .6rem .75rem .75rem; border: 1px solid var(--line); border-radius: var(--pmc-radius-sm); }
+.client-targets legend { padding: 0 .35rem; font-size: .875rem; font-weight: 600; }
+.client-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem .75rem; }
+.client-options label { display: flex; align-items: center; gap: .5rem; min-width: 0; font-size: .8rem; font-weight: 400; }
+.client-options input { width: auto; flex: 0 0 auto; accent-color: var(--brand); }
+@media screen and (max-width: 800px) { .client-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media screen and (max-width: 440px) { .client-options { grid-template-columns: minmax(0, 1fr); } }
 .brief-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; font-size: .8rem; }
 @media screen and (max-width: 600px) { .brief-grid { grid-template-columns: minmax(0,1fr); } }
 

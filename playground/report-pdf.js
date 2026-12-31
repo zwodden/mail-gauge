@@ -54,6 +54,9 @@ export function buildPdf(report) {
   push(`File: ${report.fileName || "playground.html"}`);
   push(`Date: ${report.date}`);
   push(`Version: ${report.version}`);
+  push("Static analysis is not proof of actual email-client rendering, inbox placement or legal compliance.");
+  if (report.compatibilityScope) push(`Compatibility: ${report.compatibilityScope}`);
+  else if (report.shareSafe) push("Target-client scope omitted in this summary.");
   push(`Score: ${report.score}  Grade: ${report.grade || ""}`);
   push(`${report.passed ?? 0} passed, ${report.issues ?? 0} issues, ${report.skipped ?? 0} skipped`);
   for (const category of report.categories ?? []) {
