@@ -18,6 +18,8 @@ import {
   formatHtml,
   ruleCatalog,
   MAIL_GAUGE_VERSION,
+  DEFAULT_CLIENTS,
+  loadCaniemail,
   scoreFindings,
   pointsRecovered,
   applySafeFixes,
@@ -69,6 +71,40 @@ const campaignPreset = document.getElementById("campaign-preset");
 const campaignEsp = document.getElementById("campaign-esp");
 const campaignCompat = document.getElementById("campaign-compat");
 const campaignText = document.getElementById("campaign-text");
+const clientOptions = document.getElementById("client-options");
+const clientCount = document.getElementById("client-count");
+const clientLabels = new Map([
+  ["outlook.windows", "Classic Outlook (Windows)"], ["outlook.outlook-com", "Outlook.com"],
+  ["outlook.macos", "Outlook (Mac)"], ["outlook.ios", "Outlook (iOS)"], ["outlook.android", "Outlook (Android)"],
+  ["gmail.desktop-webmail", "Gmail (web)"], ["gmail.ios", "Gmail (iOS)"], ["gmail.android", "Gmail (Android)"],
+  ["apple-mail.macos", "Apple Mail (Mac)"], ["apple-mail.ios", "Apple Mail (iOS)"],
+  ["yahoo.desktop-webmail", "Yahoo Mail (web)"], ["yahoo.ios", "Yahoo Mail (iOS)"], ["yahoo.android", "Yahoo Mail (Android)"],
+  ["samsung-email.android", "Samsung Email (Android)"], ["protonmail.desktop-webmail", "Proton Mail (web)"],
+]);
+const snapshot = loadCaniemail();
+const availableClients = new Set(snapshot.features.flatMap((feature) =>
+  Object.entries(feature.stats).flatMap(([family, platforms]) => Object.keys(platforms).map((platform) => `${family}.${platform}`))
+));
+const snapshotDate = snapshot.last_update_date.slice(0, 10);
+for (const [id, name] of clientLabels) {
+  if (!availableClients.has(id)) continue;
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.name = "campaign-client";
+  input.value = id;
+  input.defaultChecked = DEFAULT_CLIENTS.includes(id);
+  label.append(input, name);
+  clientOptions.append(label);
+}
+function selectedClients() {
+  return [...clientOptions.querySelectorAll("input:checked")].map((input) => input.value);
+}
+function updateClientCount() {
+  const count = selectedClients().length;
+  clientCount.textContent = count ? `${count} selected · data: ${snapshotDate}` : "No target clients selected — compatibility rule skipped";
+}
+updateClientCount();
 const scenarioEnabled = document.getElementById("scenario-enabled");
 const previewProfile = document.getElementById("preview-profile");
 const previewProfileNote = document.getElementById("preview-profile-note");
@@ -237,6 +273,7 @@ function renderSummary(result, scored) {
       <div class="score-status"><strong>${result.summary.passed ? "No blocking findings" : "Blocking findings — review before sending"}</strong>Heuristic score, not proof of rendering, delivery or compliance. Info does not reduce the score.<br><a href="https://github.com/zwodden/premailcheck/blob/main/docs/playground.md#score">How scoring works</a></div>
     </div>
     <p class="muted" id="scan-context">Profile: ${escapeHtml(campaignPreset.selectedOptions[0].textContent)} · Platform: ${escapeHtml(campaignEsp.selectedOptions[0].textContent)} · Compatibility: ${escapeHtml(campaignCompat.selectedOptions[0].textContent)} · Plain text: ${result.coverage.inputs.text ? "supplied" : "not supplied"}</p>
+    <p class="muted" id="scan-clients">Compatibility targets: ${result.coverage.clients.length ? result.coverage.clients.map((id) => escapeHtml(clientLabels.get(id) ?? id)).join(", ") : "None — compatibility rule skipped"}. Bundled Can I email data: ${escapeHtml(snapshotDate)}. Other client safeguards remain active; unknown support is not verified.</p>
     <div class="score-counts" aria-label="Finding counts">
       <div class="score-count errors"><span>Errors</span><strong>${result.summary.errors}</strong></div>
       <div class="score-count warnings"><span>Warnings</span><strong>${result.summary.warnings}</strong></div>
@@ -1176,7 +1213,7 @@ async function run() {
     showEditor();
     return;
   }
-  const options = { file: fileName, scenarios: scenarioEnabled.checked, preset: campaignPreset.value, esp: campaignEsp.value, compat: campaignCompat.value };
+  const options = { file: fileName, scenarios: scenarioEnabled.checked, preset: campaignPreset.value, esp: campaignEsp.value, compat: campaignCompat.value, clients: selectedClients() };
   if (campaignText.value.length) options.text = campaignText.value;
   let tokenScan = null;
   if (options.scenarios) {
@@ -1262,6 +1299,7 @@ function exportPayload() {
     passedChecks: rows.filter((row) => row.status === "passed").map((row) => row.id),
     inventory: lastInventory,
     result: lastResult,
+    compatibilityScope: `Targets: ${lastResult.coverage.clients.map((id) => clientLabels.get(id) ?? id).join(", ") || "None"}; ${campaignCompat.selectedOptions[0].textContent}; bundled Can I email data: ${snapshotDate}. Unknown support is not verified; other client safeguards are independent.`,
   };
 }
 
@@ -1270,7 +1308,7 @@ function styledReport(p) {
   const sorted = [...p.rules].sort((a,b) => ["error","warning","info"].indexOf(a.severity)-["error","warning","info"].indexOf(b.severity));
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PreMailCheck QA report</title><style>
   *{box-sizing:border-box}body{font:15px/1.6 Geist, "Segoe UI", system-ui, sans-serif;color:#111827;background:#FAF9F6;margin:0}main{max-width:1000px;margin:auto;padding:24px}header,section,article{background:white;border:1px solid #E5E5E0;border-radius:10px;padding:20px;margin-bottom:16px}header{border-top:6px solid #059669}h1,h2,h3,p{margin:0 0 12px}small{color:#57534E}.metrics{display:flex;flex-wrap:wrap;gap:24px}.metrics strong{display:block;font-size:28px}.error{border-left:5px solid #B91C1C}.warning{border-left:5px solid #92400E}.info{border-left:5px solid #57534E}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#FAF9F6;padding:12px}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:8px;border-bottom:1px solid #E5E5E0;overflow-wrap:anywhere;text-align:left}progress{width:100%;accent-color:#059669} @media print{body{background:white}main{padding:0}article{break-inside:avoid}header,section,article{box-shadow:none}}
-  </style><main><header><small>PREMAILCHECK / EMAIL PREFLIGHT</small><h1>${p.shareSafe ? "Share-safe email quality summary" : "Email quality report"}</h1><p>${e(p.fileName)} · ${e(p.date)} · v${e(p.version)}</p><div class="metrics"><div><strong>${e(String(p.score))}/100</strong>Score · ${e(p.grade)}</div><div><strong>${p.passed}</strong>Passed checks</div><div><strong>${p.issues}</strong>Failed checks</div><div><strong>${p.skipped}</strong>Skipped checks</div></div><p>Static analysis is not proof of inbox placement, actual email-client rendering, or legal compliance.</p>${p.shareSafe ? `<p>${p.blocking ? "Blocking findings detected." : "No blocking findings detected."} Source-derived details omitted. Review before sharing. ${p.inventoryCounts ? `Inventory: ${p.inventoryCounts.links} links, ${p.inventoryCounts.images} images.` : ""} ${p.omittedRules ? `${p.omittedRules} unrecognized rule groups omitted.` : ""}</p>` : "<p>Detailed report may contain sensitive campaign data. Review before sharing.</p>"}</header>
+  </style><main><header><small>PREMAILCHECK / EMAIL PREFLIGHT</small><h1>${p.shareSafe ? "Share-safe email quality summary" : "Email quality report"}</h1><p>${e(p.fileName)} · ${e(p.date)} · v${e(p.version)}</p><div class="metrics"><div><strong>${e(String(p.score))}/100</strong>Score · ${e(p.grade)}</div><div><strong>${p.passed}</strong>Passed checks</div><div><strong>${p.issues}</strong>Failed checks</div><div><strong>${p.skipped}</strong>Skipped checks</div></div><p>Static analysis is not proof of inbox placement, actual email-client rendering, or legal compliance.</p>${p.compatibilityScope ? `<p>Compatibility: ${e(p.compatibilityScope)}</p>` : "<p>Target-client scope omitted in this summary.</p>"}${p.shareSafe ? `<p>${p.blocking ? "Blocking findings detected." : "No blocking findings detected."} Source-derived details omitted. Review before sharing. ${p.inventoryCounts ? `Inventory: ${p.inventoryCounts.links} links, ${p.inventoryCounts.images} images.` : ""} ${p.omittedRules ? `${p.omittedRules} unrecognized rule groups omitted.` : ""}</p>` : "<p>Detailed report may contain sensitive campaign data. Review before sharing.</p>"}</header>
   <section><h2>Category breakdown</h2>${p.categories.map(c=>`<p>${e(String(c.category))}: ${e(String(c.score))}/100 <progress max="100" value="${Number(c.score)}"></progress></p>`).join("")}</section>
   <section><h2>Recommended priorities</h2>${p.topFixes.length?p.topFixes.map(f=>`<p><strong>${e(f.ruleId)}</strong> — ${e(f.fix || "Review the finding below.")} (potential score recovery: ${f.points})</p>`).join(""):"<p>No scored fixes identified.</p>"}</section>
   <h2>Detailed findings</h2>${sorted.map(r=>`<article class="${e(r.severity)}"><small>${e(r.severity.toUpperCase())}</small><h3>${e(r.ruleId)}</h3><p>${e(r.why)}</p><p><strong>Recommended fix:</strong> ${e(r.fix || "Review the affected markup and rule documentation.")}</p>${r.occurrences.map(o=>`<p>Line ${e(String(o.line))}: ${e(o.message)}</p>${o.snippet?`<pre>${e(o.snippet)}</pre>`:""}`).join("")}</article>`).join("") || "<p>No findings.</p>"}
@@ -1539,6 +1577,15 @@ for (const field of [source, subject, preheader]) {
 
 for (const field of [campaignPreset, campaignEsp, campaignCompat]) field.addEventListener("change", invalidateScan);
 campaignText.addEventListener("input", invalidateScan);
+clientOptions.addEventListener("change", () => {
+  updateClientCount();
+  invalidateScan();
+});
+document.getElementById("client-reset").addEventListener("click", () => {
+  for (const input of clientOptions.querySelectorAll("input")) input.checked = input.defaultChecked;
+  updateClientCount();
+  invalidateScan();
+});
 
 function renderInbox() {
   const sender = document.getElementById("inbox-sender").value;

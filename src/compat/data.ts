@@ -48,13 +48,23 @@ export function featureBySlug(slug: string): CaniemailFeature | undefined {
   return loadCaniemail().features.find((feature) => feature.slug === slug);
 }
 
+// A configured client id without any recognized support records cannot be verified.
+export function clientHasSupportData(client: string): boolean {
+  const [family, platform, ...extra] = client.split(".");
+  if (!family || !platform || extra.length) return false;
+  return loadCaniemail().features.some((feature) => {
+    const support = feature.stats[family]?.[platform]?.support;
+    return support === "y" || support === "n" || support === "a";
+  });
+}
+
 export function supportFor(slug: string, client: string): "y" | "n" | "a" | "u" {
   const feature = featureBySlug(slug);
   if (!feature) {
     return "u";
   }
-  const [family, platform] = client.split(".");
-  if (!family || !platform) {
+  const [family, platform, ...extra] = client.split(".");
+  if (!family || !platform || extra.length) {
     return "u";
   }
   const support = feature.stats[family]?.[platform]?.support;

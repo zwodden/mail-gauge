@@ -73,7 +73,7 @@
         </label>
       </div>
       <details class="brief-tool" id="campaign-settings">
-        <summary>Check settings <span class="muted">Campaign type, email platform &amp; plain text</span></summary>
+        <summary>Check settings <span class="muted">Campaign type, email platform, target clients &amp; plain text</span></summary>
         <p class="muted brief-help">Choose the rules for your campaign. Settings and plain text stay in this tab and are not remembered.</p>
         <div class="brief-grid">
           <label>Campaign profile
@@ -95,13 +95,19 @@
           </label>
           <label>Compatibility checks
             <select id="campaign-compat">
-              <option value="critical">Critical risks</option><option value="full">Full supported CSS checks</option>
+              <option value="critical">Critical risks</option><option value="full">Full detected feature checks</option>
             </select>
           </label>
           <label>Plain-text part (optional)
             <textarea id="campaign-text" maxlength="100000" rows="3" placeholder="Paste the actual plain-text alternative"></textarea>
           </label>
         </div>
+        <fieldset class="client-targets" id="campaign-clients" aria-describedby="client-scope-note">
+          <legend>Target email clients</legend>
+          <p class="muted brief-help" id="client-scope-note">Select clients for the bundled Can I email compatibility rule. Other checks, including general Outlook and Gmail safeguards, still run. This is static analysis, not real-client rendering; missing support data is not tested.</p>
+          <div class="client-options" id="client-options"></div>
+          <div class="brief-actions"><span id="client-count" class="muted" role="status"></span><button id="client-reset" type="button">Restore defaults</button></div>
+        </fieldset>
       </details>
       <details class="brief-tool" id="brief-tool">
         <summary>Campaign brief <span class="muted">Optional requirements</span></summary>

@@ -16,6 +16,8 @@ export { formatHtml } from "./report/html.js";
 export { scoreFindings, pointsRecovered, letterGrade, SCORE_CATEGORIES } from "./report/score.js";
 export { applySafeFixes } from "./fix/safe.js";
 export { collectInventory } from "./inventory/collect.js";
+export { DEFAULT_CLIENTS } from "./types.js";
+export { loadCaniemail } from "./compat/data.js";
 export { MAIL_GAUGE_VERSION } from "./version.js";
 export { builtinRules } from "./rules/registry.js";
 
