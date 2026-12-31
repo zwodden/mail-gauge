@@ -65,7 +65,7 @@ npm install -g github:zwodden/premailcheck
 premailcheck --version
 ```
 
-The current package name is `premailcheck`; both `premailcheck` and `mail-gauge` CLI commands, and both MCP commands, run the same engine. Older pinned GitHub releases (for example `v0.5.0`) retain only the historical command names. The new command prints `premailcheck 0.5.2`; the legacy command keeps its existing version output. Existing configuration filenames, environment variables, rule IDs and JSON schemas remain compatible. See [distribution migration](docs/distribution-migration.md) for the import-name transition and release checks. Neither the new npm package nor the marketplace extension has been published.
+The current package name is `premailcheck`; both `premailcheck` and `mail-gauge` CLI commands, and both MCP commands, run the same engine. Older pinned GitHub releases (for example `v0.5.0`) retain only the historical command names. The new command prints `premailcheck 0.6.0`; the legacy command keeps the `mail-gauge` version prefix. Existing configuration filenames, environment variables, rule IDs and JSON schemas remain compatible. See [distribution migration](docs/distribution-migration.md) for the import-name transition and release checks. Neither the new npm package nor the marketplace extension has been published.
 
 From a clone:
 
