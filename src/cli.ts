@@ -13,33 +13,36 @@ import { formatSarif } from "./report/sarif.js";
 import { formatTerminal } from "./report/terminal.js";
 import type { CheckResult, CompatMode, EspName, FailOn, PresetName, ReportFormat } from "./types.js";
 import { MAIL_GAUGE_VERSION } from "./version.js";
+import { isPreMailCheckInvocation } from "./command-name.js";
+
+const COMMAND = isPreMailCheckInvocation() ? "premailcheck" : "mail-gauge";
 
 const HELP = `PreMailCheck — deep pre-send checker for HTML email
 
-Usage:
-  mail-gauge [check] <file|dir|glob...> [options]
-  mail-gauge rules
-  mail-gauge explain <rule-id>
-  mail-gauge init
-  mail-gauge refresh-compat
-  mail-gauge compat-info
-  mail-gauge branches <file>
-  mail-gauge compare <source.html> <received.eml>
-  mail-gauge locale <variant.html...>
-  mail-gauge audience <email> --audience <csv|json>
-  mail-gauge landing <email> --url <https://...>
-  mail-gauge simulate <email> --client outlook.windows
-  mail-gauge fix <email> [--write]
-  mail-gauge journey <step...> --journey <file>
-  mail-gauge baseline save|check <email> --baseline <file>
-  mail-gauge audit-platform marketo|klaviyo|hubspot [--folder id]
-  mail-gauge ai-review <email>
-  mail-gauge signoff <email> --reviewer <name>
-  mail-gauge mcp
-  mail-gauge render <file> --client fake-webmail
-  mail-gauge inventory <file>
-  mail-gauge received --mailbox gmail|outlook --message-key <key> --expect-id <Message-ID>
-  mail-gauge received <message.eml> [--receiver <authserv-id>] [--placement inbox|spam|other|unknown]
+Usage (premailcheck and mail-gauge are equivalent commands):
+  ${COMMAND} [check] <file|dir|glob...> [options]
+  ${COMMAND} rules
+  ${COMMAND} explain <rule-id>
+  ${COMMAND} init
+  ${COMMAND} refresh-compat
+  ${COMMAND} compat-info
+  ${COMMAND} branches <file>
+  ${COMMAND} compare <source.html> <received.eml>
+  ${COMMAND} locale <variant.html...>
+  ${COMMAND} audience <email> --audience <csv|json>
+  ${COMMAND} landing <email> --url <https://...>
+  ${COMMAND} simulate <email> --client outlook.windows
+  ${COMMAND} fix <email> [--write]
+  ${COMMAND} journey <step...> --journey <file>
+  ${COMMAND} baseline save|check <email> --baseline <file>
+  ${COMMAND} audit-platform marketo|klaviyo|hubspot [--folder id]
+  ${COMMAND} ai-review <email>
+  ${COMMAND} signoff <email> --reviewer <name>
+  ${COMMAND} mcp
+  ${COMMAND} render <file> --client fake-webmail
+  ${COMMAND} inventory <file>
+  ${COMMAND} received --mailbox gmail|outlook --message-key <key> --expect-id <Message-ID>
+  ${COMMAND} received <message.eml> [--receiver <authserv-id>] [--placement inbox|spam|other|unknown]
                       [--expect-id <Message-ID>] [--capture <png> --client <label> --scheme light|dark]
 
 Options:
@@ -168,7 +171,7 @@ async function main(): Promise<number> {
     return 0;
   }
   if (values.version) {
-    process.stdout.write(`mail-gauge ${MAIL_GAUGE_VERSION}\n`);
+    process.stdout.write(`${COMMAND} ${MAIL_GAUGE_VERSION}\n`);
     return 0;
   }
 

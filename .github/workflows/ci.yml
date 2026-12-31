@@ -27,6 +27,24 @@ jobs:
           node --input-type=module -e "import { previewDocument } from './playground/mail-gauge.js'; if (!previewDocument('<p>Test</p>').includes('Content-Security-Policy')) process.exit(1)"
           npm pack --dry-run --ignore-scripts --json > "$RUNNER_TEMP/mail-gauge-pack.json"
           node -e "const [pkg] = require(process.argv[1]); if (!pkg.files.some(f => f.path === 'playground/mail-gauge.generated.js')) process.exit(1)" "$RUNNER_TEMP/mail-gauge-pack.json"
+      - name: Install and smoke-test the distribution tarball
+        if: matrix.node-version == 22
+        shell: bash
+        run: |
+          target="$RUNNER_TEMP/premailcheck-distribution"
+          mkdir -p "$target"
+          npm pack --ignore-scripts --json --pack-destination "$target" > "$target/pack.json"
+          tarball="$target/$(node -p "require('$target/pack.json')[0].filename")"
+          npm install --prefix "$target/install" --prefer-offline --ignore-scripts --no-audit --no-fund "$tarball"
+          cd "$target/install"
+          node --input-type=module -e "import { checkHtml } from 'premailcheck'; if (typeof checkHtml !== 'function') process.exit(1)"
+          ./node_modules/.bin/premailcheck --version
+          ./node_modules/.bin/mail-gauge --version
+          test -x ./node_modules/.bin/premailcheck-mcp
+          test -x ./node_modules/.bin/mail-gauge-mcp
+          npm install --prefix "$target/legacy" --prefer-offline --ignore-scripts --no-audit --no-fund "mail-gauge@file:$tarball"
+          cd "$target/legacy"
+          node --input-type=module -e "import { checkHtml } from 'mail-gauge'; if (typeof checkHtml !== 'function') process.exit(1)"
       - name: Clean sample passes
         run: >
           node dist/cli.js examples/clean/welcome.html

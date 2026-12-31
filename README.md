@@ -51,21 +51,21 @@ The default `check` run stays offline. Network, DNS, browser, and rendering feat
 
 PreMailCheck needs Node.js 22 or newer. It is not published to npm.
 
-Install a tagged release from GitHub:
+Install the current development build from GitHub (not an npm registry release):
 
 ```bash
-npm install github:zwodden/premailcheck#v0.5.0
-npx mail-gauge --version
+npm install github:zwodden/premailcheck
+npx premailcheck --version
 ```
 
-Global install:
+Global installation from GitHub:
 
 ```bash
-npm install -g github:zwodden/premailcheck#v0.5.0
-mail-gauge --version
+npm install -g github:zwodden/premailcheck
+premailcheck --version
 ```
 
-`npx` after a local install runs the same CLI. `npm install` from GitHub runs the `prepare` script, which builds `dist/`.
+The current package name is `premailcheck`; both `premailcheck` and `mail-gauge` CLI commands, and both MCP commands, run the same engine. Older pinned GitHub releases (for example `v0.5.0`) retain only the historical command names. The new command prints `premailcheck 0.5.2`; the legacy command keeps its existing version output. Existing configuration filenames, environment variables, rule IDs and JSON schemas remain compatible. See [distribution migration](docs/distribution-migration.md) for the import-name transition and release checks. Neither the new npm package nor the marketplace extension has been published.
 
 From a clone:
 
@@ -74,10 +74,8 @@ git clone https://github.com/zwodden/premailcheck.git
 cd premailcheck
 npm install
 npm run build
-node dist/cli.js --version
+node dist/premailcheck-cli.js --version
 ```
-
-`--version` prints `mail-gauge 0.5.2`.
 
 ## Quick start
 
@@ -105,18 +103,18 @@ The broken sample exits `1`:
 node dist/cli.js check examples/broken/campaign.html --preset marketing
 ```
 
-After a GitHub install, the same checks are `npx mail-gauge check ...`.
+After a GitHub install, the same checks are `npx premailcheck check ...`.
 
 For development, use a current Node 22 LTS patch (22.12 or newer), Node 24 or Node 26. Vitest 5 requires one of those version lines. The CLI runtime targets Node 22 or later.
 
 ## Commands
 
-`mail-gauge --help` prints the command list. `check` is the default command, so `mail-gauge email.html` and `mail-gauge check email.html` are the same.
+`premailcheck --help` prints the command list. `check` is the default command, so `premailcheck email.html` and `premailcheck check email.html` are the same.
 
 ### check
 
 ```bash
-mail-gauge check <file|dir|glob...> [options]
+premailcheck check <file|dir|glob...> [options]
 ```
 
 Accepted inputs are HTML files, directories, globs, `.eml` files, and `-` for stdin.
@@ -156,12 +154,12 @@ Common options:
 Examples:
 
 ```bash
-mail-gauge check examples/clean
-mail-gauge check "examples/**/*.html"
-mail-gauge check examples/eml/welcome.eml --preset marketing
-mail-gauge check examples/brief/october.html --brief examples/brief/october.json --now 2026-10-10 --preset marketing
-mail-gauge check examples/branches/liquid.html --scenario-data examples/scenarios/liquid.json
-mail-gauge check examples/privacy/eu.html --region eu
+premailcheck check examples/clean
+premailcheck check "examples/**/*.html"
+premailcheck check examples/eml/welcome.eml --preset marketing
+premailcheck check examples/brief/october.html --brief examples/brief/october.json --now 2026-10-10 --preset marketing
+premailcheck check examples/branches/liquid.html --scenario-data examples/scenarios/liquid.json
+premailcheck check examples/privacy/eu.html --region eu
 ```
 
 `--scenario-data` works only when the file contains Liquid, Handlebars, or the documented Velocity subset. A Marketo-only template exits with an error.
@@ -171,8 +169,8 @@ Without `--text`, PreMailCheck warns that the plain-text part was not supplied. 
 ### rules and explain
 
 ```bash
-mail-gauge rules
-mail-gauge explain html-lang
+premailcheck rules
+premailcheck explain html-lang
 ```
 
 This repository ships 150 rules. `explain` prints the title, summary, rationale, and fix for one rule id.
@@ -180,7 +178,7 @@ This repository ships 150 rules. `explain` prints the title, summary, rationale,
 ### init
 
 ```bash
-mail-gauge init
+premailcheck init
 ```
 
 Writes `mail-gauge.config.json` in the current directory. It exits `2` if that file already exists.
@@ -188,9 +186,9 @@ Writes `mail-gauge.config.json` in the current directory. It exits `2` if that f
 ### branches, compare, and locale
 
 ```bash
-mail-gauge branches examples/branches/liquid.html
-mail-gauge compare examples/compare/source.html examples/compare/received.eml
-mail-gauge locale examples/locale/en.html examples/locale/fr.html examples/locale/ar.html
+premailcheck branches examples/branches/liquid.html
+premailcheck compare examples/compare/source.html examples/compare/received.eml
+premailcheck locale examples/locale/en.html examples/locale/fr.html examples/locale/ar.html
 ```
 
 `branches` generates scenarios for Liquid, Handlebars, and the Velocity subset. The sample above reports `4/4 covered` and exits `0`.
@@ -204,7 +202,7 @@ mail-gauge locale examples/locale/en.html examples/locale/fr.html examples/local
 `--brief` checks expected dates, prices, offer codes, links, and required or forbidden text. `--now` fixes the current date.
 
 ```bash
-mail-gauge check examples/brief/october.html --brief examples/brief/october.json --now 2026-10-10
+premailcheck check examples/brief/october.html --brief examples/brief/october.json --now 2026-10-10
 ```
 
 Without a brief, PreMailCheck still flags a weekday that does not match its date, an expired offer, and a copyright year earlier than the current year.
@@ -212,7 +210,7 @@ Without a brief, PreMailCheck still flags a weekday that does not match its date
 ### compliance
 
 ```bash
-mail-gauge compliance examples/compliance/marketing.html \
+premailcheck compliance examples/compliance/marketing.html \
   --jurisdiction can-spam \
   --message-type marketing \
   --disclosure "You are receiving this advertisement from Harbor and Pine."
@@ -225,9 +223,9 @@ This is not legal advice. A pass is not proof of compliance.
 ### pack
 
 ```bash
-mail-gauge pack examples/packs/pharma.html --pack pharma
-mail-gauge pack examples/packs/event.html --pack events
-mail-gauge pack email.html --pack healthcare --disclosure "Team-approved disclosure"
+premailcheck pack examples/packs/pharma.html --pack pharma
+premailcheck pack examples/packs/event.html --pack events
+premailcheck pack email.html --pack healthcare --disclosure "Team-approved disclosure"
 ```
 
 `--pack` is repeatable. The pharma sample prints `Pack checks passed.`
@@ -235,8 +233,8 @@ mail-gauge pack email.html --pack healthcare --disclosure "Team-approved disclos
 ### migrate and ab
 
 ```bash
-mail-gauge migrate examples/migrate/eloqua.html --from eloqua --to marketo
-mail-gauge ab examples/ab/variant-a.html examples/ab/variant-b.html --variable "October tasting box"
+premailcheck migrate examples/migrate/eloqua.html --from eloqua --to marketo
+premailcheck ab examples/ab/variant-a.html examples/ab/variant-b.html --variable "October tasting box"
 ```
 
 `migrate` accepts `eloqua`, `marketo`, `hubspot`, `klaviyo`, `sfmc`, and `braze`. It inventories source syntax and exits `1` when leftover source syntax remains. It does not rewrite the file.
@@ -246,10 +244,10 @@ mail-gauge ab examples/ab/variant-a.html examples/ab/variant-b.html --variable "
 ### reading-order, images-off, size, and inbox
 
 ```bash
-mail-gauge reading-order examples/clean/welcome.html
-mail-gauge images-off examples/clean/welcome.html
-mail-gauge size examples/clean/welcome.html
-mail-gauge inbox --sender "Harbor and Pine" --subject "Your October tasting box is reserved" --preheader "See the roast notes"
+premailcheck reading-order examples/clean/welcome.html
+premailcheck images-off examples/clean/welcome.html
+premailcheck size examples/clean/welcome.html
+premailcheck inbox --sender "Harbor and Pine" --subject "Your October tasting box is reserved" --preheader "See the roast notes"
 ```
 
 Reading order follows document order. It is not a screen reader. `images-off` prints the HTML with images removed. `size` reports byte size and Gmail clipping risk, and exits `1` when clipping risk is present. The clean sample is 3665 bytes and reports no clipping risk. Inbox preview truncation is an approximation.
@@ -257,8 +255,8 @@ Reading order follows document order. It is not a screen reader. `images-off` pr
 ### catch and health
 
 ```bash
-mail-gauge catch --port 2525
-mail-gauge health examples/clean --history /tmp/mail-gauge-health.json
+premailcheck catch --port 2525
+premailcheck health examples/clean --history /tmp/mail-gauge-health.json
 ```
 
 `catch` listens on `127.0.0.1` only and checks messages as they arrive. The default port is `2525`. `health` counts findings across files. `--history` reads and writes a JSON snapshot.
@@ -283,14 +281,14 @@ The default Chromium preview creates separate simulated captures per variant, bl
 ### Other review commands
 
 ```bash
-mail-gauge audience examples/audience/welcome.html --audience examples/audience/recipients.csv
-mail-gauge landing examples/brief/october.html --url https://harborpine.example/reserve --brief examples/brief/october.json
-mail-gauge simulate examples/clean/welcome.html --client outlook.windows --output /tmp/outlook-approx.html
-mail-gauge fix examples/fix/missing-head.html
-mail-gauge journey examples/journey/step-1.html examples/journey/step-2.html --journey examples/journey/journey.json
-mail-gauge baseline save examples/clean/welcome.html --baseline /tmp/welcome.baseline.json
-mail-gauge baseline check examples/clean/welcome.html --baseline /tmp/welcome.baseline.json
-mail-gauge signoff examples/clean/welcome.html --reviewer "Ada Reviewer"
+premailcheck audience examples/audience/welcome.html --audience examples/audience/recipients.csv
+premailcheck landing examples/brief/october.html --url https://harborpine.example/reserve --brief examples/brief/october.json
+premailcheck simulate examples/clean/welcome.html --client outlook.windows --output /tmp/outlook-approx.html
+premailcheck fix examples/fix/missing-head.html
+premailcheck journey examples/journey/step-1.html examples/journey/step-2.html --journey examples/journey/journey.json
+premailcheck baseline save examples/clean/welcome.html --baseline /tmp/welcome.baseline.json
+premailcheck baseline check examples/clean/welcome.html --baseline /tmp/welcome.baseline.json
+premailcheck signoff examples/clean/welcome.html --reviewer "Ada Reviewer"
 ```
 
 `audience` reads a CSV or JSON export and omits raw personal data. Reports contain only known rule IDs, static labels and per-rule row counts; no dynamic finding messages. The CLI accepts up to 500 rows (rejects larger input), does not run network, browser, branch or custom checks, and uses limited placeholder substitution. The sample exits `1`.
@@ -308,11 +306,11 @@ mail-gauge signoff examples/clean/welcome.html --reviewer "Ada Reviewer"
 ### Connectors and AI review
 
 ```bash
-mail-gauge audit-platform marketo --folder 12
-mail-gauge audit-platform klaviyo
-mail-gauge audit-platform hubspot
-mail-gauge ai-review examples/clean/welcome.html
-mail-gauge check examples/clean/welcome.html --ai
+premailcheck audit-platform marketo --folder 12
+premailcheck audit-platform klaviyo
+premailcheck audit-platform hubspot
+premailcheck ai-review examples/clean/welcome.html
+premailcheck check examples/clean/welcome.html --ai
 ```
 
 Marketo needs `MARKETO_BASE_URL`, `MARKETO_CLIENT_ID`, and `MARKETO_CLIENT_SECRET`. Klaviyo needs `KLAVIYO_API_KEY`. HubSpot needs `HUBSPOT_TOKEN`. These connectors call read endpoints only. They were tested with mocked APIs, not live accounts.
@@ -322,8 +320,8 @@ AI review needs `MAIL_GAUGE_AI_KEY` or `OPENAI_API_KEY`. Optional variables are 
 ### Compatibility data
 
 ```bash
-mail-gauge compat-info
-mail-gauge refresh-compat
+premailcheck compat-info
+premailcheck refresh-compat
 ```
 
 `compat-info` prints the bundled Can I email snapshot date. The current snapshot date is `2026-09-16 13:05:00 +0000`. `refresh-compat` downloads the latest data and rewrites the snapshot when it changes.
@@ -331,9 +329,9 @@ mail-gauge refresh-compat
 ### Authentication
 
 ```bash
-mail-gauge check message.eml --auth
-mail-gauge check email.html --auth --sender-domain harborpine.example
-mail-gauge check message.eml --auth --client-ip 203.0.113.10
+premailcheck check message.eml --auth
+premailcheck check email.html --auth --sender-domain harborpine.example
+premailcheck check message.eml --auth --client-ip 203.0.113.10
 ```
 
 `--auth` uses mailauth for message checks. SPF needs the actual sending IP and envelope sender. Use `--coverage` to inspect skipped checks. DNS-only record presence cannot establish successful authentication or alignment.
@@ -368,7 +366,7 @@ Default `failOn` is `error`. The `strict` preset fails on warnings.
 Team policy lives under `policy` in the config. The sample is [`examples/policy/mail-gauge.config.json`](examples/policy/mail-gauge.config.json). The JSON schema is [`docs/mail-gauge.config.schema.json`](docs/mail-gauge.config.schema.json).
 
 ```bash
-mail-gauge check examples/clean/welcome.html --config examples/policy/mail-gauge.config.json --preset marketing
+premailcheck check examples/clean/welcome.html --config examples/policy/mail-gauge.config.json --preset marketing
 ```
 
 Inline comments can disable a rule:
@@ -386,10 +384,10 @@ Custom rules can be added from a JavaScript config. See [`examples/custom-rule/m
 ## Reports and exit codes
 
 ```bash
-mail-gauge check email.html --format json
-mail-gauge check email.html --format html --output mail-gauge-report.html
-mail-gauge check email.html --format sarif --output mail-gauge.sarif
-mail-gauge check email.html --format github
+premailcheck check email.html --format json
+premailcheck check email.html --format html --output mail-gauge-report.html
+premailcheck check email.html --format sarif --output mail-gauge.sarif
+premailcheck check email.html --format github
 ```
 
 Exit codes:
@@ -437,7 +435,7 @@ The playground checks HTML in the browser and previews it in a sandboxed frame. 
 The MCP server speaks stdio and exposes `check_email` and `list_rules`.
 
 ```bash
-npx mail-gauge-mcp
+npx premailcheck-mcp
 ```
 
 From a clone, `mail-gauge mcp` starts the same server. Example client config:
@@ -447,7 +445,7 @@ From a clone, `mail-gauge mcp` starts the same server. Example client config:
   "mcpServers": {
     "mail-gauge": {
       "command": "npx",
-      "args": ["mail-gauge-mcp"]
+      "args": ["premailcheck-mcp"]
     }
   }
 }
@@ -457,7 +455,7 @@ The VS Code extension is not published to the Visual Studio Marketplace. Install
 
 1. Install PreMailCheck from GitHub.
 2. In VS Code, run **Extensions: Install from Location** and choose `editors/vscode`.
-3. If the `mail-gauge` binary is not on `PATH`, set `MAIL_GAUGE_CLI` to its path.
+3. The extension first uses `PREMAILCHECK_CLI` if configured, then `MAIL_GAUGE_CLI`, otherwise looks for `premailcheck` on `PATH` and falls back to the legacy executable if missing.
 
 The extension checks HTML files on open and save. It does not upload the email.
 
@@ -510,7 +508,7 @@ The playground, the localhost catcher, and `--local-mail` stay on the machine. C
 
 ## Troubleshooting
 
-**`mail-gauge` is not found.** Use `npx mail-gauge` after a local install, or `node dist/cli.js` from a clone.
+**`premailcheck` is not found.** Install the current development package from GitHub, or use `node dist/premailcheck-cli.js` from a built clone. For an older pinned release, use the legacy `mail-gauge` executable.
 
 **Playwright or Chromium is missing.** `--browser` and webmail rendering need Playwright and Chromium. Install them next to PreMailCheck:
 

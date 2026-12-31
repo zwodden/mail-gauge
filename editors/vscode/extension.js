@@ -3,8 +3,9 @@ const { execFile } = require("node:child_process");
 
 function checkFile(document, collection) {
   if (document.languageId !== "html") return;
-  const cli = process.env.MAIL_GAUGE_CLI || "mail-gauge";
-  execFile(cli, [document.fileName, "--format", "json", "--no-scenarios"], { timeout: 20000 }, (error, stdout) => {
+  const configuredCli = process.env.PREMAILCHECK_CLI || process.env.MAIL_GAUGE_CLI;
+  const args = [document.fileName, "--format", "json", "--no-scenarios"];
+  const handleResult = (error, stdout) => {
     if (!stdout) {
       collection.set(document.uri, []);
       return;
@@ -29,7 +30,17 @@ function checkFile(document, collection) {
       }
     }
     collection.set(document.uri, diagnostics);
-  });
+  };
+  if (configuredCli) {
+    execFile(configuredCli, args, { timeout: 20000 }, handleResult);
+  } else {
+    execFile("premailcheck", args, { timeout: 20000 }, (error, stdout) => {
+      // A missing executable can fall back to the existing legacy installation.
+      // Other failures are real check results/errors, not a reason to run twice.
+      if (error?.code === "ENOENT") execFile("mail-gauge", args, { timeout: 20000 }, handleResult);
+      else handleResult(error, stdout);
+    });
+  }
 }
 
 function activate(context) {
@@ -37,10 +48,12 @@ function activate(context) {
   context.subscriptions.push(collection);
   context.subscriptions.push(vscode.workspace.onDidOpenTextDocument((document) => checkFile(document, collection)));
   context.subscriptions.push(vscode.workspace.onDidSaveTextDocument((document) => checkFile(document, collection)));
-  context.subscriptions.push(vscode.commands.registerCommand("mailGauge.checkFile", () => {
+  const checkActive = () => {
     const editor = vscode.window.activeTextEditor;
     if (editor) checkFile(editor.document, collection);
-  }));
+  };
+  context.subscriptions.push(vscode.commands.registerCommand("premailcheck.checkFile", checkActive));
+  context.subscriptions.push(vscode.commands.registerCommand("mailGauge.checkFile", checkActive));
   for (const document of vscode.workspace.textDocuments) {
     checkFile(document, collection);
   }

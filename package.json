@@ -1,8 +1,9 @@
 {
-  "name": "mail-gauge",
+  "name": "premailcheck",
   "version": "0.5.2",
   "description": "PreMailCheck: privacy-first pre-send checker for HTML email templates.",
   "keywords": [
+    "premailcheck",
     "email",
     "html-email",
     "linter",
@@ -25,6 +26,8 @@
   "author": "Dineshkumar Manoharan",
   "type": "module",
   "bin": {
+    "premailcheck": "./dist/premailcheck-cli.js",
+    "premailcheck-mcp": "./dist/premailcheck-mcp.js",
     "mail-gauge": "./dist/cli.js",
     "mail-gauge-mcp": "./dist/mcp.js"
   },

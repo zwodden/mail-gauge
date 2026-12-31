@@ -2,6 +2,7 @@
 import { checkHtml } from "./engine.js";
 import { builtinRules } from "./rules/registry.js";
 import { MAIL_GAUGE_VERSION } from "./version.js";
+import { isPreMailCheckInvocation } from "./command-name.js";
 
 interface RpcRequest {
   jsonrpc?: string;
@@ -23,7 +24,7 @@ async function handle(request: RpcRequest): Promise<void> {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "mail-gauge", version: MAIL_GAUGE_VERSION },
+        serverInfo: { name: isPreMailCheckInvocation() ? "premailcheck" : "mail-gauge", version: MAIL_GAUGE_VERSION },
       },
     });
     return;
