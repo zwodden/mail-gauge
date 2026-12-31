@@ -91,7 +91,7 @@ The preview rebuilds a passive document with a restrictive content policy in an 
 
 The playground runs the offline HTML rules. It does not run live link checks, DNS authentication, or Playwright layout checks. Those need Node.
 
-The page groups findings by category and shows severity, the source line, a snippet, why the rule matters, and how to fix it. Filters cover severity, category, and search. Clicking a line number highlights that line in the source view. The preview can switch between desktop and mobile width, and between light and dark. Subject and preheader fields are optional. Export PDF, JSON, and HTML are generated in the browser. Nothing is uploaded.
+The page groups findings by category and shows severity, the source line, a snippet, why the rule matters, and how to fix it. Filters cover severity, category, and search. Clicking a line number highlights that line in the source view. The preview can switch between desktop and mobile width, and between light and dark. Subject and preheader fields are optional. Export PDF, JSON, and HTML are generated in the browser. Nothing is uploaded. Direct PDF uses conservative line wrapping and represents non-ASCII characters as explicit Unicode code-point markers (for example, `[U+0BA4]`), rather than silently losing them. For readable multilingual reports, export the UTF-8 HTML report, open it locally and use the browser’s Print / Save as PDF option; available fonts depend on your device.
 
 ### Sharing reports
 

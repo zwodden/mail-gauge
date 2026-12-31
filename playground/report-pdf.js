@@ -1,3 +1,12 @@
+// The built-in Helvetica font cannot render arbitrary Unicode. Preserve
+// unsupported characters explicitly instead of silently replacing them with "?".
+// Native-script printing is available through the UTF-8 HTML report.
+function asciiEvidence(value) {
+  return String(value).replace(/[^\x00-\x7F]/gu, (char) =>
+    `[U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}]`
+  );
+}
+
 function pdfEscape(value) {
   return String(value)
     .replace(/[^\x20-\x7E]/g, "?")
@@ -14,12 +23,16 @@ function wrap(text, width) {
     if (original.length > width) {
       if (current) lines.push(current);
       current = "";
-      for (let offset = 0; offset < original.length; offset += width) {
-        const chunk = original.slice(offset, offset + width);
-        if (chunk.length === width) lines.push(chunk);
-        else current = chunk;
+      // Never break an explicit Unicode code-point marker in the middle.
+      const units = original.match(/\[U\+[0-9A-F]{4,6}\]|./g) ?? [];
+      for (const unit of units) {
+        if (current && current.length + unit.length > width) {
+          lines.push(current);
+          current = "";
+        }
+        current += unit;
       }
-      if (original.length % width === 0) current = "";
+      if (current.length === width) { lines.push(current); current = ""; }
       continue;
     }
     const word = original;
@@ -38,7 +51,10 @@ function wrap(text, width) {
 export function buildPdf(report) {
   const lines = [];
   const push = (text, size = 10) => {
-    for (const line of wrap(text, size >= 16 ? 64 : 96)) lines.push({ text: line, size });
+    // Letter page, 46pt margins; use a conservative one-em maximum
+    // per ASCII glyph in Helvetica, including a small safety margin.
+    const width = Math.floor((612 - 2 * 46 - 4) / size);
+    for (const line of wrap(asciiEvidence(text), width)) lines.push({ text: line, size });
   };
   const gap = () => lines.push({ text: "", size: 7 });
 
@@ -55,6 +71,7 @@ export function buildPdf(report) {
   push(`Date: ${report.date}`);
   push(`Version: ${report.version}`);
   push("Static analysis is not proof of actual email-client rendering, inbox placement or legal compliance.");
+  push("Non-ASCII characters are shown as Unicode code-point markers. For native script, export HTML and print to PDF.");
   if (report.compatibilityScope) push(`Compatibility: ${report.compatibilityScope}`);
   else if (report.shareSafe) push("Target-client scope omitted in this summary.");
   if (report.coverageRows) {
