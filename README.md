@@ -432,10 +432,10 @@ The playground checks HTML in the browser and previews it in a sandboxed frame. 
 
 ## MCP and VS Code
 
-The MCP server speaks stdio and exposes `check_email` and `list_rules`.
+The MCP server exposes `check_email` and `list_rules` over standard newline-delimited UTF-8 JSON-RPC stdio (protocol version 2024-11-05). It also accepts the historical Content-Length framing for existing clients. Install the development package from GitHub before running the command; the npm registry package is not yet published.
 
 ```bash
-npx premailcheck-mcp
+npx --no-install premailcheck-mcp
 ```
 
 From a clone, `mail-gauge mcp` starts the same server. Example client config:
@@ -445,7 +445,7 @@ From a clone, `mail-gauge mcp` starts the same server. Example client config:
   "mcpServers": {
     "mail-gauge": {
       "command": "npx",
-      "args": ["premailcheck-mcp"]
+      "args": ["--no-install", "premailcheck-mcp"]
     }
   }
 }
