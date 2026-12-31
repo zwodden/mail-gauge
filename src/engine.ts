@@ -5,6 +5,8 @@ import { MAX_FINDINGS_PER_RULE, MAX_HTML_BYTES, MAX_TEXT_BYTES, assertInputSize,
 import { parseHtml } from "./parse/html.js";
 import { maskMsoOnly, scanMso } from "./parse/mso.js";
 import { builtinRules } from "./rules/registry.js";
+import { platformRuleApplies } from "./rules/platform.js";
+import { looksLikeMarketoTemplate } from "./rules/marketo.js";
 import { isPersonalizationField, maskTemplates, scanTemplates } from "./templating/scan.js";
 import type { CheckOptions, CheckResult, CoverageManifest, Finding, Rule, Severity } from "./types.js";
 import { NOT_COVERED } from "./types.js";
@@ -111,6 +113,9 @@ async function attachOptionalChecks(ctx: CheckContext, options: CheckOptions): P
 }
 
 function missingEvidence(id: string, ctx: CheckContext, options: CheckOptions): string | undefined {
+  if (platformRuleApplies(id, ctx) === false) return "platform was not selected or detected";
+  if (["marketo-element-id", "marketo-container", "marketo-module", "marketo-variable"].includes(id) && !looksLikeMarketoTemplate(ctx)) return "Marketo template markup was not supplied";
+  if (id === "marketo-token-default" && !ctx.templates.tokens.some((token) => token.esp === "marketo" && /^(lead|company)\./i.test(token.name))) return "no Marketo lead or company tokens";
   if (id.startsWith("plaintext-") && id !== "plaintext-missing" && ctx.text === undefined) return "plain text was not supplied";
   if ((id === "content-subject" || id === "spam-all-caps-subject") && ctx.subject === undefined) return "subject was not supplied";
   if (id.startsWith("template-scenario-") && !ctx.templates.tokens.some(isPersonalizationField)) return "no supported personalization variables to simulate";

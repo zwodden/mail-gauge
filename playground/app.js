@@ -65,6 +65,10 @@ const previewFrame = document.getElementById("preview-frame");
 const drop = document.getElementById("drop");
 const subject = document.getElementById("subject");
 const preheader = document.getElementById("preheader");
+const campaignPreset = document.getElementById("campaign-preset");
+const campaignEsp = document.getElementById("campaign-esp");
+const campaignCompat = document.getElementById("campaign-compat");
+const campaignText = document.getElementById("campaign-text");
 const scenarioEnabled = document.getElementById("scenario-enabled");
 const previewProfile = document.getElementById("preview-profile");
 const previewProfileNote = document.getElementById("preview-profile-note");
@@ -173,11 +177,7 @@ function showTab(name) {
   document.getElementById("inventory-panel").hidden = name !== "inventory";
 }
 
-function looksLikeMarketo(html) {
-  return /\b(?:mkto(?:Text|Img|Snippet|Module|Container)|mktEditable)\b/.test(html) || /\{\{\s*(?:lead|company|system|my)\./i.test(html);
-}
-
-function checklistRows(result, html) {
+function checklistRows(result) {
   const failed = new Map();
   for (const finding of result.findings) {
     const list = failed.get(finding.ruleId) ?? [];
@@ -192,14 +192,6 @@ function checklistRows(result, html) {
       continue;
     }
     if (!result.coverage.rulesRun.includes(rule.id)) continue;
-    if (rule.id.startsWith("marketo-") && !looksLikeMarketo(html)) {
-      rows.push({ id: rule.id, category: categoryLabel(rule.id), status: "skipped", reason: "not a Marketo template" });
-      continue;
-    }
-    if (rule.id === "content-subject" && !subject.value.trim()) {
-      rows.push({ id: rule.id, category: categoryLabel(rule.id), status: "skipped", reason: "no subject supplied" });
-      continue;
-    }
     const findings = failed.get(rule.id) ?? [];
     if (!findings.length) {
       rows.push({ id: rule.id, category: categoryLabel(rule.id), status: "passed", reason: "No issue found" });
@@ -244,6 +236,7 @@ function renderSummary(result, scored) {
       <div class="score-main"><small>Campaign score</small><b id="score">${scored.score}</b><span class="score-max"> / 100</span> <span class="grade" id="grade">${scored.grade}</span></div>
       <div class="score-status"><strong>${result.summary.passed ? "No blocking findings" : "Blocking findings — review before sending"}</strong>Heuristic score, not proof of rendering, delivery or compliance. Info does not reduce the score.<br><a href="https://github.com/zwodden/premailcheck/blob/main/docs/playground.md#score">How scoring works</a></div>
     </div>
+    <p class="muted" id="scan-context">Profile: ${escapeHtml(campaignPreset.selectedOptions[0].textContent)} · Platform: ${escapeHtml(campaignEsp.selectedOptions[0].textContent)} · Compatibility: ${escapeHtml(campaignCompat.selectedOptions[0].textContent)} · Plain text: ${result.coverage.inputs.text ? "supplied" : "not supplied"}</p>
     <div class="score-counts" aria-label="Finding counts">
       <div class="score-count errors"><span>Errors</span><strong>${result.summary.errors}</strong></div>
       <div class="score-count warnings"><span>Warnings</span><strong>${result.summary.warnings}</strong></div>
@@ -262,7 +255,7 @@ function renderSummary(result, scored) {
 function renderReport(result) {
   const scored = scoreFindings(result.findings, catalog);
   const rules = groupedRules(result.findings);
-  const rows = checklistRows(result, lastHtml);
+  const rows = checklistRows(result);
   const passed = rows.filter((row) => row.status === "passed").length;
   const issues = rows.filter((row) => row.status === "failed" && row.severity !== "info").length;
   const skipped = rows.filter((row) => row.status === "skipped").length;
@@ -1183,7 +1176,8 @@ async function run() {
     showEditor();
     return;
   }
-  const options = { file: fileName, scenarios: scenarioEnabled.checked };
+  const options = { file: fileName, scenarios: scenarioEnabled.checked, preset: campaignPreset.value, esp: campaignEsp.value, compat: campaignCompat.value };
+  if (campaignText.value.length) options.text = campaignText.value;
   let tokenScan = null;
   if (options.scenarios) {
     if (html.length > 250000) {
@@ -1242,7 +1236,7 @@ async function run() {
 function exportPayload() {
   if (!lastResult) return null;
   const scored = scoreFindings(lastResult.findings, catalog);
-  const rows = checklistRows(lastResult, lastHtml);
+  const rows = checklistRows(lastResult);
   return {
     fileName,
     date: new Date().toISOString().slice(0, 10),
@@ -1394,6 +1388,7 @@ document.getElementById("file").addEventListener("change", async (event) => {
   if (!file) return;
   fileName = file.name;
   source.value = await file.text();
+  campaignText.value = "";
   showEditor();
   await run();
 });
@@ -1405,6 +1400,7 @@ drop.addEventListener("drop", async (event) => {
   if (!file) return;
   fileName = file.name;
   source.value = await file.text();
+  campaignText.value = "";
   showEditor();
   await run();
 });
@@ -1541,6 +1537,9 @@ for (const field of [source, subject, preheader]) {
   field.addEventListener("input", () => { invalidateScan(); persist(); });
 }
 
+for (const field of [campaignPreset, campaignEsp, campaignCompat]) field.addEventListener("change", invalidateScan);
+campaignText.addEventListener("input", invalidateScan);
+
 function renderInbox() {
   const sender = document.getElementById("inbox-sender").value;
   const result = previewInbox({ sender, subject: subject.value, preheader: preheader.value });
@@ -1575,6 +1574,7 @@ async function loadSamples() {
     const html = await fetch(`./samples/${sample.file}`).then((item) => item.text());
     fileName = sample.file;
     source.value = html;
+    campaignText.value = "";
     subject.value = sample.subject ?? "";
     preheader.value = sample.preheader ?? "";
     renderInbox();

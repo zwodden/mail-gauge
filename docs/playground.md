@@ -50,6 +50,10 @@ Use **A/B experiment analysis** for aggregate unique-recipient counts on one pre
 
 Open **Team policy** to enter approved hostnames, required footer URLs, forbidden claims and literal expected UTM values. Policy fields are held only in the current tab. The UI escapes UTM values to exact matching patterns instead of accepting executable regular expressions. Existing UTM values are checked by the policy; general tracking rules identify missing campaign parameters. Rules with unconfigured policy fields are skipped, rather than counted as passed. Changes invalidate the scan, and detailed reports can include policy inputs.
 
+### Campaign check settings
+
+Expand **Check settings** to select Standard, Marketing, Transactional or Strict rule severity presets, the sending platform (or auto-detection), and critical or full compatibility checks. Paste the actual plain-text alternative to check empty content, links and unsubscribe coverage. These settings and the plain-text part are not saved, even with Remember enabled; choosing a different file or sample clears plain text. Reports show the active settings. Platform and Marketo-specific rules without relevant evidence are skipped rather than counted as passed. Source detection and selected settings are not evidence of actual ESP processing or email-client rendering.
+
 ### Synthetic personalization profiles
 
 Enable **Personalization test** in Campaign setup to run the existing empty, long and special-character scenario checks. The optional browser simulation is bounded to 250,000 source characters and 250 detected template tokens; turn it off for larger templates. After checking an email with supported variables, select a synthetic profile in Preview to inspect the isolated substitution. No ESP code, actual recipient data or template branches are executed. The simulation does not know account-level defaults or client rendering; confirm with the sending platform. Changing the option invalidates the report.

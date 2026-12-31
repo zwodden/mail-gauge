@@ -1,5 +1,20 @@
 import { defineRule, draftFromOffset } from "./helpers.js";
 import type { Rule } from "../types.js";
+import type { CheckContext } from "../context.js";
+
+export function platformRuleApplies(id: string, ctx: CheckContext): boolean | undefined {
+  switch (id) {
+    case "platform-eloqua-syntax": return ctx.config.esp === "eloqua" || ctx.templates.detected.includes("eloqua") || /eloquaemail|~~eloqua/i.test(ctx.source);
+    case "platform-sfmc-footer": return ctx.config.esp === "ampscript" || ctx.templates.detected.includes("ampscript");
+    case "platform-hubspot-required": return ctx.config.esp === "hubspot" || ctx.templates.detected.includes("hubspot");
+    case "platform-braze-syntax": return ctx.config.esp === "braze" || ctx.templates.detected.includes("braze") || /\{\{\s*\$\{/.test(ctx.source);
+    case "platform-klaviyo-unsubscribe": return ctx.config.esp === "klaviyo" || ctx.templates.detected.includes("klaviyo") || /\{%\s*unsubscribe/.test(ctx.source);
+    case "platform-iterable-unsubscribe": return ctx.config.esp === "iterable" || ctx.templates.detected.includes("iterable");
+    case "platform-pardot-hml": return ctx.config.esp === "pardot" || ctx.templates.detected.includes("pardot") || /\{\{\s*Recipient\./.test(ctx.source);
+    default: return undefined;
+  }
+}
+
 
 export const platformRules: Rule[] = [
   defineRule(
@@ -14,7 +29,7 @@ export const platformRules: Rule[] = [
       limitations: "Source: Oracle Eloqua Help, Adding field merges to emails.",
     },
     (ctx) => {
-      if (!(ctx.config.esp === "eloqua" || ctx.templates.detected.includes("eloqua") || /eloquaemail|~~eloqua/i.test(ctx.source))) return [];
+      if (!platformRuleApplies("platform-eloqua-syntax", ctx)) return [];
       const findings = [];
       for (const match of ctx.source.matchAll(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi)) {
         const attrs = match[1] ?? "";
@@ -43,7 +58,7 @@ export const platformRules: Rule[] = [
       limitations: "Source: Salesforce Help, Personalization Strings in Email Studio. Account footer settings can add this automatically.",
     },
     (ctx) => {
-      if (!(ctx.config.esp === "ampscript" || ctx.templates.detected.includes("ampscript"))) return [];
+      if (!platformRuleApplies("platform-sfmc-footer", ctx)) return [];
       if (/%%\s*(?:unsub_center_url|subscription_center_url)\s*%%/i.test(ctx.source)) return [];
       return [draftFromOffset(ctx, 0, "Marketing Cloud email is missing %%unsub_center_url%%.")];
     },
@@ -60,7 +75,7 @@ export const platformRules: Rule[] = [
       limitations: "Source: HubSpot HubL variables, required email template variables. The drag-and-drop editor can insert these separately.",
     },
     (ctx) => {
-      if (!(ctx.config.esp === "hubspot" || ctx.templates.detected.includes("hubspot"))) return [];
+      if (!platformRuleApplies("platform-hubspot-required", ctx)) return [];
       const findings = [];
       if (!/\{\{\s*unsubscribe_link(?:_all|_single)?\s*\}\}/i.test(ctx.source)) {
         findings.push(draftFromOffset(ctx, 0, "HubSpot email is missing {{ unsubscribe_link }}."));
@@ -85,7 +100,7 @@ export const platformRules: Rule[] = [
       limitations: "Source: Braze docs, Supported personalization tags.",
     },
     (ctx) => {
-      if (!(ctx.config.esp === "braze" || ctx.templates.detected.includes("braze") || /\{\{\s*\$\{/.test(ctx.source))) return [];
+      if (!platformRuleApplies("platform-braze-syntax", ctx)) return [];
       const findings = [];
       if (/\{\{\s*(?:first_name|last_name|email)\s*\}\}/.test(ctx.source)) {
         findings.push(draftFromOffset(ctx, 0, "Braze standard attributes must use {{${first_name}}} syntax."));
@@ -108,7 +123,7 @@ export const platformRules: Rule[] = [
       limitations: "Source: Klaviyo Help Center, How to add an unsubscribe link to Klaviyo emails.",
     },
     (ctx) => {
-      if (!(ctx.config.esp === "klaviyo" || ctx.templates.detected.includes("klaviyo") || /\{%\s*unsubscribe/.test(ctx.source))) return [];
+      if (!platformRuleApplies("platform-klaviyo-unsubscribe", ctx)) return [];
       const findings = [];
       if (/href\s*=\s*["']\s*\{%\s*unsubscribe\s*%\}/i.test(ctx.source)) {
         findings.push(draftFromOffset(ctx, 0, "Klaviyo href uses {% unsubscribe %}, which renders a full link. Use {% unsubscribe_link %}."));
@@ -131,7 +146,7 @@ export const platformRules: Rule[] = [
       limitations: "Source: Iterable Support, Handlebars Reference: Built-In Merge Tags. Auto-append can satisfy this outside the HTML.",
     },
     (ctx) => {
-      if (!(ctx.config.esp === "iterable" || ctx.templates.detected.includes("iterable"))) return [];
+      if (!platformRuleApplies("platform-iterable-unsubscribe", ctx)) return [];
       if (/\{\{\s*(?:unsubscribeUrl|unsubscribeMessageTypeUrl|hostedUnsubscribeUrl)\s*\}\}/.test(ctx.source)) return [];
       return [draftFromOffset(ctx, 0, "Iterable email is missing an unsubscribe merge tag.")];
     },
@@ -148,7 +163,7 @@ export const platformRules: Rule[] = [
       limitations: "Source: Salesforce Help, Handlebars Merge Fields in Account Engagement, and Use HML Conditional Merge Fields.",
     },
     (ctx) => {
-      if (!(ctx.config.esp === "pardot" || ctx.templates.detected.includes("pardot") || /\{\{\s*Recipient\./.test(ctx.source))) return [];
+      if (!platformRuleApplies("platform-pardot-hml", ctx)) return [];
       const findings = [];
       if (/%%[A-Za-z][A-Za-z0-9_]*%%/.test(ctx.source) && /\{\{\s*Recipient\./.test(ctx.source)) {
         findings.push(draftFromOffset(ctx, 0, "Account Engagement email mixes HML and legacy %% variable tags."));

@@ -72,6 +72,41 @@ function startServer(): Promise<{ url: string; close: () => Promise<void> }> {
 }
 
 describe("playground e2e", () => {
+  it("uses campaign settings and never remembers the plain-text part", async () => {
+    if (!requireBrowser) return;
+    const server = await startServer();
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    try {
+      await page.goto(server.url, { waitUntil: "networkidle" });
+      await page.locator("#source").fill(realistic);
+      await page.locator("#campaign-settings summary").click();
+      await page.locator("#campaign-esp").selectOption("hubspot");
+      await page.locator("#campaign-preset").selectOption("marketing");
+      await page.locator("#campaign-compat").selectOption("full");
+      await page.locator("#campaign-text").fill("PRIVATE-PLAINTEXT-TEST");
+      await page.locator("#remember").check();
+      await page.getByRole("button", { name: "Check email" }).click();
+      await page.locator("#score").waitFor();
+      await page.getByRole("button", { name: "Skip animation" }).click();
+      expect(await page.locator("#scan-context").innerText()).toContain("Marketing · Platform: HubSpot");
+      expect(await page.locator("#scan-context").innerText()).toContain("Plain text: supplied");
+      expect(await page.locator(".check[data-rule='platform-hubspot-required']").innerText()).not.toMatch(/skipped/i);
+      expect(await page.locator(".check[data-rule='platform-eloqua-syntax']").innerText()).toMatch(/skipped/i);
+      expect(await page.locator(".check[data-rule='plaintext-missing']").innerText()).toMatch(/passed/i);
+      expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("PRIVATE-PLAINTEXT-TEST");
+      await page.locator("#campaign-preset").selectOption("strict");
+      expect(await page.locator("#summary-bar").isVisible()).toBe(false);
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator("#campaign-settings summary").click();
+      expect(await page.locator("#campaign-text").inputValue()).toBe("");
+      expect(await page.locator("#campaign-esp").inputValue()).toBe("auto");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("shows a scrollable source, grouped report, passed checks, inventory, and PDF", async () => {
     if (!requireBrowser) return;
     const server = await startServer();
