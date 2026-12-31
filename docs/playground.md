@@ -37,7 +37,7 @@ Open **Campaign brief** to enter expected dates, prices, offer codes, link desti
 
 ### Review tools navigation
 
-Campaign brief and team policy stay in Campaign setup because their requirements apply to the main scan. Other specialist checks live in **Review tools**, below the core workspace. Use its category filters to narrow by content and variants, delivery and destinations, audience and journey, or measurement. Filter changes preserve current in-tab inputs, and no selections are persisted. The sidebar and the main scan toolbar link directly to Review tools.
+Campaign brief and team policy stay in Campaign setup because their requirements apply to the main scan. Other specialist checks live in **Review tools**, below the core workspace. Use its category filters to narrow by content and variants, delivery and destinations, audience and journey, or measurement. Filter changes preserve current in-tab inputs, and no selections are persisted. The Workspace sidebar lists all ten review tools under their categories. Choose a tool to reveal its category, expand it and focus its heading—even if a different category was previously filtered. Direct links such as `#ab-tool` and `#experiment-tool` work on reload. The main scan toolbar opens all Review tools. On narrow screens the shortcut list can be collapsed. No campaign inputs are transmitted or persisted by navigation.
 
 ### A/B source comparison
 

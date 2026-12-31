@@ -700,3 +700,22 @@ textarea#source, .source-view {
   .tool-group > details:not([open]) { grid-column:auto; }
 }
 @media print { .review-tools, .tools-jump { display:none !important; } }
+
+
+/* Direct, keyboard-accessible review tool navigation. */
+.sidebar-review { border-top:1px solid var(--line); margin-top:.65rem; padding-top:.65rem; }
+.sidebar-review summary { cursor:pointer; font-size:.85rem; font-weight:650; padding:.45rem .6rem; }
+.review-nav-all,.review-nav-group a { display:flex; align-items:center; min-height:36px; padding:.35rem .6rem; text-decoration:none; color:var(--ink); font-size:.8rem; border-radius:6px; overflow-wrap:anywhere; }
+.review-nav-all { color:var(--brand); font-weight:600; }
+.review-nav-group h3 { color:var(--muted); font-size:.72rem; font-weight:650; margin:.6rem .6rem .1rem; }
+.review-nav-group a:hover,.review-nav-group a[aria-current="location"] { color:var(--pass); background:var(--pass-bg); }
+.review-nav-group a[aria-current="location"] { box-shadow:inset 3px 0 0 var(--brand); font-weight:650; }
+.review-nav-group a:focus-visible,.review-nav-all:focus-visible,.sidebar-review summary:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+.tool-group > details { scroll-margin-top:1rem; }
+@media screen and (min-width:901px) {
+  .workspace-sidebar { max-height:calc(100vh - 2rem); overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; }
+}
+@media screen and (max-width:900px) {
+  .review-nav-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.2rem .5rem; }
+  .review-nav-group a,.review-nav-all { min-height:44px; }
+}

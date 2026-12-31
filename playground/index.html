@@ -44,7 +44,36 @@
           <button id="tab-preview" type="button" role="tab" aria-selected="false" aria-controls="preview-panel"><span class="nav-icon" aria-hidden="true">▣</span> Preview</button>
           <button id="tab-inventory" type="button" role="tab" aria-selected="false" aria-controls="inventory-panel"><span class="nav-icon" aria-hidden="true">≡</span> Inventory</button>
         </div>
-        <a class="tools-jump" href="#review-tools">Review tools</a>
+        <nav class="sidebar-review" aria-label="Review tool shortcuts">
+          <details open id="review-navigation">
+            <summary>Review tools (10)</summary>
+            <a class="review-nav-all" href="#review-tools">All review tools</a>
+            <div class="review-nav-groups">
+              <div class="review-nav-group">
+                <h3>Content &amp; variants</h3>
+                <a href="#inbox-tool" data-review-link>Inbox preview</a>
+                <a href="#scenario-tool" data-review-link>Personalization test</a>
+                <a href="#ab-tool" data-review-link>A/B source comparison</a>
+                <a href="#version-tool" data-review-link>Approved version comparison</a>
+                <a href="#locale-tool" data-review-link>Localization review</a>
+              </div>
+              <div class="review-nav-group">
+                <h3>Delivery &amp; destinations</h3>
+                <a href="#landing-tool" data-review-link>Landing-page alignment</a>
+                <a href="#received-tool" data-review-link>Received HTML comparison</a>
+              </div>
+              <div class="review-nav-group">
+                <h3>Audience &amp; journey</h3>
+                <a href="#audience-tool" data-review-link>Audience safety</a>
+                <a href="#journey-tool" data-review-link>Campaign journey</a>
+              </div>
+              <div class="review-nav-group">
+                <h3>Measurement</h3>
+                <a href="#experiment-tool" data-review-link>A/B experiment analysis</a>
+              </div>
+            </div>
+          </details>
+        </nav>
         <div class="sidebar-resources">
           <a href="https://github.com/zwodden/premailcheck/blob/main/docs/playground.md">Documentation</a>
           <a href="https://github.com/zwodden/premailcheck/issues">Share feedback</a>

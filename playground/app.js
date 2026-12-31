@@ -894,17 +894,48 @@ document.getElementById("tools-back-source").addEventListener("click", (event) =
 const toolFilters = [...document.querySelectorAll("[data-tool-filter]")];
 const toolGroups = [...document.querySelectorAll("[data-tool-group]")];
 const toolFilterStatus = document.getElementById("tool-filter-status");
-for (const button of toolFilters) button.addEventListener("click", () => {
-  const selected = button.dataset.toolFilter;
+const reviewLinks = [...document.querySelectorAll("[data-review-link]")];
+function filterReviewTools(selected) {
   let count = 0;
-  for (const candidate of toolFilters) candidate.setAttribute("aria-pressed", String(candidate === button));
+  for (const candidate of toolFilters) candidate.setAttribute("aria-pressed", String(candidate.dataset.toolFilter === selected));
   for (const group of toolGroups) {
     const visible = selected === "all" || group.dataset.toolGroup === selected;
     group.hidden = !visible;
     if (visible) count += group.querySelectorAll("details").length;
   }
   toolFilterStatus.textContent = count + (count === 1 ? " tool" : " tools");
-});
+  for (const link of reviewLinks) link.removeAttribute("aria-current");
+}
+for (const button of toolFilters) button.addEventListener("click", () => filterReviewTools(button.dataset.toolFilter));
+
+function navigateReview(hash) {
+  if (hash === "#review-tools") {
+    filterReviewTools("all");
+    const section = document.getElementById("review-tools");
+    section.scrollIntoView({ block: "start" });
+    section.focus({ preventScroll: true });
+    return;
+  }
+  const link = reviewLinks.find((item) => item.getAttribute("href") === hash);
+  if (!link) return;
+  const tool = document.getElementById(hash.slice(1));
+  const group = tool.closest("[data-tool-group]");
+  filterReviewTools(group.dataset.toolGroup);
+  tool.open = true;
+  link.setAttribute("aria-current", "location");
+  tool.scrollIntoView({ block: "start" });
+  tool.querySelector("summary").focus({ preventScroll: true });
+}
+for (const link of [...reviewLinks, ...document.querySelectorAll('a[href="#review-tools"]')]) {
+  link.addEventListener("click", (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const hash = link.getAttribute("href");
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    navigateReview(hash);
+  });
+}
+window.addEventListener("hashchange", () => navigateReview(location.hash));
 
 const versionApproved = document.getElementById("version-approved");
 const versionStatus = document.getElementById("version-status");
@@ -1673,3 +1704,4 @@ showTab("source");
 restore();
 renderInbox();
 void loadSamples();
+if (location.hash) navigateReview(location.hash);
