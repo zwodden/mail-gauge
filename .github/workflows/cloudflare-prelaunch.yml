@@ -18,7 +18,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +36,16 @@ jobs:
           npm test
           npm run build:direct
           node --check dist-direct/_worker.js
+      - name: Build PreMailCheck QA engine
+        run: npm ci && npm run build
+      - name: Audit the rendered boarding pass with PreMailCheck
+        working-directory: prelaunch
+        run: node scripts/audit-boarding-pass.mjs
+      - name: Install Chromium for synthetic UI smoke tests
+        run: npx playwright install --with-deps chromium
+      - name: Test email and confirmation pages at desktop and mobile widths
+        working-directory: prelaunch
+        run: node test/boarding-browser.mjs
       - name: Store tested deployment artifact
         uses: actions/upload-artifact@v4
         with:
@@ -92,8 +102,14 @@ jobs:
           for attempt in {1..12}; do
             if curl -fsS --max-time 15 https://premailcheck.com/ >/dev/null &&
                curl -fsS --max-time 15 https://premailcheck.com/privacy/ >/dev/null &&
+               curl -fsS --max-time 15 https://premailcheck.com/boarding-confirmed/ | grep -Fq 'Boarding confirmed.' &&
+               curl -fsS --max-time 15 https://premailcheck.com/unsubscribed/ | grep -Fq 'Boarding list updated.' &&
+               curl -fsS --max-time 15 https://premailcheck.com/email-assets/logo-v1.png -o /tmp/pmc-logo.png &&
+               cmp /tmp/pmc-logo.png prelaunch/dist-direct/email-assets/logo-v1.png &&
+               curl -fsS --max-time 15 https://premailcheck.com/email-assets/runway-v1.png -o /tmp/pmc-banner.png &&
+               cmp /tmp/pmc-banner.png prelaunch/dist-direct/email-assets/runway-v1.png &&
                curl -fsS --max-time 15 -H 'Cache-Control: no-cache' https://premailcheck.com/api/waitlist/config | jq -e '.enabled == true and (.siteKey | type == "string" and length > 0)' >/dev/null; then
-              echo "Production homepage, privacy page and waitlist readiness verified."
+              echo "Production homepage, privacy page, confirmation pages, email images and waitlist readiness verified."
               exit 0
             fi
             sleep 10

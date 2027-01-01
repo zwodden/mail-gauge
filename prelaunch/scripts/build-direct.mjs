@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read=name=>readFileSync(resolve(root,name),'utf8');
 const dir=resolve(root,'dist-direct');
-const template=read('src/boarding-pass.js').replace('export function boardingPass','function boardingPass');
+const template=read('src/boarding-pass-template.generated.js').replace('export const boardingTemplate','const boardingTemplate')+'\n'+read('src/boarding-pass.js').replace("import {boardingTemplate} from './boarding-pass-template.generated.js';",'').replace('export function boardingPass','function boardingPass');
 const handler=read('src/waitlist.js').replace(/^import \{boardingPass\} from '\.\/boarding-pass\.js';\r?\n/,'').replace('export async function unsubscribeToken','async function unsubscribeToken').replace('export async function handle','async function handle');
 for (const source of [template,handler]) if (/^\s*(?:import|export)\s/m.test(source)) throw new Error('Unexpected module declaration; update the bundler');
 const wrapper=`

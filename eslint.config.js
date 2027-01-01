@@ -24,8 +24,8 @@ export default tseslint.config(
     files: ["prelaunch/**/*.{js,mjs}"],
     languageOptions: {
       globals: Object.fromEntries([
-        "AbortSignal", "console", "crypto", "document", "fetch", "history",
-        "location", "process", "Request", "Response", "TextDecoder",
+        "AbortSignal", "Buffer", "console", "crypto", "document", "fetch", "history",
+        "location", "process", "Request", "Response", "sessionStorage", "TextDecoder",
         "TextEncoder", "URL", "URLSearchParams", "window",
       ].map(name => [name, "readonly"])),
     },
