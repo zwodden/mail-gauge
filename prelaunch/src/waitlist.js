@@ -10,6 +10,9 @@ async function keyedHash(s,k){const key=await crypto.subtle.importKey('raw',enco
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive'};
 const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers});
 const problem=(status,message)=>json({ok:false,message},status);
+// Keep the domain-restricted legacy key available for an explicit sender rollback.
+// A root-domain From address must never fall back to a subdomain-only key.
+function senderKey(e){return typeof e.SENDER_EMAIL==='string'&&e.SENDER_EMAIL.toLowerCase().endsWith('@premailcheck.com')?e.RESEND_APEX_API_KEY:e.RESEND_API_KEY}
 // All activation checks must pass before a new signup can be accepted.
 function readiness(e){
  return {
@@ -18,7 +21,7 @@ function readiness(e){
   WAITLIST_DB:!!e.WAITLIST_DB,
   TURNSTILE_SITE_KEY:!!e.TURNSTILE_SITE_KEY,
   TURNSTILE_SECRET_KEY:!!e.TURNSTILE_SECRET_KEY,
-  RESEND_API_KEY:!!e.RESEND_API_KEY,
+  RESEND_API_KEY:!!senderKey(e),
   SENDER_EMAIL:!!e.SENDER_EMAIL&&/^[a-z0-9._+-]+@(?:[a-z0-9-]+\.)?premailcheck\.com$/i.test(e.SENDER_EMAIL),
   RATE_LIMIT_SECRET:!!e.RATE_LIMIT_SECRET&&e.RATE_LIMIT_SECRET.length>=32,
   UNSUBSCRIBE_SECRET:!!e.UNSUBSCRIBE_SECRET&&e.UNSUBSCRIBE_SECRET.length>=32
@@ -58,7 +61,7 @@ async function captcha(body,env,fetcher){
  return {ok:true,providerStatus};
 }
 export async function unsubscribeToken(id,secret){return id+'.'+await keyedHash('unsubscribe:'+id,secret)}
-async function send(email,raw,id,env,fetcher){const verifyUrl=ORIGIN+'/confirm-boarding/#token='+raw;const unsubscribeUrl=ORIGIN+'/unsubscribe/#token='+await unsubscribeToken(id,env.UNSUBSCRIBE_SECRET);const content=boardingPass(verifyUrl,unsubscribeUrl);const response=await fetcher('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'pmc-boarding-'+await hash(raw)},body:JSON.stringify({from:'PreMailCheck <'+env.SENDER_EMAIL+'>',to:[email],...content}),signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error('delivery');const result=await response.json();if(typeof result.id!=='string'||!result.id)throw new Error('delivery');return result.id}
+async function send(email,raw,id,env,fetcher){const verifyUrl=ORIGIN+'/confirm-boarding/#token='+raw;const unsubscribeUrl=ORIGIN+'/unsubscribe/#token='+await unsubscribeToken(id,env.UNSUBSCRIBE_SECRET);const content=boardingPass(verifyUrl,unsubscribeUrl);const response=await fetcher('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':'Bearer '+senderKey(env),'Content-Type':'application/json','Idempotency-Key':'pmc-boarding-'+await hash(raw)},body:JSON.stringify({from:'PreMailCheck <'+env.SENDER_EMAIL+'>',to:[email],...content}),signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error('delivery');const result=await response.json();if(typeof result.id!=='string'||!result.id)throw new Error('delivery');return result.id}
 export async function handle(request,env,{fetcher=fetch,now=Math.floor(Date.now()/1000)}={}){
  const u=new URL(request.url), path=u.pathname.replace(/\/$/,'');
  if(u.origin!==ORIGIN)return problem(404,'Not found.');
