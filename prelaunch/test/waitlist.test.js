@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {handle,unsubscribeToken} from '../src/waitlist.js';
+import {handle} from '../src/waitlist.js';
 import {boardingPass} from '../src/boarding-pass.js';
 const origin='https://premailcheck.com', now=1800000000;
 function db(){
@@ -33,7 +33,7 @@ test('confirmation expires and GET avoids side effects',async()=>{const s=setup(
 test('unsubscribe stable, signed, idempotent and works when collection paused',async()=>{const s=setup();await s.signup();await s.call('/api/waitlist/confirm',{token:s.confirmToken()});const token=s.unsubToken();assert.equal((await s.call('/api/waitlist/unsubscribe',{token:token.slice(0,-1)+(token.endsWith('0')?'1':'0')})).status,400);assert.equal((await s.call('/api/waitlist/unsubscribe',{token},{env:{...s.env,WAITLIST_ENABLED:'false'}})).status,200);assert.equal((await s.call('/api/waitlist/unsubscribe',{token})).status,200);assert.equal(s.d.sql.prepare('select state from subscribers').get().state,'unsubscribed')})
 test('unsubscribed address can explicitly opt in again after cooldown',async()=>{const s=setup();await s.signup();await s.call('/api/waitlist/unsubscribe',{token:s.unsubToken()});assert.equal((await s.signup(undefined,{}, {time:now+3601})).status,202);assert.equal(s.sent.length,2);assert.equal(s.d.sql.prepare('select state from subscribers').get().state,'pending')})
 test('IP quota blocks sixth request, daily cap fails closed',async()=>{const s=setup();for(let i=0;i<5;i++)assert.equal((await s.signup('user'+i+'@example.com')).status,202);assert.equal((await s.signup('next@example.com')).status,429);const day=Math.floor(now/86400);s.d.sql.prepare('INSERT INTO rate_limits VALUES(?,?,?) ON CONFLICT(scope) DO UPDATE SET count=excluded.count').run('send:'+day,80,now+86400);assert.equal((await s.signup('other@example.com',{}, {ip:'192.0.2.2'})).status,503);assert.equal(s.sent.length,5)})
-test('provider failure fails closed and never confirms',async()=>{const s=setup(),f=async(u,o)=>u.includes('siteverify')?Response.json({success:true,hostname:'premailcheck.com',action:'waitlist'}):new Response('rejected',{status:429});assert.equal((await s.signup(undefined,{}, {fetch:f})).status,503);assert.equal(s.d.sql.prepare('select state from subscribers').get().state,'pending')})
+test('provider failure fails closed and never confirms',async()=>{const s=setup(),f=async(u)=>u.includes('siteverify')?Response.json({success:true,hostname:'premailcheck.com',action:'waitlist'}):new Response('rejected',{status:429});assert.equal((await s.signup(undefined,{}, {fetch:f})).status,503);assert.equal(s.d.sql.prepare('select state from subscribers').get().state,'pending')})
 test('malformed and oversized requests rejected',async()=>{const s=setup();const r=await handle(new Request(origin+'/api/waitlist',{method:'POST',headers:{origin,'content-type':'application/json'},body:'x'.repeat(9000)}),s.env);assert.equal(r.status,400);assert.equal(s.sent.length,0)})
 test('email is text and HTML, no external image tracking, link escaping',()=>{const m=boardingPass('https://premailcheck.com/confirm-boarding/#token=a&b','https://premailcheck.com/unsubscribe/#token=c&d');assert.match(m.html,/a&amp;b/);assert.match(m.html,/c&amp;d/);assert.match(m.text,/unsubscribe/);assert.doesNotMatch(m.html,/<img\b/i)})
 
