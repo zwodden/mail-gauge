@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 12
     environment:
       name: cloudflare-staging
-      url: https://staging.premailcheck-prelaunch.pages.dev
+      url: ${{ vars.STAGING_URL || 'https://staging.premailcheck-prelaunch.pages.dev' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -70,20 +70,25 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'premailcheck-prelaunch' }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
+          [[ "$PAGES_PROJECT" == "premailcheck" || "$PAGES_PROJECT" == "premailcheck-prelaunch" ]]
           [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]
-          project="$(curl --fail --silent --show-error --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/premailcheck-prelaunch")"
-          jq -e 'select(.success == true) | .result | .name == "premailcheck-prelaunch" and .production_branch == "main" and (.domains | index("premailcheck.com") != null) and ((.deployment_configs.preview.env_vars // {}) | length == 0) and ((.deployment_configs.preview.d1_databases // {}) | length == 0)' <<< "$project" >/dev/null
+          project="$(curl --fail --silent --show-error --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT")"
+          jq -e --arg project "$PAGES_PROJECT" 'select(.success == true) | .result | .name == $project and .production_branch == "main" and (.domains | index("premailcheck.com") != null) and ((.deployment_configs.preview.env_vars // {}) | length == 0) and ((.deployment_configs.preview.d1_databases // {}) | length == 0)' <<< "$project" >/dev/null
           unset project
-          "$RUNNER_TEMP/pmc-wrangler/node_modules/.bin/wrangler" pages deploy "$RUNNER_TEMP/pmc-stage" --project-name=premailcheck-prelaunch --branch=staging --commit-hash="$GITHUB_SHA" --commit-dirty=false
+          "$RUNNER_TEMP/pmc-wrangler/node_modules/.bin/wrangler" pages deploy "$RUNNER_TEMP/pmc-stage" --project-name="$PAGES_PROJECT" --branch=staging --commit-hash="$GITHUB_SHA" --commit-dirty=false
       - name: Verify anonymous preview is blocked
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL || 'https://staging.premailcheck-prelaunch.pages.dev' }}
         run: |
           set -euo pipefail
+          [[ "$STAGING_URL" == 'https://staging.premailcheck.com' || "$STAGING_URL" == 'https://staging.premailcheck-prelaunch.pages.dev' ]]
           for attempt in {1..12}; do
-            response="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code} %{redirect_url}' https://staging.premailcheck-prelaunch.pages.dev/ || true)"
+            response="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code} %{redirect_url}' "$STAGING_URL/" || true)"
             if [[ "$response" =~ ^30[1278]\ https://[^/]+\.cloudflareaccess\.com/ ]]; then
               echo "Anonymous preview redirects to Cloudflare Access."
               exit 0

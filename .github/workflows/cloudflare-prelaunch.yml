@@ -57,7 +57,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && ((github.event_name == 'push' && vars.PRELAUNCH_AUTO_DEPLOY == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirmation == 'deploy-production'))
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'push' && (vars.PRODUCTION_AUTO_DEPLOY == 'true' || (vars.PRODUCTION_AUTO_DEPLOY == '' && vars.PRELAUNCH_AUTO_DEPLOY == 'true'))) || (github.event_name == 'workflow_dispatch' && inputs.confirmation == 'deploy-production'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -65,7 +65,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: cloudflare-production
-      url: https://premailcheck.com
+      url: ${{ vars.PRODUCTION_URL || 'https://premailcheck.com' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -83,32 +83,37 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'premailcheck-prelaunch' }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
+          [[ "$PAGES_PROJECT" == "premailcheck" || "$PAGES_PROJECT" == "premailcheck-prelaunch" ]]
           [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           # GET only: no settings changes, no output of project configuration.
-          project="$(curl --fail --silent --show-error --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/premailcheck-prelaunch")"
-          production_branch="$(jq -er 'select(.success == true) | .result | select(.name == "premailcheck-prelaunch" and (.domains | index("premailcheck.com"))) | .production_branch | select(type == "string" and length > 0)' <<< "$project")"
+          project="$(curl --fail --silent --show-error --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT")"
+          production_branch="$(jq -er --arg project "$PAGES_PROJECT" 'select(.success == true) | .result | select(.name == $project and (.domains | index("premailcheck.com"))) | .production_branch | select(type == "string" and length > 0)' <<< "$project")"
           unset project
           test -s prelaunch/dist-direct/_worker.js
           test -s prelaunch/dist-direct/_routes.json
-          "$RUNNER_TEMP/pmc-wrangler/node_modules/.bin/wrangler" pages deploy prelaunch/dist-direct --project-name=premailcheck-prelaunch --branch="$production_branch" --commit-hash="$GITHUB_SHA" --commit-dirty=false
+          "$RUNNER_TEMP/pmc-wrangler/node_modules/.bin/wrangler" pages deploy prelaunch/dist-direct --project-name="$PAGES_PROJECT" --branch="$production_branch" --commit-hash="$GITHUB_SHA" --commit-dirty=false
       - name: Verify live site without submitting data
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://premailcheck.com' }}
         run: |
           set -euo pipefail
+          [[ "$PRODUCTION_URL" == 'https://premailcheck.com' ]]
           for attempt in {1..12}; do
-            if curl -fsS --max-time 15 https://premailcheck.com/ >/dev/null &&
-               curl -fsS --max-time 15 https://premailcheck.com/privacy/ >/dev/null &&
-               curl -fsS --max-time 15 https://premailcheck.com/boarding-confirmed/ | grep -Fq 'Boarding confirmed.' &&
-               curl -fsS --max-time 15 https://premailcheck.com/unsubscribed/ | grep -Fq 'Boarding list updated.' &&
-               curl -fsS --max-time 15 https://premailcheck.com/email-assets/logo-v1.png -o /tmp/pmc-logo.png &&
+            if curl -fsS --max-time 15 "$PRODUCTION_URL/" >/dev/null &&
+               curl -fsS --max-time 15 "$PRODUCTION_URL/privacy/" >/dev/null &&
+               curl -fsS --max-time 15 "$PRODUCTION_URL/boarding-confirmed/" | grep -Fq 'Boarding confirmed.' &&
+               curl -fsS --max-time 15 "$PRODUCTION_URL/unsubscribed/" | grep -Fq 'Boarding list updated.' &&
+               curl -fsS --max-time 15 "$PRODUCTION_URL/email-assets/logo-v1.png" -o /tmp/pmc-logo.png &&
                cmp /tmp/pmc-logo.png prelaunch/dist-direct/email-assets/logo-v1.png &&
-               curl -fsS --max-time 15 https://premailcheck.com/email-assets/runway-v1.png -o /tmp/pmc-banner.png &&
+               curl -fsS --max-time 15 "$PRODUCTION_URL/email-assets/runway-v1.png" -o /tmp/pmc-banner.png &&
                cmp /tmp/pmc-banner.png prelaunch/dist-direct/email-assets/runway-v1.png &&
-               curl -fsS --max-time 15 -H 'Cache-Control: no-cache' https://premailcheck.com/api/waitlist/config | jq -e '.enabled == true and (.siteKey | type == "string" and length > 0)' >/dev/null; then
+               curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "$PRODUCTION_URL/api/waitlist/config" | jq -e '.enabled == true and (.siteKey | type == "string" and length > 0)' >/dev/null; then
               echo "Production homepage, privacy page, confirmation pages, email images and waitlist readiness verified."
               exit 0
             fi
