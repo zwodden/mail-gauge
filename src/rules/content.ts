@@ -11,8 +11,7 @@ function preheaderText(ctx: { parsed: { elements: HtmlElement[] }; source: strin
       if (text) return text;
     }
   }
-  const match = ctx.source.match(/class=["'][^"']*preheader[^"']*["'][^>]*>([\s\S]*?)<\//i);
-  return visibleCopy(match?.[1]?.replace(/<[^>]+>/g, "") ?? "") || undefined;
+  return undefined;
 }
 
 export const contentRules: Rule[] = [

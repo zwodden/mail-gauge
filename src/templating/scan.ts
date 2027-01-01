@@ -1,4 +1,5 @@
-import { locationAt } from "../locations.js";
+import { buildLineIndex, locationAt } from "../locations.js";
+import { parseHtml, getAttr } from "../parse/html.js";
 import type { EspName } from "../types.js";
 
 export interface TemplateToken {
@@ -20,19 +21,25 @@ export interface TemplateScan {
   unbalanced: Array<{ message: string; line: number; column: number }>;
 }
 
-const MARKETO_TOKEN =
-  /\{\{\s*((?:lead|company|system|my|trigger|program|member)\.[^}]+?)\s*\}\}/gi;
-const HUBSPOT_TOKEN =
-  /\{\{\s*(contact\.[^}]+?|unsubscribe_link(?:_all|_single)?|personalization_token\([^}]+\)[^}]*|site_settings\.[^}]+?)\s*\}\}/gi;
+// Disallow nested braces in a candidate; malformed openers cannot cause repeated
+// rescans of the same unbounded suffix. Preserve offsets of valid tokens.
+const MUSTACHE = /\{\{[^{}]*\}\}/g;
+const MARKETO_INNER = /^(?:lead|company|system|my|trigger|program|member)\..+/is;
+function isHubspotInner(inner: string): boolean {
+  const lower = inner.toLowerCase();
+  if (lower.startsWith("personalization_token(")) return lower.lastIndexOf(")") > "personalization_token(".length;
+  return /^(?:contact\..+|unsubscribe_link(?:_all|_single)?|site_settings\..+)$/is.test(inner);
+}
+const HANDLEBARS_INNER = /^(?:[#/^>]|else(?:\s+if\b|$))/;
 const MAILCHIMP_TOKEN = /\*\|[^|*][^|]*?\|\*/g;
 const AMPSCRIPT = /%%\[[\s\S]{0,20000}?\]%%|%%=[\s\S]{0,4000}?=%%|%%[A-Za-z][A-Za-z0-9_]*%%/g;
-const ELOQUA = /<span[^>]*class\s*=\s*["'][^"']*eloquaemail[^"']*["'][^>]*>[\s\S]{0,200}?<\/span>|~~eloqua[\s\S]{0,200}?~~/gi;
+const ELOQUA_TEXT = /~~eloqua[\s\S]{0,200}?~~/gi;
 const LIQUID_TAG = /\{%-?[\s\S]{0,2000}?-?%\}/g;
-const HANDLEBARS_BLOCK = /\{\{\s*[#/^>][^}]*\}\}|\{\{\s*else(?:\s+if\b[^}]*)?\s*\}\}/g;
 
 function pushToken(
   tokens: TemplateToken[],
   source: string,
+  lineStarts: number[],
   esp: EspName,
   raw: string,
   name: string,
@@ -40,7 +47,7 @@ function pushToken(
   kind: TemplateToken["kind"],
   hasFallback: boolean,
 ): void {
-  const loc = locationAt(source, start);
+  const loc = locationAt(source, start, lineStarts);
   tokens.push({
     esp,
     raw,
@@ -52,10 +59,6 @@ function pushToken(
     hasFallback,
     kind,
   });
-}
-
-function overlaps(tokens: TemplateToken[], start: number): boolean {
-  return tokens.some((token) => start >= token.start && start < token.end);
 }
 
 function countPairs(source: string, open: RegExp, close: RegExp): { opens: number[]; closes: number[] } {
@@ -83,27 +86,28 @@ export function scanTemplates(source: string): TemplateScan {
   const tokens: TemplateToken[] = [];
   const detected = new Set<EspName>();
   const unbalanced: TemplateScan["unbalanced"] = [];
+  const lineStarts = buildLineIndex(source);
+  const classified = new Set<number>();
+  const mustaches = [...source.matchAll(MUSTACHE)].map(match => ({ raw: match[0], index: match.index, inner: match[0].slice(2, -2).trim() }));
 
-  for (const match of source.matchAll(MARKETO_TOKEN)) {
-    const raw = match[0];
-    const inner = raw.slice(2, -2).trim();
+  for (const { raw, inner, index } of mustaches) {
+    if (!MARKETO_INNER.test(inner)) continue;
+    classified.add(index);
     const name = inner.split(":")[0]?.trim() ?? inner;
     const hasFallback = /:default\s*=/i.test(inner) || /^(system|my)\./i.test(name);
-    pushToken(tokens, source, "marketo", raw, name, match.index ?? 0, "variable", hasFallback);
+    pushToken(tokens, source, lineStarts, "marketo", raw, name, index, "variable", hasFallback);
     detected.add("marketo");
   }
 
-  for (const match of source.matchAll(HUBSPOT_TOKEN)) {
-    const raw = match[0];
-    const start = match.index ?? 0;
-    if (overlaps(tokens, start)) continue;
-    const inner = raw.slice(2, -2).trim();
+  for (const { raw, inner, index: start } of mustaches) {
+    if (!isHubspotInner(inner) || classified.has(start)) continue;
+    classified.add(start);
     const hasFallback =
       /\|\s*default\s*:/i.test(inner) ||
       Boolean(hubspotFallback(inner)) ||
       /^unsubscribe_link/i.test(inner) ||
       /^site_settings\./i.test(inner);
-    pushToken(tokens, source, "hubspot", raw, inner, start, "variable", hasFallback);
+    pushToken(tokens, source, lineStarts, "hubspot", raw, inner, start, "variable", hasFallback);
     detected.add("hubspot");
   }
 
@@ -115,26 +119,23 @@ export function scanTemplates(source: string): TemplateScan {
     const inner = raw.replace(/^\{%-?/, "").replace(/-?%\}$/, "").trim();
     const kind = /^(if|unless|for|case|elsif|else|endif|endunless|endfor|endcase)\b/i.test(inner) ? "block" : "script";
     const esp: EspName = hubspot ? "hubspot" : "liquid";
-    pushToken(tokens, source, esp, raw, inner, match.index ?? 0, kind, true);
+    pushToken(tokens, source, lineStarts, esp, raw, inner, match.index ?? 0, kind, true);
     detected.add(esp);
   }
 
-  for (const match of source.matchAll(HANDLEBARS_BLOCK)) {
-    const raw = match[0];
-    const start = match.index ?? 0;
-    if (overlaps(tokens, start)) continue;
-    const inner = raw.slice(2, -2).trim();
-    pushToken(tokens, source, "handlebars", raw, inner, start, inner.startsWith("!") ? "comment" : "block", true);
+  for (const { raw, inner, index: start } of mustaches) {
+    if (!HANDLEBARS_INNER.test(inner)) continue;
+    if (classified.has(start)) continue;
+    classified.add(start);
+    pushToken(tokens, source, lineStarts, "handlebars", raw, inner, start, inner.startsWith("!") ? "comment" : "block", true);
     detected.add("handlebars");
   }
 
-  for (const match of source.matchAll(/\{\{\s*[^}]{1,400}?\s*\}\}/g)) {
-    const raw = match[0];
-    const start = match.index ?? 0;
-    if (overlaps(tokens, start) || tokens.some((token) => token.start === start)) {
+  for (const { raw, inner, index: start } of mustaches) {
+    if (!inner || inner.length > 400) continue;
+    if (classified.has(start)) {
       continue;
     }
-    const inner = raw.slice(2, -2).trim();
     if (inner.startsWith("#") || inner.startsWith("/") || inner.startsWith("^") || inner.startsWith(">") || inner.startsWith("!")) {
       continue;
     }
@@ -143,7 +144,7 @@ export function scanTemplates(source: string): TemplateScan {
     if (hubspot) esp = "hubspot";
     else if (detected.has("liquid") || /\|/.test(inner)) esp = "liquid";
     else if (detected.has("handlebars")) esp = "handlebars";
-    pushToken(tokens, source, esp, raw, inner.split("|")[0]?.trim() ?? inner, start, "variable", hasFallback);
+    pushToken(tokens, source, lineStarts, esp, raw, inner.split("|")[0]?.trim() ?? inner, start, "variable", hasFallback);
     detected.add(esp);
   }
 
@@ -151,19 +152,30 @@ export function scanTemplates(source: string): TemplateScan {
     const raw = match[0];
     const name = raw.slice(2, -2);
     const hasFallback = /\*\|[A-Z0-9_]+:[^|]+\|\*/i.test(raw) || /^\s*(IF|ELSE|END|IFNOT):/i.test(name);
-    pushToken(tokens, source, "mailchimp", raw, name, match.index ?? 0, /^\s*(IF|ELSE|END|IFNOT):/i.test(name) ? "block" : "variable", hasFallback);
+    pushToken(tokens, source, lineStarts, "mailchimp", raw, name, match.index ?? 0, /^\s*(IF|ELSE|END|IFNOT):/i.test(name) ? "block" : "variable", hasFallback);
     detected.add("mailchimp");
   }
 
   for (const match of source.matchAll(AMPSCRIPT)) {
     const raw = match[0];
     const kind = raw.startsWith("%%[") ? "script" : "variable";
-    pushToken(tokens, source, "ampscript", raw, raw, match.index ?? 0, kind, true);
+    pushToken(tokens, source, lineStarts, "ampscript", raw, raw, match.index ?? 0, kind, true);
     detected.add("ampscript");
   }
 
-  for (const match of source.matchAll(ELOQUA)) {
-    pushToken(tokens, source, "eloqua", match[0], match[0], match.index ?? 0, "variable", false);
+  // Parse actual elements rather than scanning arbitrary markup for classes.
+  if (source.toLowerCase().includes("eloquaemail")) {
+    for (const element of parseHtml(source).elements) {
+      if (element.tagName !== "span" || !getAttr(element, "class")?.toLowerCase().includes("eloquaemail")) continue;
+      const loc = element.sourceCodeLocation;
+      if (!loc?.startTag || !loc.endTag || loc.endTag.startOffset - loc.startTag.endOffset > 200) continue;
+      const raw = source.slice(loc.startOffset, loc.endOffset);
+      pushToken(tokens, source, lineStarts, "eloqua", raw, raw, loc.startOffset, "variable", false);
+      detected.add("eloqua");
+    }
+  }
+  for (const match of source.matchAll(ELOQUA_TEXT)) {
+    pushToken(tokens, source, lineStarts, "eloqua", match[0], match[0], match.index ?? 0, "variable", false);
     detected.add("eloqua");
   }
 
@@ -172,7 +184,7 @@ export function scanTemplates(source: string): TemplateScan {
     /\$!?\{?(?:lead|company|TriggerObject|custom)\b/i.test(source);
   if (velocityHint) {
     for (const match of source.matchAll(/#(?:if|elseif|else|end|foreach|set|macro)\b(?:\s*\([^)]{0,200}\))?/gi)) {
-      pushToken(tokens, source, "velocity", match[0], match[0], match.index ?? 0, "script", true);
+      pushToken(tokens, source, lineStarts, "velocity", match[0], match[0], match.index ?? 0, "script", true);
     }
     for (const match of source.matchAll(/\$!?\{?[A-Za-z][A-Za-z0-9_.]*\}?/g)) {
       const raw = match[0];
@@ -181,7 +193,7 @@ export function scanTemplates(source: string): TemplateScan {
         continue;
       }
       const hasFallback = raw.startsWith("$!") || /\|/.test(raw);
-      pushToken(tokens, source, "velocity", raw, raw, match.index ?? 0, "variable", hasFallback);
+      pushToken(tokens, source, lineStarts, "velocity", raw, raw, match.index ?? 0, "variable", hasFallback);
     }
     detected.add("velocity");
   }
@@ -189,7 +201,7 @@ export function scanTemplates(source: string): TemplateScan {
   const liquidIf = countPairs(source, /\{%-?\s*if\b/gi, /\{%-?\s*endif\s*-?%\}/gi);
   if (liquidIf.opens.length !== liquidIf.closes.length) {
     const offset = liquidIf.opens[0] ?? liquidIf.closes[0] ?? 0;
-    const loc = locationAt(source, offset);
+    const loc = locationAt(source, offset, lineStarts);
     unbalanced.push({
       message: `${hubspot ? "HubL" : "Liquid"} if/endif blocks are unbalanced (${liquidIf.opens.length} if, ${liquidIf.closes.length} endif).`,
       line: loc.line,
@@ -199,7 +211,7 @@ export function scanTemplates(source: string): TemplateScan {
   const liquidFor = countPairs(source, /\{%-?\s*for\b/gi, /\{%-?\s*endfor\s*-?%\}/gi);
   if (liquidFor.opens.length !== liquidFor.closes.length) {
     const offset = liquidFor.opens[0] ?? liquidFor.closes[0] ?? 0;
-    const loc = locationAt(source, offset);
+    const loc = locationAt(source, offset, lineStarts);
     unbalanced.push({
       message: `${hubspot ? "HubL" : "Liquid"} for/endfor blocks are unbalanced (${liquidFor.opens.length} for, ${liquidFor.closes.length} endfor).`,
       line: loc.line,
@@ -211,7 +223,7 @@ export function scanTemplates(source: string): TemplateScan {
   const hbClose = [...source.matchAll(/\{\{\s*\/(?:if|unless|each|with)\b/gi)];
   if (hbOpen.length !== hbClose.length) {
     const offset = hbOpen[0]?.index ?? hbClose[0]?.index ?? 0;
-    const loc = locationAt(source, offset);
+    const loc = locationAt(source, offset, lineStarts);
     unbalanced.push({
       message: `Handlebars block helpers are unbalanced (${hbOpen.length} open, ${hbClose.length} close).`,
       line: loc.line,
@@ -223,7 +235,7 @@ export function scanTemplates(source: string): TemplateScan {
   const ampClose = [...source.matchAll(/\]%%/g)];
   if (ampOpen.length !== ampClose.length) {
     const offset = ampOpen[0]?.index ?? ampClose[0]?.index ?? 0;
-    const loc = locationAt(source, offset);
+    const loc = locationAt(source, offset, lineStarts);
     unbalanced.push({
       message: `AMPscript blocks are unbalanced (${ampOpen.length} %%[, ${ampClose.length} ]%%).`,
       line: loc.line,
@@ -234,7 +246,7 @@ export function scanTemplates(source: string): TemplateScan {
   const ampInlineClose = [...source.matchAll(/=%%/g)];
   if (ampInlineOpen.length !== ampInlineClose.length) {
     const offset = ampInlineOpen[0]?.index ?? ampInlineClose[0]?.index ?? 0;
-    const loc = locationAt(source, offset);
+    const loc = locationAt(source, offset, lineStarts);
     unbalanced.push({
       message: `Inline AMPscript is unbalanced (${ampInlineOpen.length} %%=, ${ampInlineClose.length} =%%).`,
       line: loc.line,
@@ -246,7 +258,7 @@ export function scanTemplates(source: string): TemplateScan {
   const mailchimpEnd = [...source.matchAll(/\*\|END:IF\|\*/gi)];
   if (mailchimpIf.length !== mailchimpEnd.length) {
     const offset = mailchimpIf[0]?.index ?? mailchimpEnd[0]?.index ?? 0;
-    const loc = locationAt(source, offset);
+    const loc = locationAt(source, offset, lineStarts);
     unbalanced.push({
       message: `Mailchimp conditional merge tags are unbalanced (${mailchimpIf.length} IF, ${mailchimpEnd.length} END:IF).`,
       line: loc.line,
@@ -259,7 +271,7 @@ export function scanTemplates(source: string): TemplateScan {
   const velForeach = [...source.matchAll(/#foreach\s*\(/gi)];
   if (detected.has("velocity") && velIf.length + velForeach.length !== velEnd.length) {
     const offset = velIf[0]?.index ?? velForeach[0]?.index ?? velEnd[0]?.index ?? 0;
-    const loc = locationAt(source, offset);
+    const loc = locationAt(source, offset, lineStarts);
     unbalanced.push({
       message: `Velocity #if/#foreach blocks are unbalanced (${velIf.length + velForeach.length} open, ${velEnd.length} #end).`,
       line: loc.line,
@@ -276,7 +288,7 @@ export function scanTemplates(source: string): TemplateScan {
   const braceClose = (braceSource.match(/\}\}/g) ?? []).length;
   if (braceOpen !== braceClose) {
     const offset = braceSource.indexOf("{{") >= 0 ? braceSource.indexOf("{{") : braceSource.indexOf("}}");
-    const loc = locationAt(source, Math.max(0, offset));
+    const loc = locationAt(source, Math.max(0, offset), lineStarts);
     unbalanced.push({
       message: `Curly merge tags are unbalanced (${braceOpen} opening, ${braceClose} closing).`,
       line: loc.line,

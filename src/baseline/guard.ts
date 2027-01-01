@@ -12,9 +12,25 @@ function hrefs(html: string): string[] {
   return [...html.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]!.replace(/&amp;/g, "&")).sort();
 }
 
+// This is hash normalization, not HTML sanitization. Keep the legacy
+// normalization of complete comments, without repeatedly scanning suffixes.
+function removeComments(html: string): string {
+  const chunks: string[] = [];
+  let cursor = 0;
+  for (;;) {
+    const start = html.indexOf("<!--", cursor);
+    if (start < 0) break;
+    const end = html.indexOf("-->", start + 4);
+    if (end < 0) break;
+    chunks.push(html.slice(cursor, start));
+    cursor = end + 3;
+  }
+  chunks.push(html.slice(cursor));
+  return chunks.join("");
+}
+
 function structure(html: string): string {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, "")
+  return removeComments(html)
     .replace(/\s+/g, " ")
     .replace(/>\s+</g, "><")
     .replace(/\b(?:href|src)\s*=\s*["'][^"']*["']/gi, "")

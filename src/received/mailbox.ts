@@ -39,7 +39,7 @@ export async function inspectMailbox(options: MailboxOptions): Promise<ReceiptRe
   const { mailbox, messageKey, expectedMessageId, accessToken, fetchImpl = fetch } = options;
   if (mailbox !== "gmail" && mailbox !== "outlook") throw new Error("Choose gmail or outlook.");
   if (!accessToken?.trim() || /[\r\n]/.test(accessToken)) throw new Error("Set a short-lived OAuth token for the selected test mailbox.");
-  if (!/^[a-z0-9_+=/-]{1,1024}$/i.test(messageKey) || !/^<[^<>\s]+@[^<>\s]+>$/.test(expectedMessageId)) {
+  if (!/^[a-z0-9_+=/-]{1,1024}$/i.test(messageKey) || expectedMessageId.length > 998 || !/^<[^<>@\s]+@[^<>@\s]+>$/.test(expectedMessageId)) {
     throw new Error("Specify the provider message key and the exact expected <Message-ID>.");
   }
   const key = encodeURIComponent(messageKey);
