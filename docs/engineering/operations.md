@@ -1,7 +1,7 @@
 # Operations and security runbook
 
 ## Boundaries
-Production: premailcheck.com existing Cloudflare Pages project. The open-source playground is separate. Do not expose product details on the placeholder. No new domains, DNS records, paid upgrades, user data exports or live emails without founder authorization. Keep production credentials exclusively in approved secret stores; track name, scope, owner and expiry in a private inventory, never the value. Do not log API responses with private settings. GitHub account 2FA/recovery and provider-specific MFA must be verified by the account owner; never share recovery codes.
+Production: premailcheck.com existing Cloudflare Pages project selected by CLOUDFLARE_PAGES_PROJECT. Private staging uses STAGING_URL, never production subscriber storage or provider credentials. The open-source playground is separate. Do not expose product details on the placeholder. No new domains, DNS records, paid upgrades, user data exports or live emails without founder authorization. Keep production credentials exclusively in approved secret stores; track name, scope, owner and expiry in a private inventory, never the value. Do not log API responses with private settings. GitHub account 2FA/recovery and provider-specific MFA must be verified by the account owner; never share recovery codes.
 
 ## Staging and test data
 Run `npm run preview:synthetic` inside `prelaunch/` after building, bound to loopback only. Static assets, synthetic token and mocked actions; no network requests to provider APIs, no real email or D1. CI uses browser route interception and in-memory SQLite fixtures. Do not assume a GitHub artifact from a public repo is private. Any remote staging environment must have explicit access control, distinct credentials and database, and must not be public production or use actual subscriber data.
@@ -11,7 +11,7 @@ The read-only production health workflow runs every six hours and manually. It c
 
 ## Incident response
 1. Record incident time, affected version, evidence, owner and impact; do not include subscriber data in public issues.
-2. Pause automatic prelaunch publishing with PRELAUNCH_AUTO_DEPLOY=false; cancel queued deploys if unsafe. If needed disable waitlist collection in the existing project with founder authorization; preserve confirmation and opt-out.
+2. Pause automatic prelaunch publishing with PRODUCTION_AUTO_DEPLOY=false (or, before migration, PRELAUNCH_AUTO_DEPLOY=false); cancel queued deploys if unsafe. If needed disable waitlist collection in the existing project with founder authorization; preserve confirmation and opt-out.
 3. Reproduce with synthetic data. Review deployment history, prior passing CI and provider logs. Never expose secret values.
 4. Roll back to known-good post-rotation Pages deployment, verify homepage/privacy/config/confirmation assets and check mail only with founder approval. Avoid obsolete secret versions. If no retained artifact exists, rebuild known-good source via approved PR.
 5. Record fix, acceptance proof and re-enable automatic publishing only after checks pass. Communicate impact without overclaiming.
