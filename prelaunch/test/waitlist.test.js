@@ -61,7 +61,7 @@ test('historical confirmed private test can join only with new public consent an
 test('public notice and consent agree on launch-only emails and privacy contact',()=>{
  const notice=readFileSync(new URL('../public/privacy/index.html',import.meta.url),'utf8');
  const main=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
- assert.match(notice,/zwodden@gmail\.com/);assert.match(notice,/seven days/i);assert.match(notice,/24 hours/i);assert.match(notice,/unsubscribe/i);assert.match(main,/Privacy notice/);
+ assert.match(notice,/mailto:privacy@premailcheck\.com/);assert.match(notice,/seven days/i);assert.match(notice,/24 hours/i);assert.match(notice,/unsubscribe/i);assert.match(main,/Privacy notice/);
 });
 
 
