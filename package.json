@@ -57,6 +57,7 @@
     "dev": "tsx src/cli.ts",
     "lint": "eslint .",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "docs:rules": "node scripts/generate-rule-docs.mjs",
     "refresh-compat": "npm run build && node scripts/refresh-caniemail.mjs",
@@ -76,6 +77,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.1",
     "@types/node": "^24.10.1",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.1",
     "playwright": "^1.66.1",

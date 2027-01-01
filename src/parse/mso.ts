@@ -1,4 +1,4 @@
-import { locationAt, type OffsetLocation } from "../locations.js";
+import { buildLineIndex, locationAt, type OffsetLocation } from "../locations.js";
 
 export interface MsoBlock {
   condition: string;
@@ -18,10 +18,9 @@ export interface MsoScan {
   notMsoRanges: Array<{ start: number; end: number }>;
 }
 
-const OPEN_HIDDEN = /<!--\[if\s+([^\]]+)\]><!-->/gi;
-const OPEN_DOWNLEVEL = /<!--\[if\s+([^\]]+)\]>/gi;
-const CLOSE_HIDDEN = /<!--<!\[endif\]-->/gi;
-const CLOSE_DOWNLEVEL = /<!\[endif\]-->/gi;
+// A condition cannot contain another bracket-delimited opener. The disjoint
+// marker pattern consumes complete markers once, including revealed closers.
+const CONDITIONAL_MARKER = /<!--\[if(\s[^[\]]*)\]>(?:<!-->)?|<!--<!\[endif\]-->|<!\[endif\]-->/gi;
 
 function classify(condition: string): MsoBlock["kind"] {
   const normalized = condition.replace(/\s+/g, " ").trim().toLowerCase();
@@ -45,34 +44,15 @@ export function scanMso(source: string): MsoScan {
   const blocks: MsoBlock[] = [];
   const unbalanced: Array<{ message: string; offset: number }> = [];
   const markers: Marker[] = [];
-  const occupied = new Set<number>();
-
-  for (const match of source.matchAll(OPEN_HIDDEN)) {
-    const index = match.index ?? 0;
-    markers.push({ index, length: match[0].length, kind: "open", condition: match[1] ?? "" });
-    occupied.add(index);
-  }
-  for (const match of source.matchAll(OPEN_DOWNLEVEL)) {
-    const index = match.index ?? 0;
-    if (occupied.has(index)) continue;
-    markers.push({ index, length: match[0].length, kind: "open", condition: match[1] ?? "" });
-  }
-  for (const match of source.matchAll(CLOSE_HIDDEN)) {
-    const index = match.index ?? 0;
-    markers.push({ index, length: match[0].length, kind: "close" });
-    occupied.add(index);
-  }
-  for (const match of source.matchAll(CLOSE_DOWNLEVEL)) {
-    const index = match.index ?? 0;
-    if ([...occupied].some((start) => index >= start && index < start + 16)) {
-      continue;
+  const lineStarts = buildLineIndex(source);
+  for (const match of source.matchAll(CONDITIONAL_MARKER)) {
+    const index = match.index;
+    if (match[1] !== undefined) {
+      markers.push({ index, length: match[0].length, kind: "open", condition: match[1].trimStart() });
+    } else if (source.slice(Math.max(0, index - 4), index) !== "<!--") {
+      markers.push({ index, length: match[0].length, kind: "close" });
     }
-    if (source.slice(Math.max(0, index - 4), index) === "<!--") {
-      continue;
-    }
-    markers.push({ index, length: match[0].length, kind: "close" });
   }
-  markers.sort((a, b) => a.index - b.index);
 
   const stack: Marker[] = [];
   for (const marker of markers) {
@@ -98,7 +78,7 @@ export function scanMso(source: string): MsoScan {
       innerStart,
       innerEnd,
       inner: source.slice(innerStart, innerEnd),
-      location: locationAt(source, open.index),
+      location: locationAt(source, open.index, lineStarts),
     });
   }
   for (const open of stack) {

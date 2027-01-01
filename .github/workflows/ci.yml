@@ -26,7 +26,11 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm run build:playground
+      - name: Product coverage and minimum baseline (Node 22)
+        if: matrix.node-version == 22
+        run: npm run coverage
       - run: npm test
+        if: matrix.node-version != 22
       - name: Verify the built browser module and package contents
         run: |
           node --input-type=module -e "import { previewDocument } from './playground/mail-gauge.js'; if (!previewDocument('<p>Test</p>').includes('Content-Security-Policy')) process.exit(1)"
