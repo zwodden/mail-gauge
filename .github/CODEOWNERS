@@ -1,0 +1,4 @@
+# Ownership and routing only; the ruleset deliberately requires 0 external reviews.
+* @zwodden
+/.github/ @zwodden
+/prelaunch/ @zwodden

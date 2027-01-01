@@ -1,16 +1,31 @@
 name: Feature request
-description: A failure mode PreMailCheck should catch, or a workflow it should support
+description: Evidence-based product improvement
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: What problem should PreMailCheck catch?
-      description: Describe the email failure, the client or ESP, and why existing rules miss it.
+      label: Customer problem
+      description: Who is affected and why? Provide a public source or a synthetic example.
     validations:
       required: true
   - type: textarea
-    id: example
+    id: evidence
     attributes:
-      label: Example
-      description: A small fictional template is enough.
+      label: Evidence and existing alternatives
+      description: Existing coverage, market gap, competing approach and limitations.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution and non-goals
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable pass/fail criteria, effort, cost, privacy and measurable customer value.
+    validations:
+      required: true

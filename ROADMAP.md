@@ -1,24 +1,16 @@
 # Roadmap
 
-PreMailCheck 0.5 is a local pre-send checker. The items below are planned, not promised dates.
+This repository's roadmap is problem-led, not a list of commitments. See the [engineering handbook](docs/engineering/handbook.md) for approval and release criteria. The detailed product strategy is maintained separately until the next MVP scope is approved.
 
-## Next
+## M0 — Engineering foundation
 
-- Publish the package to npm when the maintainer's npm account is ready
-- Publish the VS Code extension when the maintainer's Marketplace account is ready
-- A hosted test address for render checks
-- SARIF upload examples for GitHub code scanning
+- Production branch protection and automated deployment: established.
+- Security scanning, dependency maintenance, CI and repository hygiene: validate continuously.
+- Isolated synthetic staging and monitoring: validate without production writes.
+- Recovery drill, account security and private operational tracking: owner verification required.
 
-## Later
+## M1 — Approved MVP
+Define customer, evidence, pricing alternatives, feature non-goals, acceptance metrics and scope before adding capabilities. Track specific approved work as issues.
 
-- Optional MJML and React Email compile step before checking
-- A fuller Velocity implementation beyond the documented subset
-- Seed-list inbox placement
-- Device-cloud adapter for iPhone Mail
-- Live verification of Litmus and Email on Acid against real accounts
-
-## Out of scope for now
-
-- Hosted rendering or screenshot diffs as a default check
-- Automatic rewriting of templates
-- Uploading playground HTML to a server
+## Later (not commitments)
+Actual client rendering, received-message testing, release distribution and cloud services depend on validated needs, cost and explicit approvals. Keep the local checker backward compatible.
