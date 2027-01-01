@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: ['prelaunch/**', 'playground/brand/*.woff2', '.github/workflows/cloudflare-prelaunch.yml']
   workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Enter deploy-production to authorize one production deployment while automatic deployment is off'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -42,7 +47,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PRELAUNCH_AUTO_DEPLOY == 'true'
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'push' && vars.PRELAUNCH_AUTO_DEPLOY == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirmation == 'deploy-production'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
