@@ -1,4 +1,4 @@
-# PreMailCheck prelaunch site (v0.1.7 clean maintenance baseline)
+# PreMailCheck prelaunch site (v0.1.9 branded boarding experience)
 
 Separate from the product playground. Public production is premailcheck.com. This build has no product reveal or temporary diagnostic. The clean v0.1.7 baseline is live and the founder has completed a real signup, received and confirmed the boarding pass, and unsubscribed. The D1 row was checked by the founder and showed state `unsubscribed` on 1 January 2027. The runtime secret-isolation diagnostic also passed after Turnstile key rotation. Never rotate keys blindly; retain suppression and send launch updates only to confirmed, appropriately consented subscribers. The public diagnostic has been removed.
 
@@ -16,7 +16,7 @@ The built Pages advanced-mode directory is dist-direct, including _worker.js and
 
 ## Automated deployment
 
-The workflow .github/workflows/cloudflare-prelaunch.yml tests pull requests and main changes. Only a successful main build can publish; automatic deployment is enabled through the repository variable PRELAUNCH_AUTO_DEPLOY=true (verified 1 January 2027). The first push-triggered deployment is being verified with this documentation-only change. Use GitHub environment cloudflare-production; restrict deployment to main where supported.
+The workflow .github/workflows/cloudflare-prelaunch.yml tests pull requests and main changes. Only a successful main build can publish; automatic deployment is enabled through the repository variable PRELAUNCH_AUTO_DEPLOY=true (verified 1 January 2027; push-triggered deployment run 53103695972 passed). Use GitHub environment cloudflare-production; restrict deployment to main where supported.
 
 1. Cloudflare: create an account-scoped custom API token with Account / Cloudflare Pages / Edit, limited to the existing account. Do not grant DNS, billing, global or other permissions.
 2. GitHub repository Settings > Secrets and variables > Actions: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as secrets (or the cloudflare-production environment secrets). Enter them in GitHub directly, not in chat or code. Keep automatic deployment OFF during initial setup or incident recovery.
@@ -27,3 +27,11 @@ The workflow .github/workflows/cloudflare-prelaunch.yml tests pull requests and 
 Rollback: set PRELAUNCH_AUTO_DEPLOY=false first; cancel any queued deploy, roll back to a known-good post-rotation Cloudflare production deployment using its dashboard, and verify readiness. Never delete the project, database or domain. A failed post-deploy smoke test requires investigation; it does not automatically roll back. Account API token scope is account-level Pages edit, not single-project scope; the workflow explicitly targets one existing project. Treat it as sensitive and revoke when no longer required.
 
 Cloudflare guide: https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/
+
+## Boarding pass design and QA
+
+Edit `templates/boarding-pass.html` for HTML design. Keep exactly one `%%CONFIRM_URL%%` and `%%UNSUBSCRIBE_URL%%`; only the trusted runtime substitutes escaped signed URLs. Subject and plain-text alternative live in `src/boarding-pass.js`. `scripts/compile-template.mjs` embeds HTML into the Worker and materializes the original brand logo and approved holding-point illustration from compact base64-encoded PNG source assets. The generated files are not edited or committed. The two image URLs are versioned and identical for all recipients; no tracking pixels or recipient-specific image URLs. A sender avatar in Gmail or Outlook is separate from the in-message logo.
+
+Run `npm test`, `npm run build:direct` and (after building the root checker) `node scripts/audit-boarding-pass.mjs`. The deployment gate checks a synthetic rendered message with PreMailCheck's transactional preset, including HTML/compatibility, links, accessibility and plain-text parity. One explicit exception is the postal-address warning: no verified business postal address has been supplied, and this email is a requested confirmation, not a promotional campaign. Do not invent an address; resolve applicable marketing compliance before sending launch announcements. No static checker certifies legal compliance or actual inbox/client rendering. Geist is used where available; Arial is the reliable email fallback, with no remote font loads. Actual Gmail/Outlook device evidence is a separate manual check. Never generate/send to real recipients in CI.
+
+Confirmation and unsubscribe require user-initiated POSTs; link opening alone has no side effect. On verified API success, navigate to `/boarding-confirmed/` or `/unsubscribed/` without tokens or emails in URLs. A one-use session marker prevents misleading success text on direct access; blocked session storage renders a verified fallback view. Old signed links remain unchanged.

@@ -6,3 +6,6 @@ wrangler.toml
 node_modules/
 
 dist-direct/
+
+src/boarding-pass-template.generated.js
+public/email-assets/

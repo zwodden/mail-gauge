@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+execFileSync(process.execPath,[new URL('../scripts/compile-template.mjs',import.meta.url).pathname]);
 execFileSync(process.execPath,[new URL('../scripts/build-direct.mjs',import.meta.url).pathname]);
 const {default:worker}=await import('../dist-direct/_worker.js');
 const origin='https://premailcheck.com';
