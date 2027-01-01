@@ -11,7 +11,7 @@ function db(){
 }
 function setup(){
  const d=db(), sent=[],calls=[];
- const env={WAITLIST_ENABLED:'true',PRIVACY_NOTICE_READY:'true',WAITLIST_DB:d,TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET_KEY:'test',RESEND_API_KEY:'test',SENDER_EMAIL:'boarding@premailcheck.com',RATE_LIMIT_SECRET:'test-rate-secret'.repeat(4),UNSUBSCRIBE_SECRET:'test-unsub-secret'.repeat(4)};
+ const env={WAITLIST_ENABLED:'true',PRIVACY_NOTICE_READY:'true',WAITLIST_DB:d,TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET_KEY:'test',RESEND_API_KEY:'test',SENDER_EMAIL:'boarding@updates.premailcheck.com',RATE_LIMIT_SECRET:'test-rate-secret'.repeat(4),UNSUBSCRIBE_SECRET:'test-unsub-secret'.repeat(4)};
  const fetcher=async(url,opts)=>{calls.push(url);const body=url.includes('siteverify')?Object.fromEntries(new URLSearchParams(opts.body)):JSON.parse(opts.body);
   if(url.includes('siteverify'))return Response.json(body.response==='valid'?{success:true,hostname:'premailcheck.com',action:'waitlist'}:{success:false,'error-codes':['invalid-input-response']});
   if(url==='https://api.resend.com/emails'){sent.push(body);return Response.json({id:'synthetic-message-'+sent.length})}
@@ -118,4 +118,25 @@ test('retired diagnostic route rejects all requests before external or database 
   const r=await s.call(path,method==='POST'?{}:undefined,{method});assert.equal(r.status,404);
  }
  assert.equal(s.calls.length,0);assert.equal(s.sent.length,0);
+});
+
+test('apex sender uses only the domain-restricted apex key and legacy sender is a reversible explicit choice',async()=>{
+ const s=setup(), apex={...s.env,SENDER_EMAIL:'updates@premailcheck.com'};
+ assert.deepEqual(await (await s.call('/api/waitlist/config',undefined,{env:apex})).json(),{enabled:false,siteKey:null});
+ assert.equal((await s.signup('apex@example.com',{}, {env:apex})).status,503);
+ assert.equal(s.sent.length,0);
+ const both={...apex,RESEND_APEX_API_KEY:'synthetic-apex-key'};
+ const observed=[];
+ const f=async(url,opts)=>{
+  if(url.includes('siteverify'))return Response.json({success:true,hostname:'premailcheck.com',action:'waitlist'});
+  observed.push({authorization:opts.headers.Authorization,from:JSON.parse(opts.body).from});
+  return Response.json({id:'synthetic-id'});
+ };
+ assert.deepEqual(await (await s.call('/api/waitlist/config',undefined,{env:both})).json(),{enabled:true,siteKey:'test'});
+ assert.equal((await s.signup('apex@example.com',{}, {env:both,fetch:f})).status,202);
+ assert.equal((await s.signup('legacy@example.com',{}, {env:{...both,SENDER_EMAIL:s.env.SENDER_EMAIL},fetch:f})).status,202);
+ assert.deepEqual(observed,[
+  {authorization:'Bearer synthetic-apex-key',from:'PreMailCheck <updates@premailcheck.com>'},
+  {authorization:'Bearer test',from:'PreMailCheck <boarding@updates.premailcheck.com>'}
+ ]);
 });
