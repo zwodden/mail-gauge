@@ -1,6 +1,6 @@
 # PreMailCheck prelaunch site (v0.1.9 branded boarding experience)
 
-Separate from the product playground. Public production is premailcheck.com. This build has no product reveal or temporary diagnostic. The clean v0.1.7 baseline is live and the founder has completed a real signup, received and confirmed the boarding pass, and unsubscribed. The D1 row was checked by the founder and showed state `unsubscribed` on 1 January 2027. The runtime secret-isolation diagnostic also passed after Turnstile key rotation. Never rotate keys blindly; retain suppression and send launch updates only to confirmed, appropriately consented subscribers. The public diagnostic has been removed.
+Separate from the product playground. Public production is premailcheck.com. The v0.1.9 branded boarding flow, opt-in, opt-out and production deployment have been verified. Retain suppression and send launch updates only to confirmed, appropriately consented subscribers. The one-time isolation workflow was retired after its checks passed; no diagnostic capability remains in the current tree.
 
 ## Local build
 
@@ -35,3 +35,7 @@ Edit `templates/boarding-pass.html` for HTML design. Keep exactly one `%%CONFIRM
 Run `npm test`, `npm run build:direct` and (after building the root checker) `node scripts/audit-boarding-pass.mjs`. The deployment gate checks a synthetic rendered message with PreMailCheck's transactional preset, including HTML/compatibility, links, accessibility and plain-text parity. One explicit exception is the postal-address warning: no verified business postal address has been supplied, and this email is a requested confirmation, not a promotional campaign. Do not invent an address; resolve applicable marketing compliance before sending launch announcements. No static checker certifies legal compliance or actual inbox/client rendering. Geist is used where available; Arial is the reliable email fallback, with no remote font loads. Actual Gmail/Outlook device evidence is a separate manual check. Never generate/send to real recipients in CI.
 
 Confirmation and unsubscribe require user-initiated POSTs; link opening alone has no side effect. On verified API success, navigate to `/boarding-confirmed/` or `/unsubscribed/` without tokens or emails in URLs. A one-use session marker prevents misleading success text on direct access; blocked session storage renders a verified fallback view. Old signed links remain unchanged.
+
+## Synthetic staging
+
+From root build the prelaunch site with the steps above. Run `npm run preview:synthetic` inside `prelaunch/` and open the loopback URL printed by the tool. The preview cannot access Resend, Cloudflare or production D1; it serves an explicitly synthetic boarding pass and simulated confirmation/unsubscribe. It is not a production deployment or client rendering service. Use the [release and recovery procedures](../docs/engineering/operations.md).

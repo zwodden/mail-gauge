@@ -2,7 +2,7 @@
 
 **Every campaign deserves a preflight.**
 
-PreMailCheck retains backwards compatibility with existing CLI, configuration, rule IDs and machine-readable report identifiers. [Brand guidelines](docs/brand.md). The standalone website and checker can be built with `npm run build:site` for local review or approved static hosting; output is `site-dist/`.
+PreMailCheck retains backwards compatibility with existing CLI, configuration, rule IDs and machine-readable report identifiers. [Brand guidelines](docs/brand.md) · [Repository map](docs/engineering/repository-map.md) · [Engineering handbook](docs/engineering/handbook.md). The standalone website and checker can be built with `npm run build:site` for local review or approved static hosting; output is `site-dist/`.
 
 [![CI](https://github.com/zwodden/premailcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/zwodden/premailcheck/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

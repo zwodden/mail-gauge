@@ -6,6 +6,9 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "build:direct": "node scripts/compile-template.mjs && node scripts/build-direct.mjs",
-    "pretest": "node scripts/compile-template.mjs"
+    "pretest": "node scripts/compile-template.mjs",
+    "precoverage": "node scripts/compile-template.mjs",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=src/waitlist.js --test-coverage-include=src/boarding-pass.js --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 test/*.test.js",
+    "preview:synthetic": "node scripts/preview-synthetic.mjs"
   }
 }

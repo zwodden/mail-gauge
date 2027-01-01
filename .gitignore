@@ -15,3 +15,16 @@ playground/mail-gauge.generated.js
 
 site-dist/
 pages-dist/
+
+# Local credentials, deployment configuration, private exports and generated artifacts
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+wrangler.toml
+*.tgz
+*.vsix
+playwright-report/
+test-results/
+private-backups/

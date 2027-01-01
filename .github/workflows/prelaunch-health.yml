@@ -1,0 +1,22 @@
+name: PreMailCheck public health
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check production without submitting data
+        shell: bash
+        run: |
+          set -euo pipefail
+          get() { curl -fsS --connect-timeout 10 --max-time 25 --retry 2 --retry-delay 2 "$1"; }
+          get https://premailcheck.com/ >/dev/null
+          get https://premailcheck.com/privacy/ >/dev/null
+          get https://premailcheck.com/api/waitlist/config | jq -e '.enabled == true and (.siteKey | type == "string" and length > 0)' >/dev/null
+          get https://premailcheck.com/email-assets/logo-v1.png >/dev/null
+          get https://premailcheck.com/email-assets/runway-v1.png >/dev/null
+          echo "PASS: production HTTPS, privacy, readiness and email assets. No signup, email, credentials or data writes."
