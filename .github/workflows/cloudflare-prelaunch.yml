@@ -1,0 +1,97 @@
+name: PreMailCheck Cloudflare deployment
+on:
+  pull_request:
+    paths: ['prelaunch/**', 'playground/brand/*.woff2', '.github/workflows/cloudflare-prelaunch.yml']
+  push:
+    branches: [main]
+    paths: ['prelaunch/**', 'playground/brand/*.woff2', '.github/workflows/cloudflare-prelaunch.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Restore checked-in brand fonts
+        run: |
+          cp playground/brand/Geist-Variable.woff2 prelaunch/public/
+          cp playground/brand/GeistMono-Variable.woff2 prelaunch/public/
+      - name: Run tests
+        working-directory: prelaunch
+        run: |
+          npm test
+          npm run build:direct
+          node --check dist-direct/_worker.js
+      - name: Store tested deployment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prelaunch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: prelaunch/dist-direct/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PRELAUNCH_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: cloudflare-prelaunch-production
+      cancel-in-progress: false
+    environment:
+      name: cloudflare-production
+      url: https://premailcheck.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: prelaunch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: prelaunch/dist-direct
+      - name: Install pinned deployment CLI
+        run: npm install --prefix "$RUNNER_TEMP/pmc-wrangler" --no-audit --no-fund --save-exact wrangler@4.50.0
+      - name: Deploy existing production Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          # GET only: no settings changes, no output of project configuration.
+          project="$(curl --fail --silent --show-error --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/premailcheck-prelaunch")"
+          production_branch="$(jq -er 'select(.success == true) | .result | select(.name == "premailcheck-prelaunch" and (.domains | index("premailcheck.com"))) | .production_branch | select(type == "string" and length > 0)' <<< "$project")"
+          unset project
+          test -s prelaunch/dist-direct/_worker.js
+          test -s prelaunch/dist-direct/_routes.json
+          "$RUNNER_TEMP/pmc-wrangler/node_modules/.bin/wrangler" pages deploy prelaunch/dist-direct --project-name=premailcheck-prelaunch --branch="$production_branch" --commit-hash="$GITHUB_SHA" --commit-dirty=false
+      - name: Verify live site without submitting data
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 15 https://premailcheck.com/ >/dev/null &&
+               curl -fsS --max-time 15 https://premailcheck.com/privacy/ >/dev/null &&
+               curl -fsS --max-time 15 -H 'Cache-Control: no-cache' https://premailcheck.com/api/waitlist/config | jq -e '.enabled == true and (.siteKey | type == "string" and length > 0)' >/dev/null; then
+              echo "Production homepage, privacy page and waitlist readiness verified."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Production readiness not verified. Investigate and roll back from Cloudflare if needed."
+          exit 1
