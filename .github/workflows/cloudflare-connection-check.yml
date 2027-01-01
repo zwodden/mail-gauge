@@ -1,0 +1,56 @@
+name: Cloudflare connection verification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cloudflare-connection-check.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify Cloudflare project access (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is missing"
+            exit 1
+          fi
+          if [[ ! "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is missing or malformed"
+            exit 1
+          fi
+          # Never print the returned configuration, values or identifiers.
+          project="$(curl --fail --silent --show-error --max-time 30 --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/premailcheck-prelaunch")"
+          if ! jq -e 'select(.success == true) | .result | select(.name == "premailcheck-prelaunch" and (.domains | index("premailcheck.com"))) | .production_branch | select(type == "string" and length > 0)' <<< "$project" >/dev/null; then
+            echo "::error::Expected project, custom domain or production branch not found"
+            exit 1
+          fi
+          echo "PASS: token can access the existing Pages project; domain and production branch verified."
+          if jq -e '.result.deployment_configs.production.d1_databases | has("WAITLIST_DB")' <<< "$project" >/dev/null; then
+            echo "PASS: production WAITLIST_DB binding present."
+          else
+            echo "::warning::Production D1 binding not confirmed by metadata."
+          fi
+          if jq -e '.result.deployment_configs.production.env_vars | (has("WAITLIST_ENABLED") and has("PRIVACY_NOTICE_READY") and has("TURNSTILE_SITE_KEY") and has("TURNSTILE_SECRET_KEY") and has("RESEND_API_KEY") and has("SENDER_EMAIL") and has("RATE_LIMIT_SECRET") and has("UNSUBSCRIBE_SECRET"))' <<< "$project" >/dev/null; then
+            echo "PASS: expected environment variable names present; secret values not accessed or compared."
+          else
+            echo "::warning::Expected environment variable names not confirmed by metadata."
+          fi
+          unset project
+      - name: Verify public readiness (read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 https://premailcheck.com/ >/dev/null
+          curl -fsS --max-time 20 https://premailcheck.com/privacy/ >/dev/null
+          curl -fsS --max-time 20 -H 'Cache-Control: no-cache' https://premailcheck.com/api/waitlist/config | jq -e '.enabled == true and (.siteKey | type == "string" and length > 0)' >/dev/null
+          echo "PASS: homepage, privacy page and waitlist configuration are available. No email sent."
