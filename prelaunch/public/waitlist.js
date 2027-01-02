@@ -1,15 +1,22 @@
 (async ()=>{
  const form=document.getElementById('boarding-form');if(!form)return;
  const button=form.querySelector('button'), result=document.getElementById('signup-result');
- let token='',widget=null,busy=false,complete=false,blocked=false;
- const label='Join the boarding list →';
- const sync=()=>{button.disabled=busy||complete||blocked||!token||!form.checkValidity();button.textContent=busy?'Preparing your boarding pass…':complete?'Check your inbox ✓':blocked?'Verification unavailable':label};
+ const buttonLabel=button.querySelector('.button-label'),arrow=button.querySelector('.button-arrow');
+ let token='',widget=null,busy=false,complete=false,blocked=false,retryFailed=false;
+ const label='Join the boarding list';
+ const sync=()=>{
+  button.disabled=busy||complete||blocked||!token||!form.checkValidity();
+  button.dataset.state=busy?'loading':complete?'success':blocked?'blocked':retryFailed?'error':'idle';
+  button.setAttribute('aria-busy',String(busy));
+  buttonLabel.textContent=busy?'Preparing your boarding pass…':complete?'Check your inbox ✓':blocked?'Verification unavailable':retryFailed?'Try again':label;
+  arrow.hidden=busy||complete||blocked;
+ };
  const message=text=>{result.textContent=text};
  const reset=()=>{token='';if(widget!==null&&window.turnstile){try{window.turnstile.reset(widget)}catch{message('Verification could not restart. Please refresh the page.')}}sync()};
  form.addEventListener('input',sync);
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(!form.reportValidity()||busy||complete||blocked||!token)return;
-  const submittedToken=token;token='';busy=true;sync();message('Preparing your boarding pass…');
+  const submittedToken=token;token='';busy=true;retryFailed=false;sync();message('Preparing your boarding pass…');
   let retry=true;
   try{
    const r=await fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({email:form.email.value,consent:form.consent.checked,companyWebsite:form.companyWebsite.value,turnstileToken:submittedToken})});
@@ -20,8 +27,8 @@
     form.querySelectorAll('input').forEach(el=>el.disabled=true);
     if(widget!==null&&window.turnstile){try{window.turnstile.remove(widget)}catch{}}
     document.getElementById('captcha').hidden=true;
-   }else if(data.retry===false){blocked=true;retry=false}
-  }catch{message('Unable to connect. Please try again.')}
+   }else if(data.retry===false){blocked=true;retry=false}else{retryFailed=true}
+  }catch{retryFailed=true;message('Unable to connect. Please try again.')}
   finally{busy=false;if(retry)reset();else sync()}
  });
  try{

@@ -15,7 +15,7 @@ jobs:
   preview:
     if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     environment:
       name: cloudflare-staging
       url: ${{ vars.STAGING_URL || 'https://staging.premailcheck-prelaunch.pages.dev' }}
@@ -26,47 +26,49 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - name: Build a static synthetic fixture only
+      - name: Restore checked-in brand fonts
+        run: |
+          cp playground/brand/Geist-Variable.woff2 prelaunch/public/
+          cp playground/brand/GeistMono-Variable.woff2 prelaunch/public/
+      - name: Build the private static homepage and boarding fixtures
         working-directory: prelaunch
+        env:
+          PMC_STAGE_DIR: ${{ runner.temp }}/pmc-stage
         run: |
           set -euo pipefail
           npm test
           npm run build:direct
-          mkdir -p "$RUNNER_TEMP/pmc-stage"/{email-assets,boarding-confirmed,unsubscribed,privacy}
-          target="$RUNNER_TEMP/pmc-stage"
-          cp dist-direct/email-assets/{logo-v1.png,runway-v1.png} "$target/email-assets/"
-          cp dist-direct/{favicon.svg,boarding.css} "$target/"
-          cp ../playground/brand/{Geist-Variable.woff2,GeistMono-Variable.woff2} "$target/"
-          node --input-type=module <<'JS'
-          import {readFileSync,writeFileSync} from 'node:fs';
-          import {boardingPass} from './src/boarding-pass.js';
-          const target=process.env.RUNNER_TEMP+'/pmc-stage';
-          const banner='<div style="background:#111827;color:white;text-align:center;padding:12px;font:16px Arial,sans-serif">PRIVATE SYNTHETIC PREVIEW — no real subscription or email</div>';
-          const mail=boardingPass('/boarding-confirmed/','/unsubscribed/').html.replaceAll('https://premailcheck.com','').replace(/(<body[^>]*>)/,'$1'+banner);
-          writeFileSync(target+'/index.html',mail);
-          for(const name of ['boarding-confirmed','unsubscribed']){
-            const html=readFileSync('dist-direct/'+name+'/index.html','utf8').replace(/<script[^>]*><\/script>/g,'').replace('id="verified" hidden','id="verified"').replace('id="unverified"','id="unverified" hidden').replace(/(<body[^>]*>)/,'$1'+banner);
-            writeFileSync(target+'/'+name+'/index.html',html);
-          }
-          writeFileSync(target+'/privacy/index.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Synthetic preview</title><h1>Private synthetic preview</h1><p>No personal data is collected, no email is sent, and no waitlist action is performed.</p><a href="/">Return to example email</a></html>');
-          writeFileSync(target+'/404.html','<!doctype html><html lang="en"><meta charset="utf-8"><title>Not available</title><h1>Not available in synthetic staging</h1><a href="/">Return to example email</a></html>');
-          JS
-          printf 'User-agent: *\nDisallow: /\n' > "$target/robots.txt"
-          cat > "$target/_headers" <<'HEADERS'
-          /*
-            X-Robots-Tag: noindex, nofollow, noarchive
-            Cache-Control: no-store
-            X-Content-Type-Options: nosniff
-            Referrer-Policy: no-referrer
-            Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
-          HEADERS
-          test -s "$target/index.html"
-          test -z "$(find "$target" -type f \( -name '*.js' -o -name '_routes.json' -o -name '*.toml' \) -print)"
-          grep -q 'PRIVATE SYNTHETIC PREVIEW' "$target/index.html"
-          if grep -R -E '(https://premailcheck\.com|<form|<script)' "$target" --include='*.html'; then exit 1; fi
+          node scripts/build-staging-ui.mjs
+      - name: Install browser QA dependencies
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Verify the exact staging asset at both review widths
+        working-directory: prelaunch
+        env:
+          PMC_STAGE_DIR: ${{ runner.temp }}/pmc-stage
+          PMC_STAGE_SCREENSHOTS: ${{ runner.temp }}/pmc-stage-screenshots
+        run: node test/staging-ui-browser.mjs
+      - name: Retain private-stage synthetic screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: staging-ui-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pmc-stage-screenshots/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Verify existing Access gate before deployment
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL || 'https://staging.premailcheck-prelaunch.pages.dev' }}
+        run: |
+          set -euo pipefail
+          [[ "$STAGING_URL" == 'https://staging.premailcheck.com' || "$STAGING_URL" == 'https://staging.premailcheck-prelaunch.pages.dev' ]]
+          for url in "$STAGING_URL/" https://staging.premailcheck-prelaunch.pages.dev/; do
+            response="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code} %{redirect_url}' "$url")"
+            [[ "$response" =~ ^30[1278]\ https://[^/]+\.cloudflareaccess\.com/ ]]
+          done
       - name: Install pinned Pages CLI
         run: npm install --prefix "$RUNNER_TEMP/pmc-wrangler" --no-audit --no-fund --save-exact wrangler@4.50.0
-      - name: Deploy synthetic static preview, never production
+      - name: Deploy private synthetic homepage, never production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -87,13 +89,20 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$STAGING_URL" == 'https://staging.premailcheck.com' || "$STAGING_URL" == 'https://staging.premailcheck-prelaunch.pages.dev' ]]
-          for attempt in {1..12}; do
-            response="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code} %{redirect_url}' "$STAGING_URL/" || true)"
-            if [[ "$response" =~ ^30[1278]\ https://[^/]+\.cloudflareaccess\.com/ ]]; then
-              echo "Anonymous preview redirects to Cloudflare Access."
-              exit 0
+          for url in "$STAGING_URL/" https://staging.premailcheck-prelaunch.pages.dev/; do
+            verified=false
+            for attempt in {1..12}; do
+              response="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code} %{redirect_url}' "$url" || true)"
+              if [[ "$response" =~ ^30[1278]\ https://[^/]+\.cloudflareaccess\.com/ ]]; then
+                verified=true
+                break
+              fi
+              sleep 5
+            done
+            if [[ "$verified" != true ]]; then
+              echo "::error::Could not verify Access authentication redirect; do not use preview until investigated."
+              exit 1
             fi
-            sleep 5
           done
-          echo "::error::Could not verify Access authentication redirect; do not use preview until investigated."
-          exit 1
+          echo "Both anonymous staging URLs redirect to Cloudflare Access."
+

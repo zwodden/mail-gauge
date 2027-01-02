@@ -19,3 +19,7 @@
 
 /email-assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Only the approved canonical teaser is indexable. Keep all other paths and hosts noindex.
+https://premailcheck.com/
+  ! X-Robots-Tag
