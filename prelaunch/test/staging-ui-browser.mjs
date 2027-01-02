@@ -10,7 +10,7 @@ const origin='https://staging.premailcheck.com';
 const types={html:'text/html',js:'application/javascript',svg:'image/svg+xml',png:'image/png',woff2:'font/woff2',css:'text/css'};
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{
- for(const [width,height] of [[1440,900],[390,844]]){
+ for(const [width,height] of [[1440,900],[390,844],[1366,768],[1280,720],[1280,650]]){
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce'});
   const page=await context.newPage(),requests=[];
   await page.route('**/*',async route=>{
@@ -27,14 +27,21 @@ try{
   assert.equal(await page.locator('#synthetic-widget').textContent(),'Private staging — no real signup');
   assert.equal(await page.locator('button[type=submit]').isDisabled(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-  await page.screenshot({path:resolve(output,'staging-'+width+'.png'),fullPage:width===390});
+  const layout=await page.evaluate(()=>({headlineBottom:document.querySelector('.content').getBoundingClientRect().bottom,sceneTop:document.querySelector('.scene').getBoundingClientRect().top,sceneBottom:document.querySelector('.scene').getBoundingClientRect().bottom,formTop:document.querySelector('form').getBoundingClientRect().top,buttonBottom:document.querySelector('button').getBoundingClientRect().bottom,footerBottom:document.querySelector('footer').getBoundingClientRect().bottom,scrollHeight:document.documentElement.scrollHeight}));
+  console.log('Staging viewport '+width+'x'+height+': '+JSON.stringify(layout));
+  if(width===390){
+    assert.ok(layout.headlineBottom<=layout.sceneTop&&layout.sceneBottom<=layout.formTop,'mobile layout order');
+    assert.ok(layout.buttonBottom<=height+1,'CTA below first mobile screen');
+  }else assert.ok(layout.scrollHeight<=height+1&&layout.footerBottom<=height+1,'desktop scroll '+JSON.stringify(layout));
+  const size=width===1440||width===390?String(width):width+'x'+height;
+  await page.screenshot({path:resolve(output,'staging-'+size+'.png'),fullPage:width===390});
   await page.locator('#email').fill('synthetic@example.com');await page.locator('input[name=consent]').check();
   await page.locator('button[type=submit]').click();await page.locator('button[data-state=loading]').waitFor();
   await page.locator('button[data-state=error]').waitFor();
   assert.match(await page.locator('#signup-result').textContent(),/no signup created and no email was sent/);
   assert.ok(requests.every(([method,source,path])=>method==='GET'&&source===origin&&!path.startsWith('/api/')));
-  await page.screenshot({path:resolve(output,'staging-retry-'+width+'.png'),fullPage:width===390});
+  await page.screenshot({path:resolve(output,'staging-retry-'+size+'.png'),fullPage:width===390});
   await context.close();
  }
- console.log('Staged static asset browser QA passed at 1440 and 390; no API or external requests.');
+ console.log('Staged static asset browser QA passed at desktop and mobile viewport sizes; no API or external requests.');
 }finally{await browser.close()}
