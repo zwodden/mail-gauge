@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
@@ -49,6 +50,21 @@ jobs:
       - name: Verify first-screen layout stability at 1440px and 390px
         working-directory: prelaunch
         run: PMC_SCREENSHOTS="$RUNNER_TEMP/pmc-seo-layout" node test/seo-layout-browser.mjs
+      - name: Verify prelaunch visual hierarchy, grid, typography and interactions
+        working-directory: prelaunch
+        run: |
+          mkdir -p "$RUNNER_TEMP/pmc-ui-baseline"
+          git show HEAD^1:prelaunch/public/index.html > "$RUNNER_TEMP/pmc-ui-baseline/index.html"
+          git show HEAD^1:prelaunch/public/waitlist.js > "$RUNNER_TEMP/pmc-ui-baseline/waitlist.js"
+          PMC_UI_BASELINE="$RUNNER_TEMP/pmc-ui-baseline" PMC_UI_OUTPUT="$RUNNER_TEMP/pmc-ui-checks" node test/ui-browser.mjs
+      - name: Store visual QA evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: prelaunch-ui-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pmc-ui-checks/
+          if-no-files-found: warn
+          retention-days: 3
       - name: Store synthetic viewport screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
