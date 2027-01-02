@@ -6,7 +6,7 @@
     overlay=document.createElement('div');
     overlay.id='pmc-grid-overlay';overlay.setAttribute('aria-hidden','true');overlay.inert=true;
     overlay.style.cssText='position:fixed;inset:0 var(--grid-margin);z-index:9999;pointer-events:none;display:grid;grid-template-columns:repeat(var(--grid-columns),minmax(0,1fr));gap:var(--grid-gap)';
-    const count=Number(getComputedStyle(document.documentElement).getPropertyValue('--grid-columns'));
+    const count=Number(window.getComputedStyle(document.documentElement).getPropertyValue('--grid-columns'));
     for(let i=0;i<count;i++){const column=document.createElement('div');column.style.cssText='background:rgba(4,120,87,.09);border-inline:1px solid rgba(4,120,87,.45)';overlay.append(column)}
     document.body.append(overlay);
   };
