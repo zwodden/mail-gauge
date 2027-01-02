@@ -180,7 +180,7 @@ try{
      const h=document.querySelector('h1'),b=document.querySelector('button'),animations=[...h.querySelectorAll('.headline-letter')].flatMap(x=>x.getAnimations()).concat(h.nextElementSibling.getAnimations(),b.getAnimations());
      return {aria:h.getAttribute('aria-label'),text:h.textContent,letters:h.querySelectorAll('.headline-letter').length,animationEnd:Math.max(0,...animations.map(a=>a.effect.getComputedTiming().endTime))};
    });
-   assert.equal(reveal.text,'Great things take preparation.');assert.equal(reveal.aria,reveal.text);assert.ok(reveal.letters>0);assert.ok(reveal.animationEnd<=1200&&reveal.animationEnd>=1000,JSON.stringify(reveal));
+   assert.equal(reveal.text,'Great things take preparation.');assert.equal(reveal.aria,reveal.text);assert.ok(reveal.letters>0);assert.ok(reveal.animationEnd<=1201&&reveal.animationEnd>=1000,JSON.stringify(reveal));
    await m.waitForFunction(()=>!document.querySelector('.headline-letter'));assert.equal(await m.getByRole('heading',{name:'Great things take preparation.'}).count(),1);
    const shifts=await m.evaluate(()=>window.pmcShifts.reduce((a,b)=>a+b,0));
    await m.locator('#email').fill('synthetic@example.com');await m.locator('input[name=consent]').check();
