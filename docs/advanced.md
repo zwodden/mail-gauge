@@ -38,7 +38,7 @@
 
 ## Integrations
 
-- `mail-gauge-mcp` serves `check_email` and `list_rules` on stdio.
+- `premailcheck-mcp` (legacy: `mail-gauge-mcp`) serves `check_email` and `list_rules` on newline-delimited UTF-8 JSON-RPC stdio, retaining the previous Content-Length framing for existing clients. Protocol version 2024-11-05; newer protocol revisions have not been implemented.
 - `editors/vscode` shows CLI findings as diagnostics.
 - `mail-gauge signoff email.html --reviewer "Name"` writes reviewer, timestamp, and content hash.
 

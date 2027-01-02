@@ -51,6 +51,21 @@ jobs:
           ./node_modules/.bin/mail-gauge --version
           test -x ./node_modules/.bin/premailcheck-mcp
           test -x ./node_modules/.bin/mail-gauge-mcp
+          node --input-type=module <<'NODE'
+          import { spawnSync } from "node:child_process";
+          import assert from "node:assert/strict";
+          for (const [command, identity] of [["premailcheck-mcp", "premailcheck"], ["mail-gauge-mcp", "mail-gauge"]]) {
+            const input = [
+              { jsonrpc: "2.0", id: 1, method: "initialize" },
+              { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "check_email", arguments: { html: "<p>தமிழ் 😀</p>" } } },
+            ].map(value => JSON.stringify(value)).join("\n") + "\n";
+            const run = spawnSync("./node_modules/.bin/" + command, [], { input, encoding: "utf8", timeout: 15000 });
+            assert.equal(run.status, 0, run.stderr);
+            const [initialized, checked] = run.stdout.trim().split("\n").map(line => JSON.parse(line));
+            assert.equal(initialized.result.serverInfo.name, identity);
+            assert.equal(JSON.parse(checked.result.content[0].text).htmlBytes, Buffer.byteLength("<p>தமிழ் 😀</p>"));
+          }
+          NODE
           npm install --prefix "$target/legacy" --prefer-offline --ignore-scripts --no-audit --no-fund "mail-gauge@file:$tarball"
           cd "$target/legacy"
           node --input-type=module -e "import { checkHtml } from 'mail-gauge'; if (typeof checkHtml !== 'function') process.exit(1)"
