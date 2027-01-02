@@ -46,6 +46,16 @@ jobs:
       - name: Test email and confirmation pages at desktop and mobile widths
         working-directory: prelaunch
         run: node test/boarding-browser.mjs
+      - name: Verify first-screen layout stability at 1440px and 390px
+        working-directory: prelaunch
+        run: PMC_SCREENSHOTS="$RUNNER_TEMP/pmc-seo-layout" node test/seo-layout-browser.mjs
+      - name: Store synthetic viewport screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: prelaunch-seo-layout-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pmc-seo-layout/
+          if-no-files-found: error
+          retention-days: 3
       - name: Store tested deployment artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
