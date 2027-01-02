@@ -15,7 +15,7 @@ const origin='https://premailcheck.com';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],executablePath:process.env.CHROMIUM_PATH||undefined});
 const cases=[];
 async function releasePost(state,count){for(let i=0;i<100&&(!state.release||state.posts<count);i++)await new Promise(r=>setTimeout(r,20));assert.equal(state.posts,count);assert.ok(state.release);const release=state.release;state.release=null;release()}
-const contentTypes={html:'text/html',js:'application/javascript',svg:'image/svg+xml',woff2:'font/woff2',png:'image/png'};
+const contentTypes={html:'text/html',css:'text/css',js:'application/javascript',svg:'image/svg+xml',woff2:'font/woff2',png:'image/png'};
 const baseKeys=['index.html','waitlist.js'];
 function mime(path){return contentTypes[path.split('.').pop()]||'application/octet-stream'}
 async function open(viewport,{variant='after',reducedMotion='reduce',javaScriptEnabled=true,touch=false}={}){

@@ -36,7 +36,7 @@ try{
     const pathname=url.pathname==='/'?'/index.html':url.pathname;
     const file=resolve(root,'.'+pathname);
     if(!file.startsWith(root+'/'))return route.abort();
-    const type=pathname.endsWith('.html')?'text/html':pathname.endsWith('.js')?'application/javascript':pathname.endsWith('.woff2')?'font/woff2':pathname.endsWith('.svg')?'image/svg+xml':'application/octet-stream';
+    const type=pathname.endsWith('.html')?'text/html':pathname.endsWith('.js')?'application/javascript':pathname.endsWith('.css')?'text/css':pathname.endsWith('.woff2')?'font/woff2':pathname.endsWith('.svg')?'image/svg+xml':'application/octet-stream';
     try{return route.fulfill({contentType:type,body:readFileSync(variant==='before'&&pathname==='/index.html'?baseline:file)})}catch{return route.fulfill({status:404,body:'Not found'})}
    });
    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});

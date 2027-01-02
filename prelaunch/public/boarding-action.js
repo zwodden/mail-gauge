@@ -9,15 +9,19 @@ const storageKey='pmc-boarding-result';
 history.replaceState(null,'',location.pathname);
 const pattern=confirming?/^[a-f0-9]{64}$/:/^[a-f0-9-]{36}\.[a-f0-9]{64}$/;
 const label=confirming?'Confirm boarding':'Unsubscribe';
-if(token&&pattern.test(token))btn.disabled=false;
-else result.textContent='This link is invalid or incomplete.';
+const setButton=(state,text,disabled)=>{
+ btn.dataset.state=state;btn.textContent=text;btn.disabled=disabled;btn.setAttribute('aria-busy',String(state==='loading'));
+};
+if(token&&pattern.test(token))setButton('idle',label,false);
+else{setButton('blocked',label,true);result.textContent='This link is invalid or incomplete.';}
 btn.addEventListener('click',async()=>{
  if(btn.disabled)return;
- btn.disabled=true;btn.textContent='Processing…';card.setAttribute('aria-busy','true');result.textContent='';
+ setButton('loading','Processing…',true);card.setAttribute('aria-busy','true');result.textContent='';
  try{
   const response=await fetch('/api/waitlist/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
   const data=await response.json();
   if(response.ok&&data.ok===true){
+   setButton('success',confirming?'Boarding confirmed.':'Boarding list updated.',true);
    try{sessionStorage.setItem(storageKey,JSON.stringify({action,at:Date.now()}));}
    catch{
     // If browser storage is blocked, show the verified success view without a disabled button.
@@ -30,7 +34,7 @@ btn.addEventListener('click',async()=>{
    return;
   }
   result.textContent=data.message||'Unable to complete your request.';
-  if(response.status>=500)btn.disabled=false;
- }catch{result.textContent='Could not connect. Please try again.';btn.disabled=false}
- finally{btn.textContent=label;card.removeAttribute('aria-busy')}
+  if(response.status>=500)setButton('error','Try again',false);else setButton('blocked',label,true);
+ }catch{result.textContent='Could not connect. Please try again.';setButton('error','Try again',false)}
+ finally{card.removeAttribute('aria-busy')}
 });

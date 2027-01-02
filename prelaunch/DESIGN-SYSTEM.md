@@ -1,0 +1,15 @@
+# PreMailCheck design system — required for future UI development
+
+The founder's website-ui-ux skill is the acceptance standard, not optional guidance. Apply it to each new or changed page, dashboard, email and transactional flow where the platform supports the feature. Preserve copy, consent, links, security, accessibility and approved release scope. Never reveal the private product on the teaser. Design changes must pass private staging review before production.
+
+## Web
+
+Use public/design-system.css as the source of truth. Geist with native sans-serif fallbacks; 3 size roles (responsive headline, 16px body, 14px label); 1.06 headline / 1.5 body line-height; one emerald #047857 accent; canvas #FAF9F6, ink #111827, muted #57534E, line #858F89. Use the 4/8/16/24/48/96px spacing tokens and 12 equal desktop columns with a 24px gap and 72px margins; 4 columns, 24px gap and 20px margins on phones. Section boundaries and logo/headline/body/CTA share grid lines. Keep copy under 65 characters per line. One dominant heading and primary CTA, secondary actions plain links. Prefer calm negative space; fit simple pages in a normal desktop viewport without locking scrolling. Use one consistent motion curve and 150ms interaction timing; keyboard-visible focus, native touch targets and actual pending/error/success states. No unnecessary motion; reduced-motion and progressive enhancement. Do not add decorative effects or 3D without an approved use case and real assets. For confirmation pages, favor immediate comprehension; no competing imagery or decorative cards.
+
+## HTML email compatibility
+
+Use the same visual hierarchy, colors, three type roles, spacing scale, brand assets and single primary CTA, but inline supported styles and presentation tables with responsive width/max-width, explicit pixel-safe sizes and system font fallbacks. CSS Grid, JS, web-only animation, browser-only font guarantees and fixed viewport sizing are not email standards. Preserve Outlook conditional markup, dark-mode fallback, text alternative, action placeholders, accessible alt text, working unsubscribe and privacy links. Use normal scroll and real email subject/body unchanged when not in scope. Keep link-based actions; no real test sends without approval. Validate the rendered template with the PreMailCheck engine, syntax/tests and synthetic browser preview; separately validate actual Gmail/Outlook/Apple Mail rendering before claiming client fidelity.
+
+## Release and QA
+
+Check both 1440px and 390px viewport widths, shorter desktop windows where relevant, 10px blur, development-only G grid overlay, computed typography inventory, foreground/background contrast, keyboard/touch/hover/press, reduced motion, validation and no unintended overflow. Verify 4.5:1 normal text and 3:1 large text, and record exceptions for email-client support. No live subscriber or real email tests in staging. Private staging for owner review, then explicit approval of exact PR before production. Do not merge the staging branch into production. Record changed files and actual screenshots; never claim unmeasured client compatibility, frame rate or live data.
