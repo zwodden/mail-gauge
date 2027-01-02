@@ -48,37 +48,84 @@
 </script>
 <style>
 @font-face{font-family:Geist;src:url(./Geist-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:"Geist Mono";src:url(./GeistMono-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{--ink:#111827;--canvas:#FAF9F6;--surface:#FFFFFF;--alt:#F3F2EE;--border:#E5E5E0;--muted:#57534E;--accent:#059669;--success:#047857;--sans:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,monospace;color-scheme:light;font-family:var(--sans);color:var(--ink);background:var(--canvas)}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
-header,footer{width:min(100% - 64px,1200px);margin:auto}
-header{padding:28px 0;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.wordmark{display:inline-flex;align-items:center;gap:16px;padding:16px 0;font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.025em;min-width:110px}
+:root{
+  --canvas:#FAF9F6;--ink:#111827;--muted:#57534E;--line:#858F89;--accent:#047857;
+  --sans:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --size-headline:clamp(2.25rem,4.3vw,3.75rem);--size-body:1rem;--size-small:.875rem;
+  --space-4:4px;--space-8:8px;--space-16:16px;--space-24:24px;--space-48:48px;--space-96:96px;
+  --grid-columns:12;--grid-gap:var(--space-24);--grid-margin:72px;
+  --motion-time:150ms;--motion-ease:cubic-bezier(.2,.7,.3,1);
+  color-scheme:light;font-family:var(--sans);color:var(--ink);background:var(--canvas)
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+.layout-grid{display:grid;grid-template-columns:repeat(var(--grid-columns),minmax(0,1fr));column-gap:var(--grid-gap);margin-inline:var(--grid-margin)}
+header{align-items:center;padding-block:var(--space-24)}
+.wordmark{grid-column:1/span 5;display:inline-flex;align-items:center;gap:var(--space-16);font-size:var(--size-body);font-weight:600;line-height:1.5;letter-spacing:-.025em;min-width:0}
 .wordmark img{display:block;width:32px;height:32px;flex:none}
-.status,.eyebrow{font-family:var(--mono);font-size:.75rem;font-weight:500;line-height:1.3;letter-spacing:.02em;text-transform:uppercase;color:var(--success)}
-.status{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
-main{display:grid;align-items:center;width:min(100% - 64px,1200px);margin:auto;padding:40px 0 56px;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(30px,6vw,88px)}
-.content{max-width:490px}
-h1{font-size:3rem;font-weight:700;line-height:1.1;letter-spacing:-.03em;margin:20px 0 16px;max-width:470px}
-p{font-size:1rem;font-weight:400;line-height:1.6;color:var(--muted);max-width:29rem;margin:0}
-.scene{min-width:0;overflow:hidden;background:var(--alt);border:1px solid var(--border);border-radius:10px;position:relative}
+.status,.eyebrow{font-size:var(--size-small);font-weight:500;line-height:1.5;letter-spacing:.025em;color:var(--muted)}
+.status{grid-column:-5/-1;justify-self:end;white-space:nowrap}
+main{align-items:center;padding-block:var(--space-48) var(--space-96);row-gap:var(--space-48);min-width:0}
+.content{grid-column:1/span 5;min-width:0}
+.eyebrow{margin-bottom:var(--space-16)}
+h1{font-size:var(--size-headline);font-weight:700;line-height:1.06;letter-spacing:-.045em;margin:0 0 var(--space-16);max-inline-size:18ch;text-wrap:balance}
+p{font-size:var(--size-body);font-weight:400;line-height:1.5;color:var(--muted);max-inline-size:56ch;margin:0}
+.scene{grid-column:7/-1;min-width:0}
+.scene-art{position:relative;overflow:hidden;border-radius:var(--space-16);background:var(--canvas)}
 .scene svg{display:block;width:100%;height:auto}
-.scene-note{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.75rem;font-weight:500;line-height:1.3;letter-spacing:.02em;color:var(--muted);background:var(--surface)}
-.scene-note span:last-child{color:var(--success)}
+.hold-marker{position:absolute;top:55.5%;left:77%;transform:translate(-50%,-50%);padding:var(--space-4) var(--space-8);background:var(--ink);color:var(--canvas);border-radius:var(--space-4);font-size:var(--size-small);font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none}
+.scene-note{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-8);padding-block:var(--space-16);font-size:var(--size-small);font-weight:500;line-height:1.5;color:var(--muted)}
+.scene-note span:last-child{text-align:right}
 .static-plane{display:none}
-footer{border-top:1px solid var(--border);padding:20px 0 28px;color:var(--muted);font-size:.875rem;font-weight:500;line-height:1.4}
-@media(max-width:800px){main{grid-template-columns:1fr;gap:32px;padding:30px 0 44px;max-width:600px}header,footer{max-width:600px}.content{max-width:100%}}
-@media(max-width:520px){header,footer,main{width:calc(100% - 40px)}header{padding:12px 0}.wordmark{font-size:18px;gap:12px}.status{font-size:.6875rem}h1{font-size:2rem;line-height:1.2;letter-spacing:-.02em;font-weight:600}.scene-note{padding:12px;font-size:.6875rem}}
-@media(prefers-reduced-motion:reduce){.animated-plane{display:none}.static-plane{display:inline}}
-
-.waitlist{margin-top:30px;max-width:430px}.waitlist[hidden]{display:block;visibility:hidden}.waitlist label{font-size:14px;font-weight:500;line-height:1.4}.waitlist input[type=email]{display:block;width:100%;padding:13px 14px;border:1px solid #E5E5E0;background:#FFFFFF;border-radius:6px;font:inherit;margin:8px 0 12px}.consent{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:13px!important}.consent input{accent-color:#059669;margin-top:3px}.waitlist button{width:100%;margin-top:14px;padding:13px 15px;border:0;border-radius:6px;background:#047857;color:white;font:600 14px var(--sans);cursor:pointer}.waitlist button:disabled{opacity:.65;cursor:not-allowed}.waitlist a{color:#047857;text-underline-offset:3px}.waitlist .notice,.waitlist #signup-result{font-size:13px;line-height:1.5;margin-top:10px}.waitlist #captcha{margin-top:12px;min-height:65px}.trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}.waitlist [hidden]{display:none!important}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #059669;outline-offset:3px}
+footer{border-top:1px solid color-mix(in srgb,var(--line) 35%,var(--canvas));padding-block:var(--space-24);color:var(--muted);font-size:var(--size-small);font-weight:500;line-height:1.5}
+footer span{grid-column:1/-1}
+.waitlist{margin-top:var(--space-24);min-width:0}
+.waitlist[hidden]{display:block;visibility:hidden}
+.waitlist label{font-size:var(--size-small);font-weight:500;line-height:1.5}
+.waitlist input[type=email]{display:block;width:100%;min-height:48px;padding:var(--space-8) var(--space-16);border:1px solid var(--line);background:var(--canvas);color:var(--ink);border-radius:var(--space-8);font:400 var(--size-body)/1.5 var(--sans);margin:var(--space-8) 0 var(--space-16);transition:border-color var(--motion-time) var(--motion-ease)}
+.waitlist input::placeholder{color:var(--muted);opacity:1}
+.waitlist .consent{display:flex;align-items:flex-start;gap:var(--space-8);font-weight:400;color:var(--muted);max-inline-size:60ch;min-height:var(--space-48)}
+.consent input{accent-color:var(--accent);margin:var(--space-4) 0 0;inline-size:16px;block-size:16px;flex:none;cursor:pointer}
+.consent span{min-width:0}
+.waitlist button{display:flex;align-items:center;justify-content:center;gap:var(--space-8);width:100%;min-height:48px;margin-top:var(--space-16);padding:var(--space-8) var(--space-16);border:0;border-radius:var(--space-8);background:var(--accent);color:var(--canvas);font:600 var(--size-body)/1.5 var(--sans);cursor:pointer;transition:background-color var(--motion-time) var(--motion-ease),transform var(--motion-time) var(--motion-ease)}
+.waitlist button:disabled{background:color-mix(in srgb,var(--accent) 58%,var(--muted));color:var(--canvas);cursor:not-allowed}
+.waitlist button[data-state=loading],.waitlist button[data-state=success]{background:var(--accent);cursor:default}
+.button-arrow{display:inline-block;transition:transform var(--motion-time) var(--motion-ease)}
+.waitlist a{color:var(--ink);text-underline-offset:var(--space-4);transition:color var(--motion-time) var(--motion-ease)}
+@media(hover:hover){.waitlist button:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink))}.waitlist button:not(:disabled):hover .button-arrow{transform:translateX(2px)}.waitlist a:hover{color:var(--accent)}.waitlist input[type=email]:not(:disabled):hover{border-color:var(--ink)}}
+.waitlist button:not(:disabled):active{transform:scale(.97);transition-duration:0ms}
+.waitlist .notice,.waitlist #signup-result{font-size:var(--size-small);line-height:1.5;margin-top:var(--space-8)}
+.waitlist #signup-result:empty{margin-top:0}
+.waitlist #captcha{margin-top:var(--space-8);min-height:65px;max-width:100%}
+.trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.waitlist [hidden]{display:none!important}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.headline-word{display:inline-block;white-space:nowrap}
+.headline-letter{display:inline-block}
+@media(max-width:960px){
+  :root{--grid-columns:4;--grid-margin:20px}
+  header{padding-block:var(--space-16)}
+  .wordmark{grid-column:1/span 2;gap:var(--space-8)}
+  .status{grid-column:3/-1}
+  main{padding-block:var(--space-48);row-gap:var(--space-48);align-items:start}
+  .content,.scene{grid-column:1/-1}
+  .content{max-inline-size:none}
+  .scene-art{border-radius:var(--space-8)}
+  h1{max-inline-size:18ch}
+}
+@media(min-width:601px) and (max-width:960px){.content,.scene{grid-column:1/span 3}}
+@media(max-width:360px){.wordmark{grid-column:1/span 3}.status{grid-column:4/-1;font-size:var(--size-small)}}
+@media(prefers-reduced-motion:reduce){
+  .animated-plane{display:none}.static-plane{display:inline}
+  .waitlist button,.waitlist input,.waitlist a,.button-arrow{transition:none!important}
+  .waitlist button:not(:disabled):active,.waitlist button:not(:disabled):hover .button-arrow{transform:none}
+}
 </style>
 <noscript><style>.waitlist[hidden]{display:none}</style></noscript>
 </head>
 <body>
-<header><div class="wordmark"><img src="/favicon.svg" width="32" height="32" alt="">PreMailCheck</div><div class="status">Pre-launch</div></header>
-<main>
+<header class="layout-grid"><div class="wordmark"><img src="/favicon.svg" width="32" height="32" alt="">PreMailCheck</div><div class="status">Pre-launch</div></header>
+<main class="layout-grid">
 <section class="content">
 <div class="eyebrow">Preparing for departure</div>
 <h1>Great things take preparation.</h1>
@@ -90,49 +137,51 @@ footer{border-top:1px solid var(--border);padding:20px 0 28px;color:var(--muted)
 <label class="consent"><input name="consent" type="checkbox" required> <span>I agree to receive the launch date announcement and a notification when PreMailCheck goes live. <a href="/privacy/">Privacy notice</a>.</span></label>
 <div class="trap" aria-hidden="true"><label>Leave blank <input name="companyWebsite" tabindex="-1" autocomplete="off"></label></div>
 <div id="captcha"></div>
-<button type="submit" disabled>Join the boarding list →</button>
+<button type="submit" disabled><span class="button-label">Join the boarding list</span> <span class="button-arrow" aria-hidden="true">→</span></button>
 <p class="notice">Only launch-related updates. Unsubscribe anytime.</p>
 <p id="signup-result" role="status" aria-live="polite"></p>
 </form>
-<script src="/waitlist.js?v=0.1.7" defer></script>
+<script src="/waitlist.js?v=0.1.10" defer></script>
+<script src="/hero-ui.js?v=0.1.10" defer></script>
 </section>
 <div class="scene">
+<div class="scene-art">
 <svg viewBox="0 0 640 470" role="img" aria-labelledby="scene-title scene-desc" xmlns="http://www.w3.org/2000/svg">
 <title id="scene-title">Aircraft taxiing toward a runway holding point</title>
 <desc id="scene-desc">A top-down aircraft slowly moves along a taxiway, stops before the runway, and repeats. It never takes off. Reduced-motion mode shows the aircraft stationary at the holding point.</desc>
 <defs>
-<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#E5E5E0" stroke-width=".7"/></pattern>
-<linearGradient id="runway" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="470"><stop offset="0" stop-color="#293343"/><stop offset="1" stop-color="#111827"/></linearGradient>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="var(--line)" stroke-width=".7" opacity=".23"/></pattern>
+
 <clipPath id="frame"><rect width="640" height="470"/></clipPath>
 <g id="aircraft">
 <!-- Ground shadow and wing planform. Nose points along the taxi path. -->
-<path transform="translate(2 3)" d="M31 0Q24-5 13-5L3-5 -15-29 -23-29 -12-4 -25-3 -32-13 -37-13 -32-3 -39 0 -32 3 -37 13 -32 13 -25 3 -12 4 -23 29 -15 29 3 5 13 5Q24 5 31 0Z" fill="#111827" opacity=".17"/>
-<path d="M31 0Q25-5 13-5L3-5 -15-29 -23-29 -12-4 -25-3 -32-13 -37-13 -32-3 -39 0 -32 3 -37 13 -32 13 -25 3 -12 4 -23 29 -15 29 3 5 13 5Q25 5 31 0Z" stroke="#111827" stroke-width="1.2" stroke-linejoin="round" fill="#FFFFFF"/>
-<path d="M19-3.6L24-2.2 25 0 24 2.2 19 3.6" fill="none" stroke="#111827" stroke-width="1.4" stroke-linecap="round"/>
-<rect x="-4" y="-15" width="12" height="6.5" rx="3.2" fill="#F3F2EE" stroke="#111827" stroke-width=".9"/>
-<rect x="-4" y="8.5" width="12" height="6.5" rx="3.2" fill="#F3F2EE" stroke="#111827" stroke-width=".9"/>
-<path d="M-31 0H-15" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
-<circle cx="-20" cy="-28" r="1.9" fill="#059669"/>
-<circle cx="-20" cy="28" r="1.9" fill="#059669"/>
+<path transform="translate(2 3)" d="M31 0Q24-5 13-5L3-5 -15-29 -23-29 -12-4 -25-3 -32-13 -37-13 -32-3 -39 0 -32 3 -37 13 -32 13 -25 3 -12 4 -23 29 -15 29 3 5 13 5Q24 5 31 0Z" fill="var(--ink)" opacity=".17"/>
+<path d="M31 0Q25-5 13-5L3-5 -15-29 -23-29 -12-4 -25-3 -32-13 -37-13 -32-3 -39 0 -32 3 -37 13 -32 13 -25 3 -12 4 -23 29 -15 29 3 5 13 5Q25 5 31 0Z" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round" fill="var(--canvas)"/>
+<path d="M19-3.6L24-2.2 25 0 24 2.2 19 3.6" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-linecap="round"/>
+<rect x="-4" y="-15" width="12" height="6.5" rx="3.2" fill="var(--canvas)" stroke="var(--ink)" stroke-width=".9"/>
+<rect x="-4" y="8.5" width="12" height="6.5" rx="3.2" fill="var(--canvas)" stroke="var(--ink)" stroke-width=".9"/>
+<path d="M-31 0H-15" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+<circle cx="-20" cy="-28" r="1.9" fill="var(--accent)"/>
+<circle cx="-20" cy="28" r="1.9" fill="var(--accent)"/>
 </g>
 </defs>
 <g clip-path="url(#frame)">
-<rect width="640" height="470" fill="#F3F2EE"/>
+<rect width="640" height="470" fill="var(--canvas)"/>
 <rect width="640" height="470" fill="url(#grid)"/>
 <!-- Field and horizon markings -->
-<path d="M36 47H604M36 423H604" stroke="#E5E5E0" stroke-dasharray="3 7"/>
-<path d="M36 70V47H58M582 47H604V70M36 400V423H58M582 423H604V400" fill="none" stroke="#57534E" opacity=".5" stroke-width="1.2"/>
+<path d="M36 47H604M36 423H604" stroke="var(--line)" stroke-dasharray="3 7"/>
+<path d="M36 70V47H58M582 47H604V70M36 400V423H58M582 423H604V400" fill="none" stroke="var(--muted)" opacity=".5" stroke-width="1.2"/>
 <!-- Runway and adjacent taxiway, no aircraft enters the runway -->
-<path d="M251 0H353L465 470H139Z" fill="#E5E5E0"/>
-<path d="M261 0H343L452 470H152Z" fill="url(#runway)"/>
+<path d="M251 0H353L465 470H139Z" fill="var(--canvas)"/>
+<path d="M261 0H343L452 470H152Z" fill="var(--ink)"/>
 <!-- Runway edge and center markings -->
-<path d="M267 0L162 470M337 0L392 238Q395 244 400.05 246M427.65 365Q419 367 421 376L442 470" stroke="#FFFFFF" stroke-width="1.3" opacity=".83"/>
-<path d="M302 0V470" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="19 20" opacity=".85"/>
-<path d="M275 34H329M176 424H428" stroke="#FFFFFF" stroke-width="2" opacity=".8"/>
-<g stroke="#FFFFFF" stroke-width="4" opacity=".85">
+<path d="M267 0L162 470M337 0L392 238Q395 244 400.05 246M427.65 365Q419 367 421 376L442 470" stroke="var(--canvas)" stroke-width="1.3" opacity=".83"/>
+<path d="M302 0V470" stroke="var(--canvas)" stroke-width="2.5" stroke-dasharray="19 20" opacity=".85"/>
+<path d="M275 34H329M176 424H428" stroke="var(--canvas)" stroke-width="2" opacity=".8"/>
+<g stroke="var(--canvas)" stroke-width="4" opacity=".85">
 <path d="M184 430L180 453M196 430L193 453M208 430L206 453M220 430L219 453M232 430V453M372 430V453M384 430L385 453M396 430L398 453M408 430L411 453M420 430L424 453"/>
 </g>
-<g fill="#059669">
+<g fill="var(--canvas)" opacity=".8">
 <circle cx="263" cy="40" r="2"/><circle cx="341" cy="40" r="2"/>
 <circle cx="250" cy="100" r="2"/><circle cx="354" cy="100" r="2"/>
 <circle cx="233" cy="175" r="2"/><circle cx="371" cy="175" r="2"/>
@@ -142,15 +191,14 @@ footer{border-top:1px solid var(--border);padding:20px 0 28px;color:var(--muted)
 </g>
 <!-- Taxiway extends to the edge, curves to an unmistakable hold-short line -->
 <!-- Flared, curved taxiway throat. Both pavements meet at the runway edge with no squared cap. -->
-<path d="M396.34 230C405 258 427 269 455 269H477C518 269 542 293 556 321C570 348 582 354 607 354H680V434H596C554 434 528 410 507 376Q489 351 469 351H455C441 351 432 358 433.21 389L396.34 230Z" fill="#E5E5E0"/>
-<path d="M400.05 246C410 269 429 277 455 277H477C513 277 535 298 549 325C563 351 578 362 607 362H680V426H596C560 426 535 407 514 372Q495 343 469 343H455C438 343 428 351 427.65 365L400.05 246Z" fill="url(#runway)"/>
-<path d="M400.05 246C410 269 429 277 455 277H477C513 277 535 298 549 325C563 351 578 362 607 362H680M427.65 365C428 351 438 343 455 343H469Q495 343 514 372C535 407 560 426 596 426H680" fill="none" stroke="#FFFFFF" stroke-width="1.3" opacity=".75"/>
+<path d="M396.34 230C405 258 427 269 455 269H477C518 269 542 293 556 321C570 348 582 354 607 354H680V434H596C554 434 528 410 507 376Q489 351 469 351H455C441 351 432 358 433.21 389L396.34 230Z" fill="var(--canvas)"/>
+<path d="M400.05 246C410 269 429 277 455 277H477C513 277 535 298 549 325C563 351 578 362 607 362H680V426H596C560 426 535 407 514 372Q495 343 469 343H455C438 343 428 351 427.65 365L400.05 246Z" fill="var(--ink)"/>
+<path d="M400.05 246C410 269 429 277 455 277H477C513 277 535 298 549 325C563 351 578 362 607 362H680M427.65 365C428 351 438 343 455 343H469Q495 343 514 372C535 407 560 426 596 426H680" fill="none" stroke="var(--canvas)" stroke-width="1.3" opacity=".75"/>
 <!-- Soft center guidance curves into the runway; the aircraft stops beyond the hold marking. -->
-<path d="M680 394H595C555 394 539 360 520 334Q502 310 477 310H446C427 310 412 302 398 280" stroke="#FAF9F6" stroke-width="1.5" opacity=".77" fill="none" stroke-dasharray="5 7"/>
-<path d="M449 280V340M455 280V340" stroke="#FAF9F6" stroke-width="2.4"/>
-<path d="M443 280V340M437 280V340" stroke="#FAF9F6" stroke-width="2" stroke-dasharray="5 4" opacity=".88"/>
-<rect x="465" y="252" width="55" height="18" rx="3" fill="#111827"/>
-<text x="492.5" y="264.6" text-anchor="middle" fill="#FFFFFF" font-size="9" font-family="Geist Mono, monospace">HOLD</text>
+<path d="M680 394H595C555 394 539 360 520 334Q502 310 477 310H446C427 310 412 302 398 280" stroke="var(--canvas)" stroke-width="1.5" opacity=".77" fill="none" stroke-dasharray="5 7"/>
+<path d="M449 280V340M455 280V340" stroke="var(--canvas)" stroke-width="2.4"/>
+<path d="M443 280V340M437 280V340" stroke="var(--canvas)" stroke-width="2" stroke-dasharray="5 4" opacity=".88"/>
+
 <!-- Motion travels left/up to a stationary holding point; fades before the next cycle. -->
 <g class="animated-plane" opacity="0">
 <use href="#aircraft"/>
@@ -160,9 +208,11 @@ footer{border-top:1px solid var(--border);padding:20px 0 28px;color:var(--muted)
 <g class="static-plane" transform="translate(493 313) rotate(197)"><use href="#aircraft"/></g>
 </g>
 </svg>
+<span class="hold-marker" aria-hidden="true">HOLD</span>
+</div>
 <div class="scene-note"><span>Taxiway · Holding point</span><span>Awaiting departure</span></div>
 </div>
 </main>
-<footer>© PreMailCheck</footer>
+<footer class="layout-grid"><span>© PreMailCheck</span></footer>
 </body>
 </html>
