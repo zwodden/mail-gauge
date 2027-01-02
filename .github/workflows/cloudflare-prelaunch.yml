@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
@@ -45,10 +46,41 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test email and confirmation pages at desktop and mobile widths
         working-directory: prelaunch
-        run: node test/boarding-browser.mjs
+        run: |
+          baseline="$RUNNER_TEMP/pmc-boarding-baseline"
+          mkdir -p "$baseline"
+          git show HEAD^1:prelaunch/templates/boarding-pass.html > "$baseline/boarding-pass.html"
+          for path in boarding.css boarding-action.js boarding-result.js confirm-boarding/index.html boarding-confirmed/index.html unsubscribe/index.html unsubscribed/index.html; do
+            mkdir -p "$baseline/$(dirname "$path")"
+            git show "HEAD^1:prelaunch/public/$path" > "$baseline/$path"
+          done
+          PMC_BOARDING_BASELINE="$baseline" PMC_BOARDING_OUTPUT="$RUNNER_TEMP/pmc-boarding-qa" node test/boarding-browser.mjs
+      - name: Store boarding email and page visual QA
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: prelaunch-boarding-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pmc-boarding-qa/
+          if-no-files-found: warn
+          retention-days: 3
       - name: Verify first-screen layout stability at 1440px and 390px
         working-directory: prelaunch
         run: PMC_SCREENSHOTS="$RUNNER_TEMP/pmc-seo-layout" node test/seo-layout-browser.mjs
+      - name: Verify prelaunch visual hierarchy, grid, typography and interactions
+        working-directory: prelaunch
+        run: |
+          mkdir -p "$RUNNER_TEMP/pmc-ui-baseline"
+          git show HEAD^1:prelaunch/public/index.html > "$RUNNER_TEMP/pmc-ui-baseline/index.html"
+          git show HEAD^1:prelaunch/public/waitlist.js > "$RUNNER_TEMP/pmc-ui-baseline/waitlist.js"
+          PMC_UI_BASELINE="$RUNNER_TEMP/pmc-ui-baseline" PMC_UI_OUTPUT="$RUNNER_TEMP/pmc-ui-checks" node test/ui-browser.mjs
+      - name: Store visual QA evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: prelaunch-ui-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pmc-ui-checks/
+          if-no-files-found: warn
+          retention-days: 3
       - name: Store synthetic viewport screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

@@ -15,9 +15,9 @@ function setup(action,raw,response,{blockStorage=false}={}){
 for(const [action,raw,dest] of [['confirm',token,'/boarding-confirmed/'],['unsubscribe',unsub,'/unsubscribed/']]){
  test(action+' redirects only after verified API success and never submits on page load',async()=>{
   const s=setup(action,raw,Response.json({ok:true,message:'Verified'}));
-  assert.deepEqual(s.calls,[['clear','/action/']]);assert.equal(s.el('#confirm').disabled,false);
+  assert.deepEqual(s.calls,[['clear','/action/']]);assert.equal(s.el('#confirm').disabled,false);assert.equal(s.el('#confirm').dataset.state,'idle');
   await s.click();await s.click();
-  assert.equal(s.calls.length,2);assert.deepEqual(s.redirects,[dest]);assert.equal(JSON.parse(s.stored['pmc-boarding-result']).action,action);
+  assert.equal(s.calls.length,2);assert.equal(s.el('#confirm').dataset.state,'success');assert.deepEqual(s.redirects,[dest]);assert.equal(JSON.parse(s.stored['pmc-boarding-result']).action,action);
   assert.equal(s.context.document.querySelector('#fallback-success').hidden,true);
   const resultElements={};
   s.context.document={querySelector:k=>resultElements[k]??={dataset:{action},hidden:k==='#verified',focus(){this.focused=true}}};
@@ -31,7 +31,7 @@ for(const [action,raw,dest] of [['confirm',token,'/boarding-confirmed/'],['unsub
   const wrong=setup(action,'bad',Response.json({ok:true}));await wrong.click();assert.equal(wrong.calls.length,1);
  });
  test(action+' network failure allows retry and blocked storage shows verified fallback',async()=>{
-  const s=setup(action,raw,new Error('offline'));await s.click();assert.equal(s.el('#confirm').disabled,false);assert.deepEqual(s.redirects,[]);
+  const s=setup(action,raw,new Error('offline'));await s.click();assert.equal(s.el('#confirm').disabled,false);assert.equal(s.el('#confirm').textContent,'Try again');assert.equal(s.el('#confirm').dataset.state,'error');assert.deepEqual(s.redirects,[]);
   const blocked=setup(action,raw,Response.json({ok:true}),{blockStorage:true});await blocked.click();
   assert.equal(blocked.el('#action-content').hidden,true);assert.equal(blocked.el('#fallback-success').hidden,false);assert.equal(blocked.el('#fallback-heading').focused,true);
  });
