@@ -1,5 +1,6 @@
 // Actual Chromium preview and interaction checks; every request is synthetic.
 import {chromium} from 'playwright';
+import {setTimeout} from 'node:timers';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdirSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
