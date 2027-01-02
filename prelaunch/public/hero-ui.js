@@ -4,7 +4,7 @@
   const sentence = heading?.nextElementSibling;
   const button = document.querySelector('#boarding-form button');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (!heading || !sentence || !button || motion.matches || !heading.animate || performance.now() > 1000) return;
+  if (!heading || !sentence || !button || motion.matches || !heading.animate || window.performance.now() > 1000) return;
   const text = heading.textContent;
   const originalHeight = heading.getBoundingClientRect().height;
   const fragment = document.createDocumentFragment();
@@ -29,7 +29,7 @@
     heading.setAttribute('aria-label',text);
     heading.replaceChildren(fragment);
     if (Math.abs(heading.getBoundingClientRect().height-originalHeight)>1) { heading.textContent=text;heading.removeAttribute('aria-label');return; }
-    const easing = getComputedStyle(document.documentElement).getPropertyValue('--motion-ease').trim();
+    const easing = window.getComputedStyle(document.documentElement).getPropertyValue('--motion-ease').trim();
     const duration = 200;
     const stagger = Math.min(30, 720 / Math.max(1,letters.length-1));
     letters.forEach((letter,i) => animations.push(letter.animate(
