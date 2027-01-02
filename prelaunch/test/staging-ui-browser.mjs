@@ -41,6 +41,19 @@ try{
   assert.match(await page.locator('#signup-result').textContent(),/no signup created and no email was sent/);
   assert.ok(requests.every(([method,source,path])=>method==='GET'&&source===origin&&!path.startsWith('/api/')));
   await page.screenshot({path:resolve(output,'staging-retry-'+size+'.png'),fullPage:width===390});
+  if(width===1440||width===390){
+    await page.goto(origin+'/boarding-pass/');await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));
+    assert.equal(await page.locator('a.cta').getAttribute('href'),'/confirm-boarding/');
+    await page.screenshot({path:resolve(output,'staging-email-'+size+'.png'),fullPage:true});
+    for(const [action,target] of [['confirm-boarding','boarding-confirmed'],['unsubscribe','unsubscribed']]){
+      await page.goto(origin+'/'+action+'/');await page.locator('#confirm:not([disabled])').waitFor();assert.equal(await page.locator('.preview-label').count(),1);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await page.screenshot({path:resolve(output,'staging-'+action+'-'+size+'.png'),fullPage:true});
+      await page.locator('#confirm').click();await page.waitForURL('**/'+target+'/');assert.equal(await page.locator('#verified').isVisible(),true);
+      await page.screenshot({path:resolve(output,'staging-'+target+'-'+size+'.png'),fullPage:true});
+    }
+    assert.ok(requests.every(([method,source,path])=>method==='GET'&&source===origin&&!path.startsWith('/api/')));
+  }
   await context.close();
  }
  console.log('Staged static asset browser QA passed at desktop and mobile viewport sizes; no API or external requests.');
