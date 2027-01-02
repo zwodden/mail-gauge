@@ -47,3 +47,10 @@ Repository variables: `CLOUDFLARE_PAGES_PROJECT` selects the existing verified p
 ### Sender domain cutover and rollback
 
 For a root-domain From address (`@premailcheck.com`), store a dedicated sending-only, apex-restricted key in the production secret `RESEND_APEX_API_KEY`. The previous subdomain sender uses `RESEND_API_KEY`; retain that key and verified subdomain during the cutover. Add the apex key while leaving `SENDER_EMAIL` unchanged, then set `SENDER_EMAIL` to the verified apex address only after this build is deployed. Missing selected key disables new signups instead of using a mismatched key. Confirm and unsubscribe remain available. Explicit rollback: set `SENDER_EMAIL` back to the previous verified subdomain address, redeploy and verify readiness. Do not silently retry a failed send with another sender; do not put either key in staging, GitHub, source code or logs. Test only with authorized owner opt-in after the switch.
+
+
+### Brand-only search visibility
+
+The approved canonical teaser at https://premailcheck.com/ may be indexed by Google and Bing. The homepage contains accurate teaser-only search and social metadata, and the sitemap lists only the canonical root. The host-specific header exception must remain narrower than the global noindex rule: provider previews, privacy, boarding actions and results, and any missing path retain noindex. Private staging remains behind access control; its separate build continues to disallow all crawlers. The default robots group disallows unapproved agents (including model-training crawlers); named search and social-preview groups do not authorize training. No unreleased product information or tracking is added.
+
+A true top-level 404.html prevents Cloudflare Pages' fallback from serving the homepage for unknown paths. The www-to-apex redirect is configured separately at the existing Cloudflare zone edge, preserving path and query. Do not change mail or DNS settings merely to normalize hostnames. Check live apex metadata, headers, robots, sitemap, 404 and protected paths following each deployment; Search Console and Bing submissions are owner-account operations.

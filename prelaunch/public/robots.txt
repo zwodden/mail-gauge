@@ -1,2 +1,22 @@
+# Search visibility is limited to the branded prelaunch website.
+# No access for training crawlers or unapproved general agents.
+User-agent: Googlebot
+User-agent: Bingbot
+Disallow: /api/
+Disallow: /confirm-boarding
+Disallow: /unsubscribe
+Disallow: /boarding-confirmed
+Disallow: /unsubscribed
+
+# Permit social-link previews of the teaser and its existing brand image only.
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+Allow: /$
+Allow: /email-assets/runway-v1.png
+Disallow: /
+
 User-agent: *
 Disallow: /
+
+Sitemap: https://premailcheck.com/sitemap.xml
