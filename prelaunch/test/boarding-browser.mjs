@@ -53,9 +53,14 @@ async function capture(page,name,viewport,variant,web=true){
  const ratios=info.pairs.map(x=>({...x,ratio:ratio(x.fg,x.bg)}));
  report.push({name,variant,width:viewport.width,...info,ratios});
  if(output)await page.screenshot({path:resolve(output,name+'.png'),fullPage:true});
+ if(variant==='dark'){for(const x of ratios)assert.ok(x.ratio>=4.5,name+' dark contrast '+JSON.stringify(x));return;}
  if(variant!=='after')return;
  assert.ok(Object.keys(info.groups.size).length<=3,name+' size roles '+JSON.stringify(info.groups.size));
  for(const x of ratios)assert.ok(x.ratio>=4.5,name+' contrast '+JSON.stringify(x));
+ assert.ok(info.maxChars<65,name+' text line '+info.maxChars);
+ if(output&&!web){
+   const png=await page.screenshot(),blur=await browser.newPage({viewport});await blur.setContent('<style>html,body{margin:0;overflow:hidden;background:#FAF9F6}img{display:block;width:100vw;height:100vh;filter:blur(10px)}</style><img alt="" src="data:image/png;base64,'+png.toString('base64')+'">');await blur.locator('img').evaluate(img=>img.decode());await blur.screenshot({path:resolve(output,'blur-'+name+'.png')});await blur.close();
+ }
  if(web){
   assert.equal(info.cols,viewport.width===1440?12:4);assert.equal(info.margin,viewport.width===1440?72:20);assert.equal(info.gap,24);
   for(const key of ['header','main','.card','footer'])for(const edge of ['x','right'])assert.ok(info.lines.some(x=>Math.abs(x-info.boxes[key][edge])<1),name+' section off grid '+key+' '+edge);
@@ -71,7 +76,7 @@ async function capture(page,name,viewport,variant,web=true){
 try{
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   for(const variant of baseline?['before','after']:['after']){
-   const context=await browser.newContext({viewport,reducedMotion:'reduce'});const page=await context.newPage();
+   const context=await browser.newContext({viewport,reducedMotion:'no-preference',hasTouch:viewport.width===390});const page=await context.newPage();
    let submitted=0,mode='success';
    await page.route('**/*',async route=>{
     const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
@@ -100,7 +105,14 @@ try{
     if(variant==='after'){
      mode='retry';await btn.focus();assert.equal(await btn.evaluate(el=>el.matches(':focus-visible')),true);
      await page.keyboard.press('Enter');await page.locator('button[data-state=loading]').waitFor();await page.locator('button[data-state=error]').waitFor();assert.equal(await page.locator('button').innerText(),'Try again');
-     mode='success';await page.locator('button').click();
+     mode='success';
+     if(viewport.width===1440){
+      const action=page.locator('button');await action.hover();await page.waitForTimeout(180);
+      const bg=await action.evaluate(el=>window.getComputedStyle(el).backgroundColor);assert.ok(ratio('rgb(250,249,246)',bg)>=4.5);
+      await page.mouse.down();assert.match(await action.evaluate(el=>window.getComputedStyle(el).transform),/matrix\(0.97,/);
+      await page.mouse.move(1,1);await page.mouse.up();assert.equal(submitted,count+1);
+      await action.click();
+     }else await page.locator('button').tap();
     }else await btn.click();
     await page.waitForURL('**/'+target+'/');await page.locator('#verified').waitFor({state:'visible'});assert.equal(await page.locator('button').count(),0);
     await capture(page,variant+'-'+target+'-'+viewport.width,viewport,variant);
