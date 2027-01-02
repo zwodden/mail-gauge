@@ -76,7 +76,7 @@ async function grid(page){
    const lines=Array.from({length:count},(_,i)=>[margin+i*(col+gap),margin+i*(col+gap)+col]);
    const boxes=Object.fromEntries(['header','.wordmark','main','.content','h1','.content>p','.waitlist','button','.scene','footer'].map(s=>[s,rect(s)]));
    const error=(val,candidates)=>Math.min(...candidates.map(x=>Math.abs(val-x)));
-   const offsets=Object.fromEntries(['header','main','.content','.scene','footer'].map(s=>[s,{left:error(boxes[s].x,lines.map(x=>x[0])),right:error(boxes[s].right,lines.map(x=>x[1]))}]));
+   const offsets=Object.fromEntries(['header','main','.content','.scene','.waitlist','footer'].map(s=>[s,{left:error(boxes[s].x,lines.map(x=>x[0])),right:error(boxes[s].right,lines.map(x=>x[1]))}]));
    return {margin,gap,count,col,lines,boxes,offsets,overflow:document.documentElement.scrollWidth>window.innerWidth};
  });
 }
@@ -132,6 +132,11 @@ try{
    const typography=await inventory(page),layout=await grid(page),wraps=await lines(page);
    await screenshot(page,'after-'+viewport.width);if(viewport.width===390)await screenshot(page,'after-390-full',true);
    writeFileSync(resolve(output,'diagnostic-'+viewport.width+'.json'),JSON.stringify({typography,layout,wraps},null,2));
+   const order=await page.evaluate(()=>({heading:document.querySelector('.content').getBoundingClientRect().bottom,sceneTop:document.querySelector('.scene').getBoundingClientRect().top,sceneBottom:document.querySelector('.scene').getBoundingClientRect().bottom,form:document.querySelector('.waitlist').getBoundingClientRect().top,cta:document.querySelector('button').getBoundingClientRect().bottom,scrollHeight:document.documentElement.scrollHeight,viewportHeight:window.innerHeight}));
+   if(viewport.width===390){
+     assert.ok(order.heading<=order.sceneTop&&order.sceneBottom<=order.form,'mobile hero order '+JSON.stringify(order));
+     assert.ok(order.cta<=viewport.height+1,'mobile first-screen CTA '+JSON.stringify(order));
+   }else assert.ok(order.scrollHeight<=viewport.height+1,'desktop viewport overflow '+JSON.stringify(order));
    assert.equal(layout.count,viewport.width===1440?12:4);assert.equal(layout.margin,viewport.width===1440?72:20);assert.equal(layout.gap,24);assert.equal(layout.overflow,false);
    for(const [name,error] of Object.entries(layout.offsets))assert.ok(error.left<1&&error.right<1,name+' off grid '+JSON.stringify(error));
    for(const key of ['.wordmark','h1','.content>p','.waitlist','button'])assert.ok(Math.abs(layout.boxes[key].x-layout.margin)<1,key+' off left edge');
@@ -200,5 +205,31 @@ try{
    cases.push({variant:'no-js',width:viewport.width,headingVisible:true,waitlistHidden:true});
    writeFileSync(resolve(output,'ui-report.json'),JSON.stringify(cases,null,2));
    console.log('UI checks completed at '+viewport.width+'px');
+ }
+ // Test viewport heights as well as widths; a wide laptop window may be considerably
+ // shorter than its screen. Natural scrolling is retained for truly short windows.
+ for(const viewport of [{width:1366,height:768},{width:1280,height:720},{width:1440,height:700},{width:1280,height:650},{width:1024,height:600}]){
+   for(const variant of baseline?['before','after']:['after']){
+     const {page,context}=await open(viewport,{variant});
+     const fit=await page.evaluate(()=>{
+       const root=document.documentElement,button=document.querySelector('button'),footer=document.querySelector('footer');
+       return {scrollHeight:root.scrollHeight,scrollWidth:root.scrollWidth,innerHeight:window.innerHeight,innerWidth:window.innerWidth,buttonBottom:button.getBoundingClientRect().bottom,footerBottom:footer.getBoundingClientRect().bottom,overflowY:window.getComputedStyle(root).overflowY,bodyOverflowY:window.getComputedStyle(document.body).overflowY};
+     });
+     const name=variant+'-'+viewport.width+'x'+viewport.height;
+     await screenshot(page,name);
+     cases.push({variant:'viewport-fit-'+variant,width:viewport.width,height:viewport.height,fit});
+     writeFileSync(resolve(output,'ui-report.json'),JSON.stringify(cases,null,2));
+     if(variant==='after'){
+       assert.equal(fit.scrollWidth,viewport.width,'horizontal overflow '+name);
+       assert.ok(!['hidden','clip'].includes(fit.overflowY)&&!['hidden','clip'].includes(fit.bodyOverflowY),'scroll locked '+name);
+       if(viewport.height>=650){
+         assert.ok(fit.scrollHeight<=viewport.height+1&&fit.footerBottom<=viewport.height+1&&fit.buttonBottom<=viewport.height+1,'desktop viewport overflow '+name+' '+JSON.stringify(fit));
+       }else{
+         await page.locator('footer').scrollIntoViewIfNeeded();
+         assert.ok(await page.locator('footer').isVisible(),'short window footer inaccessible');
+       }
+     }
+     await context.close();
+   }
  }
 }finally{await browser.close()}
