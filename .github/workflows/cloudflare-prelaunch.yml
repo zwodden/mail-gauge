@@ -128,27 +128,41 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$PRODUCTION_URL" == 'https://premailcheck.com' ]]
-          curl -fsS --max-time 20 -D /tmp/pmc-seo-root.headers "$PRODUCTION_URL/" -o /tmp/pmc-seo-root.html
-          ! grep -Eiq '^x-robots-tag:.*noindex' /tmp/pmc-seo-root.headers
-          ! grep -Eiq '<meta[^>]+name="robots"[^>]+noindex' /tmp/pmc-seo-root.html
-          grep -Fq '<link rel="canonical" href="https://premailcheck.com/">' /tmp/pmc-seo-root.html
-          grep -Fq 'name="description"' /tmp/pmc-seo-root.html
-          grep -Fq 'property="og:image"' /tmp/pmc-seo-root.html
-          grep -Fq 'application/ld+json' /tmp/pmc-seo-root.html
-          curl -fsS --max-time 20 "$PRODUCTION_URL/robots.txt" -o /tmp/pmc-robots.txt
-          cmp /tmp/pmc-robots.txt prelaunch/dist-direct/robots.txt
-          curl -fsS --max-time 20 -D /tmp/pmc-sitemap.headers "$PRODUCTION_URL/sitemap.xml" -o /tmp/pmc-sitemap.xml
-          grep -Eiq '^content-type:.*(application|text)/xml' /tmp/pmc-sitemap.headers
-          cmp /tmp/pmc-sitemap.xml prelaunch/dist-direct/sitemap.xml
-          missing_status="$(curl -sS --max-time 20 -o /tmp/pmc-404.html -w '%{http_code}' "$PRODUCTION_URL/seo-missing-route-${GITHUB_RUN_ID}")"
-          [[ "$missing_status" == 404 ]]
-          grep -Fq 'Page not found' /tmp/pmc-404.html
-          for path in privacy confirm-boarding unsubscribe boarding-confirmed unsubscribed; do
-            curl -fsS --max-time 20 -D /tmp/pmc-private.headers "$PRODUCTION_URL/$path/" -o /tmp/pmc-private.html
-            grep -Eiq '^x-robots-tag:.*noindex' /tmp/pmc-private.headers
-            grep -Fq 'name="robots" content="noindex,nofollow,noarchive"' /tmp/pmc-private.html
-            if [[ "$path" != privacy ]]; then
-              grep -Eiq '^cache-control:.*no-store' /tmp/pmc-private.headers
+          verify_seo() {
+            curl -fsS --max-time 20 -D /tmp/pmc-seo-root.headers "$PRODUCTION_URL/" -o /tmp/pmc-seo-root.html || return 1
+            if grep -Eiq '^x-robots-tag:.*noindex' /tmp/pmc-seo-root.headers ||
+               grep -Eiq '<meta[^>]+name="robots"[^>]+noindex' /tmp/pmc-seo-root.html; then
+              echo "Canonical root still has noindex; waiting for the expected deployment."
+              return 1
             fi
+            grep -Fq '<link rel="canonical" href="https://premailcheck.com/">' /tmp/pmc-seo-root.html || return 1
+            grep -Fq 'name="description"' /tmp/pmc-seo-root.html || return 1
+            grep -Fq 'property="og:image"' /tmp/pmc-seo-root.html || return 1
+            grep -Fq 'application/ld+json' /tmp/pmc-seo-root.html || return 1
+            curl -fsS --max-time 20 "$PRODUCTION_URL/robots.txt" -o /tmp/pmc-robots.txt || return 1
+            cmp -s /tmp/pmc-robots.txt prelaunch/dist-direct/robots.txt || return 1
+            curl -fsS --max-time 20 -D /tmp/pmc-sitemap.headers "$PRODUCTION_URL/sitemap.xml" -o /tmp/pmc-sitemap.xml || return 1
+            grep -Eiq '^content-type:.*(application|text)/xml' /tmp/pmc-sitemap.headers || return 1
+            cmp -s /tmp/pmc-sitemap.xml prelaunch/dist-direct/sitemap.xml || return 1
+            missing_status="$(curl -sS --max-time 20 -o /tmp/pmc-404.html -w '%{http_code}' "$PRODUCTION_URL/seo-missing-route-${GITHUB_RUN_ID}")" || return 1
+            [[ "$missing_status" == 404 ]] || return 1
+            grep -Fq 'Page not found' /tmp/pmc-404.html || return 1
+            for path in privacy confirm-boarding unsubscribe boarding-confirmed unsubscribed; do
+              curl -fsS --max-time 20 -D /tmp/pmc-private.headers "$PRODUCTION_URL/$path/" -o /tmp/pmc-private.html || return 1
+              grep -Eiq '^x-robots-tag:.*noindex' /tmp/pmc-private.headers || return 1
+              grep -Fq 'name="robots" content="noindex,nofollow,noarchive"' /tmp/pmc-private.html || return 1
+              if [[ "$path" != privacy ]]; then
+                grep -Eiq '^cache-control:.*no-store' /tmp/pmc-private.headers || return 1
+              fi
+            done
+          }
+          for attempt in {1..12}; do
+            if verify_seo; then
+              echo "Canonical teaser SEO, crawler file, sitemap, real 404 and protected pages verified."
+              exit 0
+            fi
+            echo "SEO verification attempt $attempt/12 not ready yet."
+            sleep 10
           done
-          echo "Canonical teaser SEO, crawler file, sitemap, real 404 and protected pages verified."
+          echo "::error::Production SEO verification failed. Investigate and roll back if protections regress."
+          exit 1
